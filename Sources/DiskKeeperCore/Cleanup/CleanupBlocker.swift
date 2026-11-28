@@ -109,6 +109,8 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
     case modifiedRecently
     /// A Safe folder holds protected content (`.git`, `.env`, keys, keychains, media libraries): the folder is left alone.
     case containsProtectedContent(names: [String])
+    /// The user hid this item or switched its rule off (T23).
+    case ignoredByUser
 
     /// Stable machine code used in audit lines and tests.
     public var code: String {
@@ -145,6 +147,7 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .inUseUnknown: "inUseUnknown"
         case .modifiedRecently: "modifiedRecently"
         case .containsProtectedContent: "containsProtectedContent"
+        case .ignoredByUser: "ignoredByUser"
         }
     }
 
@@ -189,6 +192,7 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .inUseUnknown: "Could not tell whether something is using this."
         case .modifiedRecently: "Modified in the last hour."
         case .containsProtectedContent(let n): "Contains protected files (\(n.joined(separator: ", "))), so it was left alone."
+        case .ignoredByUser: "You chose to hide this item, so it was left alone."
         }
     }
 }
