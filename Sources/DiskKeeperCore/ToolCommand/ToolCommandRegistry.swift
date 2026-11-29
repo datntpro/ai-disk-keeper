@@ -14,6 +14,7 @@ public struct ToolCommandRegistry: Sendable {
         ToolCommandRegistry(specs: [
             DockerToolCommands.specs(),
             SimctlToolCommands.specs,
+            WorktreeToolCommands.specs(),
         ].flatMap { $0 })
     }
 
@@ -37,6 +38,10 @@ public struct ToolCommandRegistry: Sendable {
             guard VirtualItemPath.parse(item.path)?.namespace == ns else { return .failure(.init("wrong target kind")) }
         case .path(let root):
             guard !item.isVirtual, (item.path as NSString).deletingLastPathComponent == root(environment) else {
+                return .failure(.init("wrong target kind"))
+            }
+        case .worktree:
+            guard !item.isVirtual, item.category == .worktree else {
                 return .failure(.init("wrong target kind"))
             }
         }

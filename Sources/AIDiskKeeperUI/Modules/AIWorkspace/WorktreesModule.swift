@@ -15,7 +15,23 @@ enum WorktreesModule: ModuleProvider {
             let consent = GitHubConsentModel(
                 isOn: { settings.settings.useGitHubCLIForPRs }, store: .defaults(),
                 apply: { settings.setUseGitHubCLIForPRs($0) })
-            return WorktreeManagerModel(settings: { settings.settings }, consent: consent, makeInventory: ctx.env.makeWorktreeInventory)
+            final class Box: @unchecked Sendable { weak var model: WorktreeManagerModel? }
+            let box = Box()
+            let model = WorktreeManagerModel(
+                settings: { settings.settings },
+                consent: consent,
+                makeInventory: ctx.env.makeWorktreeInventory,
+                canClean: { ctx.env.cleanup.engine != nil },
+                onReview: { items, onDone in
+                    ctx.suite.cleanup.review(items, onRescan: {
+                        Task { @MainActor in box.model?.refresh() }
+                    }, onFinished: { _ in
+                        onDone()
+                    })
+                }
+            )
+            box.model = model
+            return model
         }
     }
 

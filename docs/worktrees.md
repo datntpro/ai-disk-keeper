@@ -74,6 +74,22 @@ with `GH_PROMPT_DISABLED=1` and `NO_COLOR=1`, a 15 s timeout and a 10 minute in-
 `/opt/homebrew/bin/gh` or `/usr/local/bin/gh`. Only github.com remotes are used. Nothing else leaves the Mac. PRs are
 matched by head branch name.
 
-## Not in H3
+## Removal (H4)
 
-Removing worktrees (H4), real reclaimable bytes (H6), the open-file index (T20; the field exists and is ignored until then).
+Worktrees that pass all seven checks can be selected ("Select safe") and removed through the standard review sheet:
+
+- **Orca-managed** (`DiscoveredWorktree.orca != nil`): `orca worktree rm --worktree path:<p> --json` (resolved via
+  `ToolExecutableResolver` from `/Applications/Orca.app` or `~/Applications/Orca.app`). Failures never fall back to git.
+- **Other linked worktrees**: `git -C <main> worktree remove <p>` with `GIT_OPTIONAL_LOCKS=0`.
+- Neither command ever passes `--force`, `--delete-branch`, or `--run-hooks`. Local branches are always kept.
+- Worktrees do **not** go to the Trash (PLAN §7.8). Paths containing spaces, `=`, non-ASCII characters, control characters,
+  leading `-`, or exceeding 255 bytes (250 bytes for Orca's `path:` selector) are report-only.
+- **Re-validation & post-checks**: right before execution (after `ItemValidator`'s file/in-use/mtime gates), the spec
+  re-runs `GitInspector`, `WorktreeClassifier`, a fresh `ProcessTable`, and T20's `InUseIndex` (`nil` fails closed; PR
+  state uses cached lookups only with no network calls), verifies the `HEAD` oid and root `dev`/`inode` match the plan,
+  and writes an fsynced `intent` audit line before spawning. After exit `0`, it verifies the directory is gone, `git
+  worktree list --porcelain` no longer lists it, `orca` returned `ok: true`, and `refs/heads/<branch>` still resolves.
+
+## Not yet included
+
+Real reclaimable bytes (H6).

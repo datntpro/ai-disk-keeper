@@ -56,6 +56,7 @@ public struct CleanupReviewSheet: View {
 
     private var toolEntries: [CleanupPlanEntry] { executable.filter(\.isToolCommand) }
     private var hasTools: Bool { !toolEntries.isEmpty }
+    private var hasWorktrees: Bool { executable.contains { $0.item.category == .worktree } }
     private var toolNames: String {
         Array(Set(toolEntries.map(\.item.tool.uiName))).sorted().joined(separator: ", ")
     }
@@ -78,6 +79,10 @@ public struct CleanupReviewSheet: View {
                 Label(CleanupCopy.toolNotice(count: Formatting.count(toolEntries.count), tools: toolNames),
                       systemImage: "exclamationmark.triangle")
                     .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
+            }
+            if hasWorktrees {
+                Label(CleanupCopy.worktreeNotice, systemImage: "arrow.triangle.branch")
+                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
             }
             if executable.isEmpty {
                 Label(StateCopy.allBlocked, systemImage: "slash.circle")

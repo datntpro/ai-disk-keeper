@@ -56,6 +56,11 @@ public enum CleanupCopy {
     public static var trioFreesUpTo: String { loc("cleanup.trio.freesUpTo", "Frees up to") }
     public static func rowByTool(_ tool: String) -> String { loc("cleanup.row.byTool", "Removed by \(tool) · can't be undone") }
     public static func outcomeRanCommand(_ tool: String) -> String { loc("cleanup.outcome.ranCommand", "Removed by \(tool)") }
+    public static var worktreeNotice: String {
+        loc("wtclean.sheet.notice", "Branches are kept. Ignored files (e.g. node_modules) are deleted, not moved to the Trash.")
+    }
+    public static var worktreeRemovedWithOrca: String { loc("wtclean.outcome.orca", "Removed with Orca") }
+    public static var worktreeRemovedWithGit: String { loc("wtclean.outcome.git", "Removed with git") }
     public static func resultSummaryCleaned(items: Int, errors: Int, skipped: Int) -> String {
         loc("cleanup.result.summaryCleaned",
             "cleaned · \(resultItems(items)) · \(resultErrors(errors)) · \(Formatting.count(skipped)) skipped")
@@ -251,6 +256,10 @@ public enum CleanupCopy {
         case .inUseByTool: loc("cleanup.blocker.inUseByTool", "The tool says this is in use right now. Rescan to review it again.")
         case .containsProtectedContent(let names):
             loc("cleanup.blocker.protectedContent", "Contains protected files (\(names.joined(separator: ", "))), so it was left alone.")
+        case .worktreeNotSafe(let reason):
+            loc("wtclean.blocker.notSafe", "Worktree is no longer safe to clean: \(reason)")
+        case .toolRefused(let tool, let reason):
+            loc("wtclean.blocker.toolRefused", "\(tool) refused: \(reason)")
         }
     }
 

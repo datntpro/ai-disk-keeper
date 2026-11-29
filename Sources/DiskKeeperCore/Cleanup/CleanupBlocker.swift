@@ -113,6 +113,10 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
     case ignoredByUser
     /// The user's rules/overrides could not be read, so Keep/ignore can't be confirmed: nothing is cleaned (fail closed).
     case userPolicyUnavailable
+    /// Fresh worktree re-validation failed before removal.
+    case worktreeNotSafe(reason: String)
+    /// The tool refused to remove the item (e.g. git refused a dirty/untracked worktree).
+    case toolRefused(tool: String, reason: String)
 
     /// Stable machine code used in audit lines and tests.
     public var code: String {
@@ -151,6 +155,8 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .containsProtectedContent: "containsProtectedContent"
         case .ignoredByUser: "ignoredByUser"
         case .userPolicyUnavailable: "userPolicyUnavailable"
+        case .worktreeNotSafe: "worktreeNotSafe"
+        case .toolRefused: "toolRefused"
         }
     }
 
@@ -197,6 +203,8 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .containsProtectedContent(let n): "Contains protected files (\(n.joined(separator: ", "))), so it was left alone."
         case .ignoredByUser: "You chose to hide this item, so it was left alone."
         case .userPolicyUnavailable: "Your rules couldn't be read, so nothing is cleaned until they are checked."
+        case .worktreeNotSafe(let reason): "Worktree is no longer safe to clean: \(reason)"
+        case .toolRefused(let tool, let reason): "\(tool) refused: \(reason)"
         }
     }
 }

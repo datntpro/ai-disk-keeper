@@ -63,8 +63,39 @@ final class ToolCommandSheetTests: XCTestCase {
 
     func testEveryNewBlockerHasASentence() {
         for b: CleanupBlocker in [.toolCommandUnavailable, .toolCommandNotAllowed(reason: "r"), .toolUnavailable(tool: "docker"),
-                                  .toolNotRunning(tool: "docker", target: "t"), .inUseByTool(detail: "d")] {
+                                  .toolNotRunning(tool: "docker", target: "t"), .inUseByTool(detail: "d"),
+                                  .worktreeNotSafe(reason: "dirty"), .toolRefused(tool: "git", reason: "dirty")] {
             XCTAssertFalse(CleanupCopy.sentence(for: b).isEmpty, "\(b)")
         }
+    }
+
+    func testWorktreeReviewAndResultSheetsRender() {
+        let wtItem = ScanItem(
+            url: URL(fileURLWithPath: "/Users/u/work/wt1"), displayName: "wt1", tool: .git, category: .worktree,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: "/Users/u/proj")),
+            sizeAllocated: 50_000_000, sizeLogical: 50_000_000, fileCount: 1, lastModified: Date(),
+            tier: .safe, explanation: "Already in origin/main · Commits stay on branch wt1 · Clean · Idle",
+            ruleID: WorktreeToolCommands.ruleID,
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", "/Users/u/proj", "worktree", "remove", "/Users/u/work/wt1"])
+        )
+        let snap = ToolCommandSnapshot(specID: WorktreeToolCommands.gitSpecID, executablePath: "/usr/bin/git",
+                                       argv: ["-C", "/Users/u/proj", "worktree", "remove", "/Users/u/work/wt1"],
+                                       environmentDisplay: ["GIT_OPTIONAL_LOCKS": "0"], targetLabel: "wt1")
+        let entry = CleanupPlanEntry(item: wtItem, action: .trash, blockers: [], fingerprint: nil, toolCommand: snap)
+        let plan = CleanupPlan(createdAt: Date(), entries: [entry])
+        var sheet = CleanupReviewSheet(plan: plan, notice: nil, onRecheck: {}, onCancel: {}, onConfirm: {})
+        sheet.scrolls = false
+        XCTAssertNotNil(ImageRenderer(content: sheet.frame(width: 680).fixedSize(horizontal: false, vertical: true)).cgImage)
+
+        let report = CleanupReport(planID: plan.id, startedAt: Date(), finishedAt: Date(), results: [
+            CleanupItemResult(itemID: wtItem.id, path: wtItem.path, bytes: wtItem.sizeAllocated, action: .trash,
+                              outcome: .ranCommand(exitStatus: 0), finishedAt: Date())], wasCancelled: false, auditFailure: nil)
+        var result = CleanupResultView(report: report, environment: PathEnvironment(home: "/tmp/fixture", temporaryDirectory: "/tmp"),
+                                       plan: plan, onDone: { _ in })
+        result.scrolls = false
+        XCTAssertNotNil(ImageRenderer(content: result.frame(width: 680).fixedSize(horizontal: false, vertical: true)).cgImage)
+        XCTAssertTrue(CleanupCopy.worktreeNotice.contains("Branches are kept"))
+        XCTAssertEqual(CleanupCopy.worktreeRemovedWithGit, "Removed with git")
+        XCTAssertEqual(CleanupCopy.worktreeRemovedWithOrca, "Removed with Orca")
     }
 }

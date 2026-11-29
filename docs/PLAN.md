@@ -250,7 +250,8 @@ paths intersect protected paths. Full reference: `docs/rules.md` (T03).
 7. **Re-validation at execute time** — exists, not protected, not in use, not changed since scan
    (size/mtime), tier still not Keep. Failures skip the item, never abort silently.
 8. **Trash by default.** `FileManager.trashItem`; permanent delete is off unless enabled in
-   settings with a second confirmation. Worktrees: trash the dir, then `git worktree prune`.
+   settings with a second confirmation. Worktrees: allowlisted `orca worktree rm --worktree path:<p> --json`
+   (Orca-managed) or `git -C <main> worktree remove <p>` without `--force` (no Trash; the local branch is always kept).
    Models/Docker: the tool's own CLI so its index stays consistent.
 9. **Audit log** — every action appended to `~/Library/Application Support/AIDiskKeeper/audit.jsonl`
    (time, path, bytes, method, trash location, rule id, result). Viewer in T24.

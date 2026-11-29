@@ -33,8 +33,48 @@ final class WorktreeManagerModelTests: XCTestCase {
         return (model, { applied.values })
     }
 
-    func testSelectSafeIsDisabledUntilCleaningExists() {
-        XCTAssertFalse(makeModel().0.canSelectSafe)
+    func testSelectSafeTicksOnlyCleanableSafeRows() {
+        let safe = row("a", eligible: true)
+        let safeWithSpace = row("with space", eligible: true)
+        let dirty = row("c", eligible: false, dirty: true)
+        let model = WorktreeManagerModel(settings: { AppSettings() },
+                                         consent: GitHubConsentModel(isOn: { false }, store: .memory(), apply: { _ in }),
+                                         makeInventory: { _ in nil })
+        XCTAssertFalse(model.canSelectSafe)
+        model.show(InventoryResult(rows: [safe, safeWithSpace, dirty]))
+        XCTAssertTrue(model.canSelectSafe)
+        model.selectSafe()
+        XCTAssertEqual(model.checkedIDs, [safe.id])
+        XCTAssertEqual(model.checkedCount, 1)
+    }
+
+    func testRemoveCheckedReviewsToolCommandItemsAndRefreshes() async throws {
+        final class Counter: @unchecked Sendable { var count = 0 }
+        let safe = row("a", eligible: true)
+        var reviewed: [ScanItem] = []
+        var finishCallback: (() -> Void)?
+        let refreshed = Counter()
+        let model = WorktreeManagerModel(
+            settings: { AppSettings() },
+            consent: GitHubConsentModel(isOn: { false }, store: .memory(), apply: { _ in }),
+            makeInventory: { _ in refreshed.count += 1; return nil },
+            onReview: { items, done in
+                reviewed = items
+                finishCallback = done
+            }
+        )
+        model.show(InventoryResult(rows: [safe]))
+        model.selectSafe()
+        model.removeChecked()
+        XCTAssertEqual(reviewed.count, 1)
+        XCTAssertEqual(reviewed[0].ruleID, WorktreeToolCommands.ruleID)
+        XCTAssertEqual(reviewed[0].category, .worktree)
+        finishCallback?()
+        for _ in 0..<100 where refreshed.count == 0 || model.phase != .ready {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(model.checkedCount, 0)
+        XCTAssertEqual(refreshed.count, 1)
     }
 
     func testConsentShownOnceThenRemembered() {

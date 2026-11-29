@@ -100,7 +100,11 @@ public struct CleanupResultView: View {
             }
             return CleanupCopy.outcomeTrashed
         case .deleted: return CleanupCopy.outcomeTrashed
-        case .ranCommand: return CleanupCopy.outcomeRanCommand(entry(r)?.item.tool.uiName ?? "")
+        case .ranCommand:
+            if let item = entry(r)?.item, item.category == .worktree {
+                return item.tool == .orca ? CleanupCopy.worktreeRemovedWithOrca : CleanupCopy.worktreeRemovedWithGit
+            }
+            return CleanupCopy.outcomeRanCommand(entry(r)?.item.tool.uiName ?? "")
         case .skipped(let b): return CleanupCopy.outcomeSkipped(b.map { CleanupCopy.sentence(for: $0) }.joined(separator: " "))
         case .failed(let e): return CleanupCopy.outcomeFailed(e)
         case .notAttempted:
