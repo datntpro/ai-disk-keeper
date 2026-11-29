@@ -109,6 +109,40 @@ struct ItemValidator: Sendable {
         return (out, fingerprint)
     }
 
+    /// Opens the parent folder of `path` without following a link, so the Trash move can be re-checked against it.
+    /// nil = the parent is missing, is a link, or is not a folder.
+    func pinParent(of path: String) -> ParentPin? { ParentPin(parentOf: path) }
+
+    /// Run immediately before the Trash move. The parent path must still name the folder pinned before `fastChecks`
+    /// (a swapped ancestor resolves elsewhere), and the item, read through the pinned handle, must still be the planned one.
+    /// shortcut: `FileManager.trashItem` takes a path, so a swap inside the few instructions between this check and the move
+    /// is not closed here; the post-move device/inode check in `CleanupEngine.runTrash` still reports it. Upgrade: move
+    /// with `renameatx_np` relative to the pin once the Trash move no longer needs FileManager (name collisions, put-back).
+    func preMoveBlockers(_ item: ScanItem, pin: ParentPin, expected: ItemFingerprint?) -> [CleanupBlocker] {
+        let parent = (item.path as NSString).deletingLastPathComponent
+        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        if fd < 0 {
+            // Darwin reports a link given to O_DIRECTORY|O_NOFOLLOW as ENOTDIR, so ask lstat what is there now.
+            var st = stat()
+            if lstat(parent, &st) != 0 { return [errno == ENOENT || errno == ENOTDIR ? .missing : .sizingFailed("lstat failed (errno \(errno))")] }
+            return [(st.st_mode & S_IFMT) == S_IFLNK ? .symlinkInParentChain(resolvedParent: "(changed)") : .identityChanged]
+        }
+        defer { close(fd) }
+        var now = stat()
+        guard fstat(fd, &now) == 0, Int32(truncatingIfNeeded: now.st_dev) == pin.device, UInt64(now.st_ino) == pin.inode else {
+            return [.identityChanged]
+        }
+        var st = stat()
+        if fstatat(pin.fd, (item.path as NSString).lastPathComponent, &st, AT_SYMLINK_NOFOLLOW) != 0 {
+            return [errno == ENOENT || errno == ENOTDIR ? .missing : .sizingFailed("lstat failed (errno \(errno))")]
+        }
+        if (st.st_mode & S_IFMT) == S_IFLNK { return [.isSymlink] }
+        if let expected, expected.device != Int32(truncatingIfNeeded: st.st_dev) || expected.inode != UInt64(st.st_ino) {
+            return [.identityChanged]
+        }
+        return []
+    }
+
     /// `.trashApplication`: the whole policy (checks 1-15) in place of the generic path/owner/parent checks.
     /// Never re-sizes the bundle; identity is the bundle + Info.plist fingerprint.
     func appFastChecks(_ item: ScanItem, action: CleanupAction, expected: AppBundleFingerprint?,
@@ -148,6 +182,10 @@ struct ItemValidator: Sendable {
            now().timeIntervalSince(current) < InUseAdjuster.recentWindow {
             out.append(.modifiedRecently)   // also a future mtime: unknown clock, treat as recent
         }
+        // A Safe folder must not carry .git, .env, keys, keychains or media libraries to the Trash. Review items only warn (ItemFlag).
+        if item.tier == .safe, report.containsProtectedContent {
+            out.append(.containsProtectedContent(names: report.protectedContentNames))
+        }
         guard let scannedModified = item.lastModified else { return out + [.changedSinceScan(detail)] }
         if let current = report.newestModification,
            current.timeIntervalSince(scannedModified) > tolerance.mtimeSlack {
@@ -184,4 +222,25 @@ struct ItemValidator: Sendable {
         if let holder = index.holder(of: item.path) { return [.inUse(process: holder.name, pid: holder.pid)] }
         return []
     }
+}
+
+/// A parent folder opened with `O_NOFOLLOW | O_DIRECTORY`, held open so its device/inode cannot be reused while the
+/// engine validates an item. Not `Sendable`: it lives inside one `runTrash` call.
+final class ParentPin {
+    let fd: Int32
+    let device: Int32
+    let inode: UInt64
+
+    init?(parentOf path: String) {
+        let parent = (path as NSString).deletingLastPathComponent
+        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        if fd < 0 { return nil }
+        var st = stat()
+        guard fstat(fd, &st) == 0 else { close(fd); return nil }
+        self.fd = fd
+        self.device = Int32(truncatingIfNeeded: st.st_dev)
+        self.inode = UInt64(st.st_ino)
+    }
+
+    deinit { close(fd) }
 }

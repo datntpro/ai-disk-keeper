@@ -17,7 +17,7 @@ import Foundation
 /// - The cache only stores sizes and paths of the user's own items. It is never used by the cleanup engine, the
 ///   item validator or the disk indexer, and it never decides what is protected: the guard runs before sizing.
 public actor SizeCache {
-    public static let schemaVersion = 1
+    public static let schemaVersion = 2
     public static let defaultCapacity = 50_000
 
     struct Entry: Codable, Sendable, Equatable {

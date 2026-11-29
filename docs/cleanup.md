@@ -42,6 +42,7 @@ Per-item failures never abort the batch. Cancellation is honoured between items,
 | `sizingFailed` | Re-measuring failed. |
 | `wouldRemoveAllCopies` | No copy would be left: every copy of a duplicate group is selected (or lies under another selected item, of any category, e.g. a folder), or none of the unselected copies still holds the group's content. Keep at least one. |
 | `survivorChanged` | Execute time: none of the copies that were to stay passes the survivor check any more (deleted, replaced, edited, or already trashed in this run). |
+| `containsProtectedContent` | A **Safe** folder holds a protected basename below its root (`.git`, `.env`, `*.pem`, `id_rsa*`, `*.keychain-db`, `*.photoslibrary`, ... the `ProtectedPaths.builtInBasenames` list). `FileTreeWalker` records the first five distinct names in `SizeReport.protectedContentNames`; `changeCheck` blocks at plan and execute time. A **Review** folder is not blocked: the scan sets `ItemFlag.containsProtectedContent` and the UI warns. |
 | `duplicateGroupUnknown` | A duplicate item without its group (`plan(_:)`, or an unknown `groupID`, or a path that is not a member of the group). Fails closed. |
 
 ## Duplicate groups (keep-one)
@@ -54,11 +55,11 @@ At execute time, right before the move, at least one survivor must pass the same
 
 ## Re-validation order at execute time
 
-Policy checks, then the slow re-size (`changeCheck`), then the fast filesystem checks (`lstat`, `realpath` of the parent, protected-path guard, owner, fingerprint, running app). Fast checks run **last** so the window between the final check and the action is as short as possible. Re-validation is defence in depth against changes to the *filesystem* after planning; changes to the *plan itself* are rejected earlier by plan binding.
+Policy checks, then the keep-one gate (duplicates), then the slow re-size (`changeCheck`), then the parent is opened with `O_NOFOLLOW | O_DIRECTORY` and its `(device, inode)` pinned, then the fast filesystem checks (`lstat`, `realpath` of the parent, protected-path guard, owner, fingerprint, running app), then the in-use check, and **immediately before the move** the parent path is opened again and must still be the pinned folder, and the item, read through the pinned handle (`fstatat`, `AT_SYMLINK_NOFOLLOW`), must still match the fingerprint (`ItemValidator.preMoveBlockers`; a swapped parent or ancestor gives `symlinkInParentChain` or `identityChanged`, #157 M1). Fast checks run **last** so the window between the final check and the action is as short as possible. Re-validation is defence in depth against changes to the *filesystem* after planning; changes to the *plan itself* are rejected earlier by plan binding.
 
 ## Residual TOCTOU window
 
-Between the last `lstat`/`realpath` and the rename there is still a small gap. After a Trash move, the resulting item's `(device, inode)` is compared with the fingerprint; a mismatch is reported as `failed` and audited. We never "restore" automatically. Closing the gap fully would need acting through an `O_NOFOLLOW` parent fd, which `FileManager.trashItem` does not support. This is a known limitation. **Permanent delete has no such protection at all**: there is no post-check, and `FileManager.removeItem` follows a parent symlink swapped in after `realpath`. It is off by default and needs two switches; before the UI exposes it, delete through an `O_NOFOLLOW` parent fd (`openat`/`unlinkat` or `removefileat`). (Items moved across volumes get a new inode and will also be reported as a mismatch.)
+Between the pre-move parent check and the rename there is still a small gap. After a Trash move, the resulting item's `(device, inode)` is compared with the fingerprint; a mismatch is reported as `failed` and audited. We never "restore" automatically. Closing the gap fully would need acting through an `O_NOFOLLOW` parent fd, which `FileManager.trashItem` does not support. This is a known limitation. **Permanent delete has no such protection at all**: there is no post-check, and `FileManager.removeItem` follows a parent symlink swapped in after `realpath`. It is off by default and needs two switches; before the UI exposes it, delete through an `O_NOFOLLOW` parent fd (`openat`/`unlinkat` or `removefileat`). (Items moved across volumes get a new inode and will also be reported as a mismatch.)
 
 ## Permanent delete
 

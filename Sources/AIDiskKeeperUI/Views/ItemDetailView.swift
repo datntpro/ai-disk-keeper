@@ -53,6 +53,9 @@ struct ItemDetailView: View {
         var out: [String] = []
         if item.flags.contains(.sizeIncomplete) { out.append(loc("note.sizeIncomplete", "Some files couldn't be read, so the real size may be larger.")) }
         if item.flags.contains(.needsFullDiskAccess) { out.append(loc("note.needsFDA", "macOS blocked access to part of this folder.")) }
+        if item.flags.contains(.containsProtectedContent) {
+            out.append(loc("note.protectedContent", "Contains protected files such as .git, .env or keys."))
+        }
         if item.flags.contains(.inUse) {
             if let by = item.inUseBy {
                 out.append(item.inUsePID.map { loc("inuse.byPid", "In use by \(by) (process \(String($0)))") }

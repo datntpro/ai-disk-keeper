@@ -68,6 +68,10 @@ public enum CleanupCopy {
     public static var trioSkipped: String { loc("cleanup.trio.skipped", "Skipped") }
     public static var rowThenPrune: String { loc("cleanup.row.thenPrune", "then git worktree prune") }
     public static var rowTickedByYou: String { loc("cleanup.row.tickedByYou", "ticked by you") }
+    /// Review item whose folder holds protected files: a warning, not a blocker.
+    public static var rowProtectedContent: String {
+        loc("cleanup.row.protectedContent", "Contains protected files (.git, .env, keys). Check it before you clean.")
+    }
     public static func rowMoreReasons(_ n: Int) -> String { loc("cleanup.row.moreReasons", "+\(Formatting.count(n)) more") }
     public static func rowKeeping(_ path: String) -> String { loc("cleanup.row.keeping", "Keeping \(path)") }
     /// Plural key: "+1 other copy" / "+N other copies".
@@ -241,6 +245,8 @@ public enum CleanupCopy {
         case .modifiedRecently:
             loc("inuse.blocker.recent", "Modified in the last hour, so it was left alone. Rescan later.")
         case .inUseByTool: loc("cleanup.blocker.inUseByTool", "The tool says this is in use right now. Rescan to review it again.")
+        case .containsProtectedContent(let names):
+            loc("cleanup.blocker.protectedContent", "Contains protected files (\(names.joined(separator: ", "))), so it was left alone.")
         }
     }
 
