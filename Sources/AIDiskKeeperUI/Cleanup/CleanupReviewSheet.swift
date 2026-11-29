@@ -67,17 +67,17 @@ public struct CleanupReviewSheet: View {
             }
             if notice == .refreshedBecauseExpired {
                 Label(CleanupCopy.expiredNotice, systemImage: "arrow.clockwise")
-                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             if hasTools {
                 Label(CleanupCopy.toolNotice(count: Formatting.count(toolEntries.count), tools: toolNames),
                       systemImage: "exclamationmark.triangle")
-                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             if executable.isEmpty {
                 Label(StateCopy.allBlocked, systemImage: "slash.circle")
                     .font(.headline).foregroundStyle(.adkText2)
-                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             CleanupSummaryTrio(plan: plan)
             planList

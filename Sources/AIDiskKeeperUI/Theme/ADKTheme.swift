@@ -25,6 +25,7 @@ enum ADKTheme {
         static let title = SwiftUI.Font.title3.weight(.semibold)
         static let headline = SwiftUI.Font.headline
         static let body = SwiftUI.Font.body
+        static let callout = SwiftUI.Font.callout
         static let caption = SwiftUI.Font.caption
         static let path = SwiftUI.Font.system(.caption, design: .monospaced)
         // The hero number is `HeroNumberText` (a scaled metric), not a static font.

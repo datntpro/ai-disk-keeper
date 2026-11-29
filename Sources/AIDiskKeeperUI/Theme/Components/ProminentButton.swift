@@ -14,7 +14,7 @@ struct ADKProminentButtonStyle: ButtonStyle {
     @Environment(\.controlSize) private var controlSize
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: ADKTheme.Radius.sm, style: .continuous)
         configuration.label
             .font(.body.weight(.medium))
             .foregroundStyle(Color.adkOnAccent)

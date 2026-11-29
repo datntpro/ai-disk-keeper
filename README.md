@@ -94,6 +94,8 @@ Packaging/                # Info.plist, entitlements, icon
 docs/                     # PLAN.md and per-feature notes
 ```
 
+Design tokens (colour, type, spacing, radius, elevation) are listed in [docs/design-tokens.md](docs/design-tokens.md). `StrataPalette.swift` is their single source of truth, and `TokenLintTests` fails the build on raw colour or radius literals in the UI sources.
+
 CI (`.github/workflows/ci.yml`) builds and tests on a GitHub-hosted macOS runner for every PR.
 
 ## Releasing
