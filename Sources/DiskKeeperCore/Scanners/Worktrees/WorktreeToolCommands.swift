@@ -302,14 +302,26 @@ public enum WorktreeToolCommands {
                 return "git unavailable for post-removal verification"
             }
             let repoURL = URL(fileURLWithPath: state.repoPath)
-            if let entries = try? await git.listWorktrees(of: repoURL),
-               entries.contains(where: { PathCanonicalizer.key(WorktreeDiscovery.real($0.path)) == PathCanonicalizer.key(item.path) }) {
+            let entries: [GitWorktreeEntry]
+            do {
+                entries = try await git.listWorktrees(of: repoURL)
+            } catch {
+                return "Could not verify worktree list: \(error)"
+            }
+            if entries.contains(where: { PathCanonicalizer.key(WorktreeDiscovery.real($0.path)) == PathCanonicalizer.key(item.path) }) {
                 return "\(isOrca ? "orca" : "git") reported success but git still lists the worktree"
             }
             if let branch = state.branch {
-                let resolved = try? await git.resolveCommit("refs/heads/\(branch)", in: repoURL)
-                if resolved == nil {
-                    return "Branch missing after removal: \(branch)"
+                do {
+                    let r = try await git.runGit(["rev-parse", "--verify", "refs/heads/\(branch)^{commit}"], in: repoURL)
+                    if r.exitStatus != 0 || r.stdoutString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        let err = r.stderrString.trimmingCharacters(in: .whitespacesAndNewlines)
+                        return err.isEmpty
+                            ? "Branch missing after removal: \(branch)"
+                            : "Branch missing after removal: \(branch) (\(err))"
+                    }
+                } catch {
+                    return "Could not verify branch \(branch): \(error)"
                 }
             }
             return nil
