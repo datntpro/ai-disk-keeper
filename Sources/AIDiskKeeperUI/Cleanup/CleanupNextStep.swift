@@ -19,7 +19,7 @@ enum CleanupNextStep: Equatable {
         case .appRunning(let id), .appStateUnknown(let id): .quitApp(bundleID: id)
         case .needsAppManagementPermission: .openAppManagement
         case .requiresAdmin: .revealInFinder
-        case .protectedPath, .keepTier, .notActionable, .wouldRemoveAllCopies, .appBundleRefused, .toolCommandNotAllowed: .protected
+        case .protectedPath, .containsProtectedContent, .keepTier, .notActionable, .wouldRemoveAllCopies, .appBundleRefused, .toolCommandNotAllowed: .protected
         case .toolUnavailable, .toolNotRunning, .inUse, .inUseUnknown: .tryLater
         case .methodNotSupported, .isSymlink, .notOwnedByUser, .symlinkInParentChain, .nestedInAnotherItem,
              .duplicate, .permanentDeleteDisabled, .sizingFailed, .survivorChanged, .duplicateGroupUnknown, .toolCommandUnavailable, .auditIntentNotWritten:

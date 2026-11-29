@@ -104,6 +104,11 @@ struct FileTreeWalker {
             if info != FTS_DNR { report.entriesVisited += 1 }
             let st = ent.pointee.fts_statp
 
+            if ent.pointee.fts_level > 0, info != FTS_DNR, report.protectedContentNames.count < SizeReport.maxProtectedContentNames,
+               let name = SensitiveNames.protectedName(of: ent), !report.protectedContentNames.contains(name) {
+                report.protectedContentNames.append(name)
+            }
+
             switch info {
             case FTS_D:
                 guard let st else { break }

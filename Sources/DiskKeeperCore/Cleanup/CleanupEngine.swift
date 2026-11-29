@@ -293,10 +293,12 @@ public actor CleanupEngine {
         if !entry.blockers.isEmpty { return (.skipped(entry.blockers), nil) }
         let item = entry.item
 
-        // Slow checks first, fast checks last: the window before the action is as short as possible.
+        // Policy, then the keep-one gate, then slow checks, then fast checks: the window before the action is as short as possible.
         var blockers = validator.policyBlockers(item, action: entry.action, options: options)
+        if let gate = await keepOneGate(entry, trashedKeys: trashedKeys, claimed: claimed) { return (.skipped([gate]), nil) }
         blockers += await validator.changeCheck(item)
         var bundleID: String?
+        var pin: ParentPin?
         if case .trashApplication(let id) = item.cleanupMethod {
             // Apps are only ever moved to the Trash: there is no remover path, whatever the plan says.
             bundleID = id
@@ -305,19 +307,27 @@ public actor CleanupEngine {
             blockers += validator.appFastChecks(item, action: entry.action, expected: entry.appBundle,
                                                 expectedGeneric: entry.fingerprint).blockers
         } else {
+            // Pinned before the fast checks, re-verified right before the move (parent-swap TOCTOU).
+            pin = validator.pinParent(of: item.path)
+            if pin == nil { blockers.append(.symlinkInParentChain(resolvedParent: "(unresolvable)")) }
             blockers += validator.fastChecks(item, expected: entry.fingerprint).blockers
         }
         blockers = blockers.uniqued()
         if !blockers.isEmpty { return (.skipped(blockers), nil) }
-        if let gate = await keepOneGate(entry, trashedKeys: trashedKeys, claimed: claimed) { return (.skipped([gate]), nil) }
         // Last gate before anything is removed: is a process holding it right now?
         let held = validator.inUseBlockers(item, snapshot: freshInUseSnapshot())
         if !held.isEmpty { return (.skipped(held), nil) }
+        if let pin {
+            let moved = validator.preMoveBlockers(item, pin: pin, expected: entry.fingerprint)
+            if !moved.isEmpty { return (.skipped(moved), nil) }
+        }
 
+        // Move through the pinned parent's inode, not the parent's path (#157 M1: a swap after the checks above).
+        let target = pin?.volumePath(for: item.path, expected: entry.fingerprint) ?? item.path
         switch entry.action {
         case .trash:
             do {
-                let resulting = try trash.trashItem(at: URL(fileURLWithPath: item.path))
+                let resulting = try trash.trashItem(at: URL(fileURLWithPath: target))
                 if let resulting, let expected = entry.fingerprint {
                     var st = stat()
                     if lstat(resulting.path, &st) != 0
@@ -339,7 +349,7 @@ public actor CleanupEngine {
             }
         case .deletePermanently:
             do {
-                try remover.removeItem(atPath: item.path)
+                try remover.removeItem(atPath: target)
                 return (.deleted, nil)
             } catch {
                 return (.failed(error.localizedDescription), nil)

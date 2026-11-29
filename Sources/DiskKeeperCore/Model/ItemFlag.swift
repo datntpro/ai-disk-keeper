@@ -16,6 +16,9 @@ public enum ItemFlag: String, Codable, Sendable, Hashable, CaseIterable {
     case sharedStorage
     /// Content is in iCloud only (not downloaded); never read, sizes are metadata.
     case dataless
+    /// A folder item that holds protected files (`.git`, `.env`, keys, keychains, media libraries). A Safe item is
+    /// blocked from cleanup; a Review item shows a warning.
+    case containsProtectedContent
     /// Duplicate-group member the keep rule suggests keeping (UI hint only; never a safety decision).
     case suggestedKeeper
 }

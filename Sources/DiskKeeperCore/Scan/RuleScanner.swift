@@ -251,6 +251,7 @@ public struct RuleScanner: Scanner {
         if !report.skippedMountPoints.isEmpty { flags.insert(.otherVolume) }
         if p.candidate.onOtherVolume { flags.insert(.otherVolume) }
         if report.externallyLinkedFileCount > 0 { flags.insert(.sharedStorage) }
+        if report.containsProtectedContent { flags.insert(.containsProtectedContent) }
 
         let name = rule.match.kind == .self
             ? rule.title : PathNormalization.components(path).last.map(String.init) ?? path

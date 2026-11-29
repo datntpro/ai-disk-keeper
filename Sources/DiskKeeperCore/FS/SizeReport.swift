@@ -34,6 +34,14 @@ public struct SizeReport: Sendable, Hashable, Codable {
     public var issueCount: Int
     /// Entries returned by fts (excluding post-order dir visits). Used for progress and benchmarks.
     public var entriesVisited: Int
+    /// Names of entries BELOW the root that match a protected basename (`.git`, `.env`, `*.pem`, `id_rsa*`,
+    /// `*.keychain-db`, `*.photoslibrary`, ...), first `maxProtectedContentNames` distinct ones in walk order.
+    /// The root itself is never listed: `ProtectedPaths.check` already covers it.
+    public var protectedContentNames: [String]
+
+    public static let maxProtectedContentNames = 5
+
+    public var containsProtectedContent: Bool { !protectedContentNames.isEmpty }
 
     public var isComplete: Bool { issueCount == 0 }
 
@@ -52,7 +60,8 @@ public struct SizeReport: Sendable, Hashable, Codable {
         skippedMountPoints: [String] = [],
         issues: [SizingIssue] = [],
         issueCount: Int = 0,
-        entriesVisited: Int = 0
+        entriesVisited: Int = 0,
+        protectedContentNames: [String] = []
     ) {
         self.rootKind = rootKind
         self.allocatedBytes = allocatedBytes
@@ -69,6 +78,7 @@ public struct SizeReport: Sendable, Hashable, Codable {
         self.issues = issues
         self.issueCount = issueCount
         self.entriesVisited = entriesVisited
+        self.protectedContentNames = protectedContentNames
     }
 
     public static let empty = SizeReport()

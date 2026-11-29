@@ -64,8 +64,10 @@ tests. Summary:
 - On a case-sensitive volume, case folding only over-blocks (the safe direction).
 - Basenames are narrowed on purpose: `id_*` would match `id_utils/` and `.env*` would match `.envrc`;
   the concrete key and `.env`/`.env.*` names cover the intent.
-- Basename rules look only at the candidate's own components, not inside it: a worktree that *contains*
-  `.env` or `*.pem` is not denied (T14 must downgrade such worktrees).
+- Basename rules look only at the candidate's own components, not inside it, so the guard still allows a folder that
+  *contains* `.env` or `*.pem`. Since #157 (M2) the cleanup engine covers that: `FileTreeWalker` reports such names
+  (`SizeReport.protectedContentNames`), a Safe folder gets the `containsProtectedContent` blocker and a Review folder
+  gets `ItemFlag.containsProtectedContent` (a warning). See `docs/cleanup.md`.
 - `~/.claude/projects/<proj>` can never be an item (it contains `memory`); T06 must emit per-transcript
   (`*.jsonl`) items.
 

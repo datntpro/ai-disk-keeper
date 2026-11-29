@@ -3789,6 +3789,22 @@
         }
       }
     },
+    "cleanup.blocker.protectedContent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains protected files (%@), so it was left alone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chứa tệp được bảo vệ (%@) nên đã giữ nguyên."
+          }
+        }
+      }
+    },
     "cleanup.blocker.sizing" : {
       "localizations" : {
         "en" : {
@@ -4847,6 +4863,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "cleanup.row.protectedContent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains protected files (.git, .env, keys). Check it before you clean."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chứa tệp được bảo vệ (.git, .env, khóa). Hãy kiểm tra trước khi dọn."
           }
         }
       }
@@ -10949,6 +10981,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "macOS đã chặn truy cập vào một phần của thư mục này."
+          }
+        }
+      }
+    },
+    "note.protectedContent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains protected files such as .git, .env or keys."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chứa tệp được bảo vệ như .git, .env hoặc khóa."
           }
         }
       }

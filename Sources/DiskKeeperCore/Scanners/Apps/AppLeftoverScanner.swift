@@ -58,6 +58,7 @@ public struct AppLeftoverScanner: Scanner {
                 continue
             }
             if report.issueCount > 0 { flags.insert(.sizeIncomplete) }
+            if report.containsProtectedContent { flags.insert(.containsProtectedContent) }
             if report.issues.contains(where: { $0.kind == .notPermitted }) { flags.insert(.needsFullDiskAccess) }
             // A directory touched recently is probably in use, whatever its own mtime says.
             if m.level == .orphan, let newest = report.newestModification,

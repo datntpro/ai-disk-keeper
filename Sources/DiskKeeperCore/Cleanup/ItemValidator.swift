@@ -109,6 +109,40 @@ struct ItemValidator: Sendable {
         return (out, fingerprint)
     }
 
+    /// Opens the parent folder of `path` without following a link, so the Trash move can be re-checked against it.
+    /// nil = the parent is missing, is a link, or is not a folder.
+    func pinParent(of path: String) -> ParentPin? { ParentPin(parentOf: path) }
+
+    /// Run immediately before the Trash move. The parent path must still name the folder pinned before `fastChecks`
+    /// (a swapped ancestor resolves elsewhere), and the item, read through the pinned handle, must still be the planned one.
+    /// The move itself then goes through `ParentPin.volumePath`, which resolves the parent by the pinned inode, so a swap
+    /// after this check cannot redirect it. shortcut: where volfs is unavailable the plain path is used and a swap in the
+    /// few instructions after this check is only caught by the post-move device/inode check in `CleanupEngine.runTrash`.
+    func preMoveBlockers(_ item: ScanItem, pin: ParentPin, expected: ItemFingerprint?) -> [CleanupBlocker] {
+        let parent = (item.path as NSString).deletingLastPathComponent
+        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        if fd < 0 {
+            // Darwin reports a link given to O_DIRECTORY|O_NOFOLLOW as ENOTDIR, so ask lstat what is there now.
+            var st = stat()
+            if lstat(parent, &st) != 0 { return [errno == ENOENT || errno == ENOTDIR ? .missing : .sizingFailed("lstat failed (errno \(errno))")] }
+            return [(st.st_mode & S_IFMT) == S_IFLNK ? .symlinkInParentChain(resolvedParent: "(changed)") : .identityChanged]
+        }
+        defer { close(fd) }
+        var now = stat()
+        guard fstat(fd, &now) == 0, Int32(truncatingIfNeeded: now.st_dev) == pin.device, UInt64(now.st_ino) == pin.inode else {
+            return [.identityChanged]
+        }
+        var st = stat()
+        if fstatat(pin.fd, (item.path as NSString).lastPathComponent, &st, AT_SYMLINK_NOFOLLOW) != 0 {
+            return [errno == ENOENT || errno == ENOTDIR ? .missing : .sizingFailed("lstat failed (errno \(errno))")]
+        }
+        if (st.st_mode & S_IFMT) == S_IFLNK { return [.isSymlink] }
+        if let expected, expected.device != Int32(truncatingIfNeeded: st.st_dev) || expected.inode != UInt64(st.st_ino) {
+            return [.identityChanged]
+        }
+        return []
+    }
+
     /// `.trashApplication`: the whole policy (checks 1-15) in place of the generic path/owner/parent checks.
     /// Never re-sizes the bundle; identity is the bundle + Info.plist fingerprint.
     func appFastChecks(_ item: ScanItem, action: CleanupAction, expected: AppBundleFingerprint?,
@@ -148,6 +182,14 @@ struct ItemValidator: Sendable {
            now().timeIntervalSince(current) < InUseAdjuster.recentWindow {
             out.append(.modifiedRecently)   // also a future mtime: unknown clock, treat as recent
         }
+        // A Safe folder must not carry .git, .env, keys, keychains or media libraries to the Trash. Review items only warn (ItemFlag).
+        // A Safe folder that could not be read in full may hide protected content (a 000 subfolder holding `.env`).
+        if item.tier == .safe, report.issues.contains(where: { $0.kind != .vanished }) {
+            out.append(.sizingFailed("some files inside could not be read"))
+        }
+        if item.tier == .safe, report.containsProtectedContent {
+            out.append(.containsProtectedContent(names: report.protectedContentNames))
+        }
         guard let scannedModified = item.lastModified else { return out + [.changedSinceScan(detail)] }
         if let current = report.newestModification,
            current.timeIntervalSince(scannedModified) > tolerance.mtimeSlack {
@@ -183,5 +225,37 @@ struct ItemValidator: Sendable {
         guard let index = snapshot?.index else { return [.inUseUnknown] }
         if let holder = index.holder(of: item.path) { return [.inUse(process: holder.name, pid: holder.pid)] }
         return []
+    }
+}
+
+/// A parent folder opened with `O_NOFOLLOW | O_DIRECTORY`, held open so its device/inode cannot be reused while the
+/// engine validates an item. Not `Sendable`: it lives inside one `runTrash` call.
+final class ParentPin {
+    let fd: Int32
+    let device: Int32
+    let inode: UInt64
+
+    init?(parentOf path: String) {
+        let parent = (path as NSString).deletingLastPathComponent
+        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        if fd < 0 { return nil }
+        var st = stat()
+        guard fstat(fd, &st) == 0 else { close(fd); return nil }
+        self.fd = fd
+        self.device = Int32(truncatingIfNeeded: st.st_dev)
+        self.inode = UInt64(st.st_ino)
+    }
+
+    deinit { close(fd) }
+
+    /// `/.vol/<device>/<inode>/<name>`: the item addressed through the pinned parent's inode, so renaming or replacing the
+    /// parent's path afterwards changes nothing about what this path resolves to. nil when volfs does not serve it
+    /// (other filesystems): the caller then falls back to the plain path.
+    func volumePath(for path: String, expected: ItemFingerprint?) -> String? {
+        let p = "/.vol/\(UInt32(bitPattern: device))/\(inode)/\((path as NSString).lastPathComponent)"
+        var st = stat()
+        guard lstat(p, &st) == 0, (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+        if let expected, expected.device != Int32(truncatingIfNeeded: st.st_dev) || expected.inode != UInt64(st.st_ino) { return nil }
+        return p
     }
 }
