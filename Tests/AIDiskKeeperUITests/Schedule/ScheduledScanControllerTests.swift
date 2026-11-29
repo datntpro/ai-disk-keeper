@@ -137,9 +137,11 @@ final class ScheduledScanControllerTests: XCTestCase {
 
     // MARK: Read-only through the real CareScanModel (B1, B2, B3)
 
-    /// A real `CareScanModel` + `ScanViewModel`, a `SelectionModel` synced to the scan generation like `RootView`, and a
-    /// `CleanupCoordinator` over a spy engine, all wired into the controller exactly like `AppModels`.
+    /// A real `CareScanModel` + `ScanViewModel` and a spy cleanup engine, wired into the controller through a real
+    /// `AppModels`: its `cleanupSelection`, its `suite.cleanup` and the `isBusy` gate it gives the scheduled-scan
+    /// controller. Nothing here re-implements `AppModels`' wiring, so a change there shows up in these tests.
     private struct Real {
+        var models: AppModels
         var care: CareRig
         var selection: SelectionModel
         var cleanup: CleanupCoordinator
@@ -150,21 +152,37 @@ final class ScheduledScanControllerTests: XCTestCase {
 
     private func real(selected: Bool) -> Real {
         let care = CareRig()
-        let selection = SelectionModel()
         let engine = FakeCleanupEngine()
-        let cleanup = CleanupCoordinator(holder: CleanupEngineHolder(engine: engine))
+        let env = AppEnvironment(pathEnvironment: PathEnvironment(home: dir.path, temporaryDirectory: dir.path),
+                                 makeScanEngine: { FakeScanEngine(.scripted([])) },
+                                 cleanup: CleanupEngineHolder(engine: engine))
+        let models = AppModels(env: env, notifier: SilentLowSpaceNotifier(), defaults: defaults)
+        let selection = models.cleanupSelection, cleanup = models.suite.cleanup
         let item = ItemFixtures.item("cache1", tier: .safe, size: 500)
         selection.syncScanGeneration(care.scan.scanGeneration)
         if selected { selection.setSelected(item, true) }
-        let r = rig(.daily, isBusy: { cleanup.isPresented || !selection.selectedIDs.isEmpty }, runner: care.model)
+        let r = rig(.daily, isBusy: models.scheduledScans.isBusy, runner: care.model)
         defaults.set(now.addingTimeInterval(-90_000), forKey: ScheduledScanController.lastRunKey)
         r.controller.start()
-        return Real(care: care, selection: selection, cleanup: cleanup, engine: engine, item: item, r: r)
+        return Real(models: models, care: care, selection: selection, cleanup: cleanup, engine: engine, item: item, r: r)
+    }
+
+    /// Fires the scheduler tick that must be deferred. Without the `isBusy` gate the tick starts a scan that the fake
+    /// coordinator never finishes, which used to hang the test: wait on an expectation instead, so a missing gate
+    /// fails fast with a clear message, then let the scan end so nothing is left running.
+    private func tickExpectingDeferral(_ x: Real, _ why: String) async {
+        let returned = expectation(description: "scheduled tick returns without scanning (\(why)); the isBusy gate in AppModels is missing or broken")
+        let tick = Task { await x.r.ticker.handler?(); returned.fulfill() }
+        await fulfillment(of: [returned], timeout: 15)
+        if await x.care.coordinator.isScanning {
+            await x.care.coordinator.send(CareFix.started(), .finished(CareFix.report(safe: 0)))
+        }
+        await tick.value
     }
 
     func testScheduledRunNeverClearsTheUsersSelection() async {
         let x = real(selected: true)
-        await x.r.ticker.handler?()
+        await tickExpectingDeferral(x, "the user has items ticked")
         x.selection.syncScanGeneration(x.care.scan.scanGeneration)   // what RootView does on every generation change
         let scans = await x.care.coordinator.scanCalls
         XCTAssertEqual(scans, 0, "deferred: the user has items ticked")
@@ -178,7 +196,7 @@ final class ScheduledScanControllerTests: XCTestCase {
         x.cleanup.review([x.item]) { _ in }
         await x.care.waitUntil { x.cleanup.isPresented }
         let plansBefore = await x.engine.issuedPlans.count
-        await x.r.ticker.handler?()
+        await tickExpectingDeferral(x, "a cleanup is open")
         let scans = await x.care.coordinator.scanCalls
         XCTAssertEqual(scans, 0)
         let plansAfter = await x.engine.issuedPlans.count, executed = await x.engine.executedPlans
