@@ -9,7 +9,18 @@ enum HistoryModule: ModuleProvider {
     @MainActor static func model(_ ctx: ModuleContext) -> HistoryModel {
         let env = ctx.env.pathEnvironment
         return ctx.suite.state(.history) {
-            HistoryModel(logURL: AuditLog.defaultURL(environment: env), home: env.home)
+            let logURL = AuditLog.defaultURL(environment: env)
+            let guardObj = try? ProtectedPaths(homeDirectory: env.home, temporaryDirectory: env.temporaryDirectory)
+            let archiver = LogArchiver(environment: env, pathGuard: guardObj, auditLog: AuditLog(fileURL: logURL))
+            return HistoryModel(
+                logURL: logURL,
+                home: env.home,
+                archiveRoot: LogArchiver.archiveRootURL(environment: env).path,
+                restoreHandler: { record in
+                    guard let archivePath = record.archivePath else { throw RestoreError.archiveNotFound("") }
+                    return try await archiver.restore(archivePath: archivePath, originalPath: record.path, conflictPolicy: .refuse)
+                }
+            )
         }
     }
 

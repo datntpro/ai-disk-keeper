@@ -26,10 +26,16 @@ actor FakeCleanupEngine: CleanupEngineProtocol {
     }
 
     func plan(_ items: [ScanItem], duplicateGroups: [String: DuplicateGroup]) async -> CleanupPlan {
+        await plan(items, duplicateGroups: duplicateGroups, action: nil)
+    }
+
+    func plan(_ items: [ScanItem], duplicateGroups: [String: DuplicateGroup], action: CleanupAction?) async -> CleanupPlan {
         lastDuplicateGroups = duplicateGroups
         while planHeld { try? await Task.sleep(nanoseconds: 5_000_000) }
+        let chosen = action ?? .trash
         let entries = items.map {
-            CleanupPlanEntry(item: $0, action: .trash, blockers: blockers[$0.id] ?? [], fingerprint: nil)
+            CleanupPlanEntry(item: $0, action: chosen, blockers: blockers[$0.id] ?? [], fingerprint: nil,
+                             estimatedArchiveBytes: chosen == .compress ? max(0, $0.sizeAllocated / 10) : nil)
         }
         let p = CleanupPlan(createdAt: Date(), entries: entries)
         issuedPlans.append(p)
@@ -46,9 +52,17 @@ actor FakeCleanupEngine: CleanupEngineProtocol {
             while !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000) }
             cancelled = true
         }
-        let results = plan.executableEntries.map {
-            CleanupItemResult(itemID: $0.item.id, path: $0.item.path, bytes: $0.item.sizeAllocated, action: .trash,
-                              outcome: cancelled ? .notAttempted : .trashed(trashPath: nil), finishedAt: Date())
+        let results = plan.executableEntries.map { entry -> CleanupItemResult in
+            let outcome: CleanupOutcome
+            if cancelled {
+                outcome = .notAttempted
+            } else if entry.action == .compress {
+                outcome = .archived(archivePath: "/tmp/Archives/x.gz")
+            } else {
+                outcome = .trashed(trashPath: nil)
+            }
+            return CleanupItemResult(itemID: entry.item.id, path: entry.item.path, bytes: entry.item.sizeAllocated,
+                                     action: entry.action, outcome: outcome, finishedAt: Date())
         }
         return CleanupReport(planID: plan.id, startedAt: startedAt, finishedAt: Date(), results: results,
                              wasCancelled: cancelled, auditFailure: nil)

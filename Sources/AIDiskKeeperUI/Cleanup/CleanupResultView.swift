@@ -25,6 +25,10 @@ public struct CleanupResultView: View {
     private var trashedIDs: Set<ScanItem.ID> { CleanupCoordinator.trashedIDs(in: report) }
     private func entry(_ r: CleanupItemResult) -> CleanupPlanEntry? { plan?.entries.first { $0.id == r.itemID } }
     private var ranCommands: Bool { report.results.contains { if case .ranCommand = $0.outcome { true } else { false } } }
+    private var isCompressRun: Bool {
+        report.results.contains { $0.action == .compress }
+            || (plan?.entries.allSatisfy { $0.action == .compress } == true && plan?.entries.isEmpty == false)
+    }
     private var failedCount: Int { report.results.filter { if case .failed = $0.outcome { true } else { false } }.count }
     private var skippedCount: Int { report.results.filter { if case .skipped = $0.outcome { true } else { false } }.count }
 
@@ -34,7 +38,10 @@ public struct CleanupResultView: View {
         return CleanupCopy.resultComplete
     }
     private var summary: String {
-        ranCommands
+        if isCompressRun {
+            return LogArchiveCopy.resultSummaryArchived(items: trashedIDs.count, errors: failedCount, skipped: skippedCount)
+        }
+        return ranCommands
             ? CleanupCopy.resultSummaryCleaned(items: trashedIDs.count, errors: failedCount, skipped: skippedCount)
             : CleanupCopy.resultSummary(items: trashedIDs.count, errors: failedCount, skipped: skippedCount)
     }
@@ -45,8 +52,16 @@ public struct CleanupResultView: View {
             HStack {
                 Text(title).font(.title2.bold())
                 Spacer()
-                Button(CleanupCopy.openTrash) {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: environment.home + "/.Trash"))
+                if isCompressRun {
+                    Button(LogArchiveCopy.openArchiveFolder) {
+                        let root = LogArchiver.archiveRootURL(environment: environment)
+                        let target = FileManager.default.fileExists(atPath: root.path) ? root : root.deletingLastPathComponent()
+                        NSWorkspace.shared.open(target)
+                    }
+                } else {
+                    Button(CleanupCopy.openTrash) {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: environment.home + "/.Trash"))
+                    }
                 }
                 Button(CleanupCopy.showAuditLog) {
                     NSWorkspace.shared.activateFileViewerSelecting([AuditLog.defaultURL(environment: environment)])
@@ -100,6 +115,7 @@ public struct CleanupResultView: View {
             }
             return CleanupCopy.outcomeTrashed
         case .deleted: return CleanupCopy.outcomeTrashed
+        case .archived(let p): return LogArchiveCopy.outcomeArchivedTo(CleanupPlanRow.displayPath(p, home: environment.home))
         case .ranCommand:
             if let item = entry(r)?.item, item.category == .worktree {
                 return item.tool == .orca ? CleanupCopy.worktreeRemovedWithOrca : CleanupCopy.worktreeRemovedWithGit
@@ -116,7 +132,7 @@ public struct CleanupResultView: View {
         let step = CleanupNextStep.step(for: r.outcome)
         let bad: Bool = {
             switch r.outcome {
-            case .trashed, .ranCommand: false
+            case .trashed, .ranCommand, .archived: false
             default: true
             }
         }()

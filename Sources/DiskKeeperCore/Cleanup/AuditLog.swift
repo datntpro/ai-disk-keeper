@@ -9,8 +9,8 @@ public struct AuditRecord: Codable, Sendable, Hashable {
     public let path: String
     public let bytes: Int64
     public let action: CleanupAction
-    /// "trashed" | "deleted" | "ran" | "skipped" | "failed" | "intent" (written before a destructive tool command;
-    /// an intent with no later outcome line means the app or the tool died in between).
+    /// "trashed" | "deleted" | "ran" | "archived" | "restored" | "skipped" | "failed" | "intent" (written before a
+    /// destructive tool command or archive unlink; an intent with no later outcome line means the app died in between).
     public let result: String
     public static let intentResult = "intent"
     public let trashPath: String?
@@ -29,15 +29,22 @@ public struct AuditRecord: Codable, Sendable, Hashable {
     public let stderrTail: String?
     /// For example the container runtime the command ran against.
     public let toolTarget: String?
-    /// Pairs an `intent` line with the outcome line of the same command run (additive; nil on old lines).
+    /// Pairs an `intent` line with the outcome line of the same command or archive unlink (additive; nil on old lines).
     public let intentID: UUID?
+    /// Agent log archive `.gz` destination (H8, additive).
+    public let archivePath: String?
+    /// SHA-256 of the original uncompressed file (H8, additive).
+    public let sha256: String?
 
     public init(schemaVersion: Int = 1, timestamp: Date, runID: UUID, itemID: String, path: String,
                 bytes: Int64, action: CleanupAction, result: String, trashPath: String?, ruleID: String,
                 tool: ToolID, reasons: [String], error: String?, bundleID: String? = nil,
                 command: [String]? = nil, exitStatus: Int32? = nil, durationMs: Int? = nil,
-                stderrTail: String? = nil, toolTarget: String? = nil, intentID: UUID? = nil) {
+                stderrTail: String? = nil, toolTarget: String? = nil, intentID: UUID? = nil,
+                archivePath: String? = nil, sha256: String? = nil) {
         self.intentID = intentID
+        self.archivePath = archivePath
+        self.sha256 = sha256
         self.command = command
         self.exitStatus = exitStatus
         self.durationMs = durationMs

@@ -304,6 +304,14 @@ M4 amendments (items 1–11 above are unchanged; numbering continues):
     re-verified right before each signal. A pause always has an auto-resume time (default 15 min, 1–60), everything is
     resumed on quit, and processes still stopped after a crash are offered for resume at the next launch. Priority changes
     are session-only. Nothing is automatic. Design: [docs/process-control.md](process-control.md).
+21. **Agent log archiving (H8) verifies before removing.** Only the compiled-in session rule allowlist
+    (`claude-code.transcripts`, `claude-code.legacy-transcripts`, `codex.sessions`, `codex.archived-sessions`,
+    `continue.sessions`) can be compressed; JSON rules and user rules cannot opt in. Sessions must be older than
+    `archiveMinAgeDays` (default 30), not in use, not dataless (`SF_DATALESS`), not symlinks, and outside the newest
+    `archiveKeepNewestPerProject` (default 5) of their project. Each file is stream-compressed into
+    `~/Library/Application Support/AIDiskKeeper/Archives` (`0700`/`0600`), stream-decompressed and SHA-256 verified,
+    re-fingerprinted against the original, recorded in `manifest.jsonl` and an `intent` audit line, and only then
+    `unlink`ed. Restore never overwrites an existing file. Design: [docs/log-archive.md](log-archive.md).
 
 ### 7.1 Deliberately not built
 

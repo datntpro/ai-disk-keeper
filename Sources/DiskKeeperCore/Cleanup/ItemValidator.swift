@@ -36,7 +36,8 @@ struct ItemValidator: Sendable {
 
     /// Policy checks that need no filesystem access.
     func policyBlockers(_ item: ScanItem, action: CleanupAction, options: CleanupOptions,
-                        userPolicy: UserPolicy = .empty, policyTrusted: Bool = true) -> [CleanupBlocker] {
+                        userPolicy: UserPolicy = .empty, policyTrusted: Bool = true,
+                        keptPaths: Set<PathKey> = [], minAgeDays: Int? = nil, keepNewest: Int? = nil) -> [CleanupBlocker] {
         var out: [CleanupBlocker] = []
         if !policyTrusted { out.append(.userPolicyUnavailable) }
         // The user's current settings are re-read at execute time: an item hidden, a rule switched off or a stricter
@@ -44,17 +45,30 @@ struct ItemValidator: Sendable {
         if userPolicy.hides(item) { out.append(.ignoredByUser) }
         if item.tier == .keep || userPolicy.effectiveTier(for: item) == .keep { out.append(.keepTier) }
         switch item.cleanupMethod {
-        case .none: out.append(.notActionable)
-        case .trashWorktree: out.append(.methodNotSupported("trashWorktree"))
-        case .toolCommand: if !toolCommandsAvailable { out.append(.toolCommandUnavailable) }
+        case .none:
+            if action == .compress { out.append(.notCompressible) }
+            else { out.append(.notActionable) }
+        case .trashWorktree:
+            if action == .compress { out.append(.notCompressible) }
+            else { out.append(.methodNotSupported("trashWorktree")) }
+        case .toolCommand:
+            if action == .compress { out.append(.notCompressible) }
+            else if !toolCommandsAvailable { out.append(.toolCommandUnavailable) }
         case .trashApplication:
-            if action == .deletePermanently { out.append(.appBundleRefused(.permanentDelete)) }
+            if action == .compress { out.append(.notCompressible) }
+            else if action == .deletePermanently { out.append(.appBundleRefused(.permanentDelete)) }
         case .trash: break
         }
         if action == .deletePermanently && !options.permanentDeleteEnabled {
             out.append(.permanentDeleteDisabled)
         }
-        return out
+        if action == .compress {
+            let ageDays = minAgeDays ?? options.archiveMinAgeDays
+            let keepN = keepNewest ?? options.archiveKeepNewestPerProject
+            out += LogArchivePolicy.policyBlockers(
+                for: item, minAgeDays: ageDays, keepNewest: keepN, keptPaths: keptPaths, now: now())
+        }
+        return out.uniqued()
     }
 
     /// Fast filesystem checks. Collects every blocker that applies but stops at the first FS failure.

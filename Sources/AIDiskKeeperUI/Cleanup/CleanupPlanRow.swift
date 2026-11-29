@@ -37,6 +37,9 @@ struct CleanupPlanRow: View {
         if let keepingLine { parts.append(keepingLine) }
         if entry.isToolCommand { parts.append(CleanupCopy.rowByTool(entry.item.tool.uiName)) }
         if entry.item.tier == .review, entry.item.flags.contains(.containsProtectedContent) { parts.append(CleanupCopy.rowProtectedContent) }
+        if entry.action == .compress, let est = entry.estimatedArchiveBytes {
+            parts.append(LogArchiveCopy.rowEstimate(est))
+        }
         if entry.item.tier == .review { parts.append(CleanupCopy.rowTickedByYou) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

@@ -80,6 +80,22 @@ public struct AppSettings: Codable, Sendable, Hashable {
         min(max(h, worktreeIdleHoursRange.lowerBound), worktreeIdleHoursRange.upperBound)
     }
 
+    // Agent log archive (H8).
+    /// Minimum session age in days before compression is allowed.
+    public var archiveMinAgeDays = AppSettings.defaultArchiveMinAgeDays
+    /// Number of newest sessions per project that are always kept uncompressed.
+    public var archiveKeepNewestPerProject = AppSettings.defaultArchiveKeepNewestPerProject
+    public static let archiveMinAgeDaysRange = 1...365
+    public static let defaultArchiveMinAgeDays = 30
+    public static let archiveKeepNewestRange = 1...50
+    public static let defaultArchiveKeepNewestPerProject = 5
+    public static func clampArchiveMinAgeDays(_ d: Int) -> Int {
+        min(max(d, archiveMinAgeDaysRange.lowerBound), archiveMinAgeDaysRange.upperBound)
+    }
+    public static func clampArchiveKeepNewest(_ n: Int) -> Int {
+        min(max(n, archiveKeepNewestRange.lowerBound), archiveKeepNewestRange.upperBound)
+    }
+
     public static let lowSpaceThresholdRange = 5...30
     public static let defaultLowSpaceThresholdPercent = 15
 
@@ -105,6 +121,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         case ignoredItemIDs, disabledRuleIDs, tierOverrides, userRulesEnabled
         case scanFrequency, scheduledSafeAlertGB, scheduledGrowthAlertGB, scheduledSkipOnBattery, autoResumeMinutes
         case worktreeIdleHours, useGitHubCLIForPRs
+        case archiveMinAgeDays, archiveKeepNewestPerProject
     }
 
     /// Lenient: unknown keys are ignored and missing keys take defaults.
@@ -144,6 +161,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         autoResumeMinutes = Self.clampAutoResume(try c.decodeIfPresent(Int.self, forKey: .autoResumeMinutes) ?? Self.defaultAutoResumeMinutes)
         worktreeIdleHours = Self.clampWorktreeIdleHours(try c.decodeIfPresent(Int.self, forKey: .worktreeIdleHours) ?? Self.defaultWorktreeIdleHours)
         useGitHubCLIForPRs = try c.decodeIfPresent(Bool.self, forKey: .useGitHubCLIForPRs) ?? false
+        archiveMinAgeDays = Self.clampArchiveMinAgeDays(try c.decodeIfPresent(Int.self, forKey: .archiveMinAgeDays) ?? Self.defaultArchiveMinAgeDays)
+        archiveKeepNewestPerProject = Self.clampArchiveKeepNewest(try c.decodeIfPresent(Int.self, forKey: .archiveKeepNewestPerProject) ?? Self.defaultArchiveKeepNewestPerProject)
     }
 
     /// Unknown and duplicate ids are dropped; missing ones are appended in the default order.

@@ -14,13 +14,28 @@ struct CleanupSummaryTrio: View {
     }
 
     private var hasToolCommands: Bool { plan.hasExecutableToolCommands }
+    private var isCompressPlan: Bool {
+        !plan.entries.isEmpty && plan.entries.allSatisfy { $0.action == .compress }
+    }
+    private var estimatedArchiveTotal: Int64 {
+        plan.executableEntries.reduce(0) { sum, entry in
+            sum + (entry.estimatedArchiveBytes ?? Int64(Double(entry.item.sizeAllocated) * 0.3))
+        }
+    }
 
     var body: some View {
         HStack(spacing: ADKTheme.Spacing.md) {
-            card(hasToolCommands ? CleanupCopy.trioWillClean : CleanupCopy.trioWillMove,
-                 CleanupCopy.trioItems(plan.executableEntries.count), muted: false)
-            card(hasToolCommands ? CleanupCopy.trioFreesUpTo : CleanupCopy.trioFrees,
-                 SizeText.string(plan.reclaimableBytes, hasToolCommands || freesIsUpperBound ? .upTo : .exact), muted: false)
+            if isCompressPlan {
+                card(LogArchiveCopy.trioWillCompress,
+                     CleanupCopy.trioItems(plan.executableEntries.count), muted: false)
+                card(LogArchiveCopy.trioEstimated,
+                     SizeText.string(estimatedArchiveTotal, .upTo), muted: false)
+            } else {
+                card(hasToolCommands ? CleanupCopy.trioWillClean : CleanupCopy.trioWillMove,
+                     CleanupCopy.trioItems(plan.executableEntries.count), muted: false)
+                card(hasToolCommands ? CleanupCopy.trioFreesUpTo : CleanupCopy.trioFrees,
+                     SizeText.string(plan.reclaimableBytes, hasToolCommands || freesIsUpperBound ? .upTo : .exact), muted: false)
+            }
             card(CleanupCopy.trioSkipped, CleanupCopy.trioItems(plan.blockedCount), muted: plan.blockedCount == 0)
         }
     }

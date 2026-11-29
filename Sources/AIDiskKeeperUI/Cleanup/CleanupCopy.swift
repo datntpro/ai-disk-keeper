@@ -260,6 +260,12 @@ public enum CleanupCopy {
             loc("wtclean.blocker.notSafe", "Worktree is no longer safe to clean: \(reason)")
         case .toolRefused(let tool, let reason):
             loc("wtclean.blocker.toolRefused", "\(tool) refused: \(reason)")
+        case .notCompressible: LogArchiveCopy.blockerNotCompressible
+        case .tooRecentToArchive(let days): LogArchiveCopy.blockerTooRecent(days)
+        case .keptRecentSession(let count): LogArchiveCopy.blockerKeepNewest(count)
+        case .datalessFile: LogArchiveCopy.blockerDataless
+        case .insufficientSpaceForArchive: LogArchiveCopy.blockerInsufficientSpace
+        case .archiveVerifyFailed: LogArchiveCopy.blockerVerifyFailed
         }
     }
 

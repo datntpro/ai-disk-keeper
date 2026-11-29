@@ -60,6 +60,24 @@ struct HistoryView: View {
                     Label(HistoryCopy.truncated, systemImage: "info.circle").font(.caption).foregroundStyle(.adkText2)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, ADKTheme.Spacing.lg)
                 }
+                if let msg = model.restoredMessage {
+                    HStack {
+                        Label(msg, systemImage: "checkmark.circle").font(.callout).foregroundStyle(.adkSafeInk)
+                        Spacer()
+                        Button(loc("settings.general.dismiss", "Dismiss")) { model.restoredMessage = nil }
+                    }
+                    .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
+                    .background(.adkSafeSoft)
+                }
+                if let err = model.restoreError {
+                    HStack {
+                        Label(err, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.adkDangerInk)
+                        Spacer()
+                        Button(loc("settings.general.dismiss", "Dismiss")) { model.restoreError = nil }
+                    }
+                    .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
+                    .background(.adkDangerSoft)
+                }
                 if model.runs.isEmpty {
                     StateView(kind: .empty, symbol: "clock.arrow.circlepath", title: HistoryCopy.emptyTitle, message: HistoryCopy.emptyMessage)
                 } else {
@@ -115,6 +133,10 @@ struct HistoryView: View {
                             let ok = model.canRevealInTrash(r)
                             Button(HistoryCopy.revealInTrash) { model.revealInTrash(r) }
                                 .disabled(!ok).help(ok ? "" : HistoryCopy.notInTrash)
+                        } else if r.result == "archived", r.archivePath != nil {
+                            let ok = model.canRestore(r)
+                            Button(LogArchiveCopy.restore) { Task { await model.restore(r) } }
+                                .disabled(!ok).help(ok ? "" : model.restoreHelp(r))
                         }
                     }.width(130)
                 }

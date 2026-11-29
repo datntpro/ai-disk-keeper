@@ -112,7 +112,7 @@ public enum AuditHistoryReader {
         var byID: [UUID: Int] = [:]                // intentID -> index of its intent line
         var drop = Set<Int>()
         for (i, e) in entries.enumerated() {
-            guard case .cleanup(let r) = e, r.command != nil else { continue }
+            guard case .cleanup(let r) = e, r.command != nil || r.intentID != nil else { continue }
             if r.result == AuditRecord.intentResult {
                 if let id = r.intentID { byID[id] = i } else { open[key(r), default: []].append(i) }
             } else if let id = r.intentID {
@@ -137,8 +137,8 @@ public enum AuditHistoryReader {
             }
         }
         var runs: [AuditRun] = cleanup.map { id, recs in
-            let reclaimed = recs.filter { $0.result == "trashed" || $0.result == "deleted" }.reduce(Int64(0)) { $0 + $1.bytes }
-            let acted = recs.filter { ["trashed", "deleted", "ran"].contains($0.result) }.count
+            let reclaimed = recs.filter { ["trashed", "deleted", "archived"].contains($0.result) }.reduce(Int64(0)) { $0 + $1.bytes }
+            let acted = recs.filter { ["trashed", "deleted", "ran", "archived"].contains($0.result) }.count
             return AuditRun(id: id, kind: .cleanup, date: recs.map(\.timestamp).min() ?? .distantPast, records: recs, quits: [], processes: [],
                             items: acted, bytesReclaimed: reclaimed, skipped: recs.filter { $0.result == "skipped" }.count,
                             failed: recs.filter { $0.result == "failed" }.count, action: recs.first?.action)

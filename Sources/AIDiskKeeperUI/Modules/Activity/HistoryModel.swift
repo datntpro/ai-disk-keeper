@@ -13,21 +13,30 @@ final class HistoryModel {
     enum Filter: Hashable { case all, processes }
     var filter: Filter = .all
     var finder: any FinderRevealing = SystemFinder()
+    var restoredMessage: String?
+    var restoreError: String?
+    private(set) var isRestoring = false
 
     let logURL: URL
     private let uid: uid_t
     private let trashRoots: [String]
+    private let archiveRoot: String
     @ObservationIgnored private let exists: (String) -> Bool
     @ObservationIgnored private let load: @Sendable (URL) throws -> AuditHistory
+    @ObservationIgnored private let restoreHandler: (@Sendable (AuditRecord) async throws -> RestoreResult)?
 
     init(logURL: URL, home: String, uid: uid_t = getuid(),
+         archiveRoot: String? = nil,
          exists: @escaping (String) -> Bool = HistoryModel.lstatExists,
-         load: @escaping @Sendable (URL) throws -> AuditHistory = { try AuditHistoryReader.read($0) }) {
+         load: @escaping @Sendable (URL) throws -> AuditHistory = { try AuditHistoryReader.read($0) },
+         restoreHandler: (@Sendable (AuditRecord) async throws -> RestoreResult)? = nil) {
         self.logURL = logURL
         self.uid = uid
         self.trashRoots = [home + "/.Trash", "/.Trashes/\(uid)"]
+        self.archiveRoot = archiveRoot ?? (home + "/Library/Application Support/AIDiskKeeper/Archives")
         self.exists = exists
         self.load = load
+        self.restoreHandler = restoreHandler
     }
 
     var lifetimeReclaimed: Int64 { history.lifetimeReclaimed }
@@ -67,6 +76,49 @@ final class HistoryModel {
     }
 
     func revealLog() { finder.reveal(logURL) }
+
+    func isInsideArchives(_ path: String) -> Bool {
+        guard path.hasPrefix("/"), !path.split(separator: "/").contains("..") else { return false }
+        let root = archiveRoot.hasSuffix("/") ? String(archiveRoot.dropLast()) : archiveRoot
+        return path.hasPrefix(root + "/")
+    }
+
+    func isAlreadyRestored(_ archivePath: String) -> Bool {
+        history.entries.contains {
+            guard case .cleanup(let r) = $0, r.result == "restored", let ap = r.archivePath else { return false }
+            return ap == archivePath
+        }
+    }
+
+    func canRestore(_ record: AuditRecord) -> Bool {
+        guard !isRestoring, record.result == "archived", let p = record.archivePath, isInsideArchives(p) else { return false }
+        guard !isAlreadyRestored(p) else { return false }
+        return exists(p)
+    }
+
+    func restoreHelp(_ record: AuditRecord) -> String {
+        guard let p = record.archivePath else { return "" }
+        if isAlreadyRestored(p) { return LogArchiveCopy.alreadyRestored }
+        if !exists(p) { return LogArchiveCopy.archiveMissing }
+        return ""
+    }
+
+    func restore(_ record: AuditRecord) async {
+        guard let restoreHandler, canRestore(record) else { return }
+        isRestoring = true
+        defer { isRestoring = false }
+        restoredMessage = nil
+        restoreError = nil
+        do {
+            let res = try await restoreHandler(record)
+            restoredMessage = LogArchiveCopy.restoredTo(res.restoredPath)
+            await refresh()
+        } catch RestoreError.destinationExists {
+            restoreError = LogArchiveCopy.restoreExists
+        } catch {
+            restoreError = error.localizedDescription
+        }
+    }
 
     func csv() -> String { AuditCSV.export(history) }
     /// UTF-8 with a BOM, so Excel reads non-ASCII paths correctly (Numbers ignores it).

@@ -30,6 +30,7 @@ struct GeneralSettingsView: View {
                 Text(ProcessControlCopy.settingsNote).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            archiveSection
             FullDiskAccessCard(status: model.fdaStatus, recheck: model.refreshFullDiskAccess)
             HostStatusSettingsSection(model: model, status: hostStatus)
             Button(loc("settings.general.showWelcome", "Show welcome screen again")) { model.setOnboardingCompleted(false) }
@@ -48,6 +49,27 @@ struct GeneralSettingsView: View {
                 }
             }
         }
+    }
+
+    private var archiveSection: some View {
+        Section(LogArchiveCopy.settingsSection) {
+            Stepper(LogArchiveCopy.settingsMinAge(model.settings.archiveMinAgeDays),
+                    value: Binding(get: { model.settings.archiveMinAgeDays }, set: { model.setArchiveMinAgeDays($0) }),
+                    in: AppSettings.archiveMinAgeDaysRange)
+            Stepper(LogArchiveCopy.settingsKeepNewest(model.settings.archiveKeepNewestPerProject),
+                    value: Binding(get: { model.settings.archiveKeepNewestPerProject }, set: { model.setArchiveKeepNewestPerProject($0) }),
+                    in: AppSettings.archiveKeepNewestRange)
+            Button(LogArchiveCopy.settingsRevealArchive) { revealArchiveFolder() }
+            Text(LogArchiveCopy.settingsNote).font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func revealArchiveFolder() {
+        let dir = LogArchiver.archiveRootURL(environment: model.environment)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        NSWorkspace.shared.activateFileViewerSelecting([dir])
     }
 
     private var languageSection: some View {

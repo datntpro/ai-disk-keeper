@@ -20,6 +20,7 @@ public final class CleanupFlowModel {
     public private(set) var state: State = .idle
     /// True while `state` is the `.failed` of an audit log that could not be opened (the sheet shows the audit state).
     public private(set) var failedBecauseOfAudit = false
+    public private(set) var selectedAction: CleanupAction = .trash
 
     @ObservationIgnored private let engine: any CleanupEngineProtocol
     @ObservationIgnored private var items: [ScanItem] = []
@@ -32,13 +33,17 @@ public final class CleanupFlowModel {
 
     public var isExecuting: Bool { if case .executing = state { return true } else { return false } }
     public var isActive: Bool { if case .idle = state { return false } else { return true } }
+    public var supportsCompressChoice: Bool {
+        items.contains { LogArchivePolicy.isAllowlistedRule($0.ruleID) }
+    }
 
     /// idle | failed | finished → planning → previewing.
-    public func review(_ newItems: [ScanItem]) async { await review(newItems, duplicateGroups: [:]) }
+    public func review(_ newItems: [ScanItem]) async { await review(newItems, duplicateGroups: [:], action: .trash) }
 
     /// Same, for items that may be duplicate copies: `duplicateGroups` (keyed by `ScanItem.groupID`) is kept for
     /// `recheck()` and expiry re-plans.
-    public func review(_ newItems: [ScanItem], duplicateGroups groups: [String: DuplicateGroup]) async {
+    public func review(_ newItems: [ScanItem], duplicateGroups groups: [String: DuplicateGroup],
+                       action: CleanupAction = .trash) async {
         switch state {
         case .idle, .failed, .finished: break
         default: return
@@ -47,6 +52,14 @@ public final class CleanupFlowModel {
         items = newItems
         failedBecauseOfAudit = false
         duplicateGroups = groups
+        selectedAction = action == .compress ? .compress : .trash
+        await makePlan(notice: nil)
+    }
+
+    /// Switches between Trash and Compress by requesting a separate single-action plan from the engine.
+    public func switchAction(_ action: CleanupAction) async {
+        guard case .previewing = state, action != selectedAction else { return }
+        selectedAction = action == .compress ? .compress : .trash
         await makePlan(notice: nil)
     }
 
@@ -60,7 +73,7 @@ public final class CleanupFlowModel {
         planGeneration += 1
         let generation = planGeneration
         state = .planning
-        let plan = await engine.plan(items, duplicateGroups: duplicateGroups)
+        let plan = await engine.plan(items, duplicateGroups: duplicateGroups, action: selectedAction)
         // Dismissed (or superseded) while planning: drop the result instead of re-opening the sheet.
         guard generation == planGeneration, case .planning = state else { return }
         state = .previewing(plan, notice: notice)
@@ -117,6 +130,7 @@ public final class CleanupFlowModel {
         planGeneration += 1
         state = .idle
         failedBecauseOfAudit = false
+        selectedAction = .trash
         items = []
         duplicateGroups = [:]
     }

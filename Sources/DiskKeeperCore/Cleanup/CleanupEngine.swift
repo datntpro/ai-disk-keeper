@@ -13,6 +13,8 @@ public actor CleanupEngine {
     private let trash: any TrashAdapter
     private let remover: any ItemRemover
     private let toolCommands: ToolCommandPerformer?
+    private let archiver: LogArchiver?
+    private let archiveSettings: (@Sendable () -> (minAgeDays: Int, keepNewest: Int))?
     private let options: CleanupOptions
     private let now: @Sendable () -> Date
     /// Read fresh at the start of every `plan` and `execute`, then held for that call.
@@ -43,6 +45,8 @@ public actor CleanupEngine {
                 userID: uid_t = getuid(),
                 appPolicy: ApplicationBundlePolicy? = nil,
                 toolCommands: ToolCommandPerformer? = nil,
+                archiver: LogArchiver? = nil,
+                archiveSettings: (@Sendable () -> (minAgeDays: Int, keepNewest: Int))? = nil,
                 inUse: (any ProcessUsageSource)? = nil,
                 userPolicy: @escaping @Sendable () -> UserPolicy = { .empty },
                 userPolicyTrusted: @escaping @Sendable () -> Bool = { true },
@@ -53,6 +57,8 @@ public actor CleanupEngine {
                                        toolCommandsAvailable: toolCommands != nil,
                                        inUse: inUse, now: now)
         self.toolCommands = toolCommands
+        self.archiver = archiver
+        self.archiveSettings = archiveSettings
         self.auditLog = auditLog
         self.trash = trash
         self.remover = remover
@@ -75,20 +81,33 @@ public actor CleanupEngine {
     /// Dry run. Never mutates anything. Records the plan id as issued. Duplicate items are blocked
     /// (`duplicateGroupUnknown`) because no groups were passed: use ``plan(_:duplicateGroups:)``.
     public func plan(_ items: [ScanItem]) async -> CleanupPlan {
-        await plan(items, duplicateGroups: [:])
+        await plan(items, duplicateGroups: [:], action: nil)
     }
 
     /// Dry run with the duplicate groups the items came from (keyed by `ScanItem.groupID`). Enforces the
     /// keep-one invariant: at least one unselected copy must still exist and hold the same content.
     public func plan(_ items: [ScanItem], duplicateGroups: [String: DuplicateGroup]) async -> CleanupPlan {
-        let action: CleanupAction = options.requestPermanentDelete ? .deletePermanently : .trash
+        await plan(items, duplicateGroups: duplicateGroups, action: nil)
+    }
+
+    /// Dry run for an explicit plan-wide action (`nil` derives from `options`). A mixed trash + compress plan is impossible.
+    public func plan(_ items: [ScanItem], duplicateGroups: [String: DuplicateGroup] = [:],
+                     action overrideAction: CleanupAction?) async -> CleanupPlan {
+        let action: CleanupAction = overrideAction
+            ?? (options.requestCompress ? .compress : (options.requestPermanentDelete ? .deletePermanently : .trash))
         refreshGuard()
         let policy = userPolicySource()
         let trusted = userPolicyTrustedSource()
+        let resolvedArchive: (minAgeDays: Int, keepNewest: Int) = archiveSettings?()
+            ?? (minAgeDays: options.archiveMinAgeDays, keepNewest: options.archiveKeepNewestPerProject)
+        let keptNewest = action == .compress
+            ? LogArchivePolicy.keptNewestPaths(for: items, keepNewest: resolvedArchive.keepNewest)
+            : []
         var blockers: [[CleanupBlocker]] = []
         var fingerprints: [ItemFingerprint?] = []
         var appBundles: [AppBundleFingerprint?] = []
         var snapshots: [ToolCommandSnapshot?] = []
+        var estimatedArchives: [Int64?] = Array(repeating: nil, count: items.count)
         var seenIDs: Set<String> = []
         var accepted: [(key: PathKey, id: String)] = []
         // One per plan, and none when no item is file-backed (apps and virtual items are checked elsewhere); execute takes its own.
@@ -102,7 +121,14 @@ public actor CleanupEngine {
                 snapshots.append(nil)
                 continue
             }
-            var b = validator.policyBlockers(item, action: action, options: options, userPolicy: policy, policyTrusted: trusted)
+            var b = validator.policyBlockers(item, action: action, options: options,
+                                             userPolicy: policy, policyTrusted: trusted,
+                                             keptPaths: keptNewest,
+                                             minAgeDays: resolvedArchive.minAgeDays,
+                                             keepNewest: resolvedArchive.keepNewest)
+            if action == .compress, archiver == nil, !b.contains(.notCompressible) {
+                b.append(.notCompressible)
+            }
             let fast: (blockers: [CleanupBlocker], fingerprint: ItemFingerprint?)
             var bundle: AppBundleFingerprint?
             if case .trashApplication = item.cleanupMethod {
@@ -113,6 +139,9 @@ public actor CleanupEngine {
                 fast = ([], nil)   // no file behind it: nothing to lstat
             } else {
                 fast = validator.fastChecks(item, expected: nil)
+            }
+            if action == .compress, let archiver, archiver.isDatalessItem(at: item.path) {
+                b.append(.datalessFile)
             }
             b = (b + fast.blockers + validator.inUseBlockers(item, snapshot: inUseSnapshot)).uniqued()
             if b.isEmpty {
@@ -153,7 +182,7 @@ public actor CleanupEngine {
         for (index, extra) in checked { blockers[index] += extra }
 
         // Tool commands: the allowlist check always runs; probes (one cache per plan) only for unblocked entries.
-        if let performer = toolCommands {
+        if action != .compress, let performer = toolCommands {
             let probes = ToolProbeCache()
             for index in items.indices {
                 guard case .toolCommand = items[index].cleanupMethod, blockers[index] != [.duplicate] else { continue }
@@ -168,12 +197,21 @@ public actor CleanupEngine {
         }
 
         var survivorSets: [Int: DuplicateSurvivorSet] = [:]
-        await applyKeepOne(items: items, groups: duplicateGroups, blockers: &blockers, survivors: &survivorSets)
+        if action != .compress {
+            await applyKeepOne(items: items, groups: duplicateGroups, blockers: &blockers, survivors: &survivorSets)
+        }
+
+        if action == .compress, let archiver {
+            for index in items.indices where blockers[index].isEmpty {
+                let item = items[index]
+                estimatedArchives[index] = archiver.estimatedArchiveBytes(for: item.path, fallbackSize: item.sizeAllocated)
+            }
+        }
 
         let entries = items.indices.map {
             CleanupPlanEntry(item: items[$0], action: action, blockers: blockers[$0], fingerprint: fingerprints[$0],
                              survivors: survivorSets[$0], appBundle: appBundles[$0],
-                             toolCommand: snapshots[$0])
+                             toolCommand: snapshots[$0], estimatedArchiveBytes: estimatedArchives[$0])
         }
         let plan = CleanupPlan(createdAt: now(), entries: entries)
         issued[plan.id] = Issued(plan: plan, monotonic: ContinuousClock.now)
@@ -241,16 +279,22 @@ public actor CleanupEngine {
                 results.append(result(entry, .notAttempted))
                 continue
             }
-            let (outcome, trashPath, toolRun) = await run(entry, trashedKeys: trashedKeys, claimed: claimed)
-            switch outcome {
-            case .trashed, .deleted: trashedKeys.insert(PathCanonicalizer.key(entry.item.path))
+            let runResult = await run(entry, runID: plan.id, planItems: plan.entries.map(\.item),
+                                      trashedKeys: trashedKeys, claimed: claimed)
+            switch runResult.outcome {
+            case .trashed, .deleted, .archived: trashedKeys.insert(PathCanonicalizer.key(entry.item.path))
             default: break
             }
-            results.append(result(entry, outcome))
-            do {
-                try await auditLog.append(record(entry, outcome, runID: plan.id, trashPath: trashPath, toolRun: toolRun))
-            } catch {
-                auditFailure = "\(error)"
+            results.append(result(entry, runResult.outcome))
+            if !runResult.wrotePerFileAudit {
+                do {
+                    try await auditLog.append(record(entry, runResult.outcome, runID: plan.id,
+                                                     trashPath: runResult.trashPath, toolRun: runResult.toolRun,
+                                                     archivePath: runResult.archivePath, sha256: runResult.sha256,
+                                                     intentID: runResult.intentID))
+                } catch {
+                    auditFailure = "\(error)"
+                }
             }
             progress?(CleanupProgress(done: index + 1, total: total, currentPath: entry.item.path))
         }
@@ -280,14 +324,64 @@ public actor CleanupEngine {
         if waiters.isEmpty { isExecuting = false } else { waiters.removeFirst().resume() }
     }
 
-    private func run(_ entry: CleanupPlanEntry, trashedKeys: Set<PathKey>,
-                     claimed: ClaimSet) async -> (CleanupOutcome, String?, ToolRunRecord?) {
+    private struct RunResult {
+        let outcome: CleanupOutcome
+        let trashPath: String?
+        let toolRun: ToolRunRecord?
+        let archivePath: String?
+        let sha256: String?
+        let intentID: UUID?
+        let wrotePerFileAudit: Bool
+
+        init(_ outcome: CleanupOutcome, trashPath: String? = nil, toolRun: ToolRunRecord? = nil,
+             archivePath: String? = nil, sha256: String? = nil, intentID: UUID? = nil, wrotePerFileAudit: Bool = false) {
+            self.outcome = outcome
+            self.trashPath = trashPath
+            self.toolRun = toolRun
+            self.archivePath = archivePath
+            self.sha256 = sha256
+            self.intentID = intentID
+            self.wrotePerFileAudit = wrotePerFileAudit
+        }
+    }
+
+    private func run(_ entry: CleanupPlanEntry, runID: UUID, planItems: [ScanItem],
+                     trashedKeys: Set<PathKey>, claimed: ClaimSet) async -> RunResult {
+        if entry.action == .compress {
+            return await runCompress(entry, runID: runID, planItems: planItems)
+        }
         if case .toolCommand = entry.item.cleanupMethod {
             let (outcome, record) = await runToolCommand(entry)
-            return (outcome, nil, record)
+            return RunResult(outcome, toolRun: record)
         }
         let (outcome, trashPath) = await runTrash(entry, trashedKeys: trashedKeys, claimed: claimed)
-        return (outcome, trashPath, nil)
+        return RunResult(outcome, trashPath: trashPath)
+    }
+
+    private func runCompress(_ entry: CleanupPlanEntry, runID: UUID, planItems: [ScanItem]) async -> RunResult {
+        if !entry.blockers.isEmpty { return RunResult(.skipped(entry.blockers)) }
+        guard let archiver else { return RunResult(.skipped([.notCompressible])) }
+        let item = entry.item
+        let resolvedArchive: (minAgeDays: Int, keepNewest: Int) = archiveSettings?()
+            ?? (minAgeDays: options.archiveMinAgeDays, keepNewest: options.archiveKeepNewestPerProject)
+        let keptNewest = LogArchivePolicy.keptNewestPaths(for: planItems, keepNewest: resolvedArchive.keepNewest)
+
+        var blockers = validator.policyBlockers(item, action: .compress, options: options,
+                                                userPolicy: userPolicy, policyTrusted: policyTrusted,
+                                                keptPaths: keptNewest,
+                                                minAgeDays: resolvedArchive.minAgeDays,
+                                                keepNewest: resolvedArchive.keepNewest)
+        blockers += await validator.changeCheck(item)
+        blockers += validator.fastChecks(item, expected: entry.fingerprint).blockers
+        blockers = blockers.uniqued()
+        if !blockers.isEmpty { return RunResult(.skipped(blockers)) }
+
+        let held = validator.inUseBlockers(item, snapshot: freshInUseSnapshot())
+        if !held.isEmpty { return RunResult(.skipped(held)) }
+
+        let r = await archiver.archiveItem(entry, runID: runID)
+        return RunResult(r.outcome, archivePath: r.archivePath, sha256: r.sha256,
+                         intentID: r.intentID, wrotePerFileAudit: r.wrotePerFileAudit)
     }
 
     /// Policy + (file targets) change and fast checks + the performer's fresh re-validation. Any blocker means the
@@ -351,6 +445,8 @@ public actor CleanupEngine {
         // Move through the pinned parent's inode, not the parent's path (#157 M1: a swap after the checks above).
         let target = pin?.volumePath(for: item.path, expected: entry.fingerprint) ?? item.path
         switch entry.action {
+        case .compress:
+            return (.skipped([.notCompressible]), nil)
         case .trash:
             do {
                 let resulting = try trash.trashItem(at: URL(fileURLWithPath: target))
@@ -408,16 +504,19 @@ public actor CleanupEngine {
     }
 
     private func record(_ entry: CleanupPlanEntry, _ outcome: CleanupOutcome, runID: UUID,
-                        trashPath: String?, toolRun: ToolRunRecord? = nil) -> AuditRecord {
+                        trashPath: String?, toolRun: ToolRunRecord? = nil,
+                        archivePath: String? = nil, sha256: String? = nil, intentID: UUID? = nil) -> AuditRecord {
         var kind = "failed"
         var reasons: [String] = []
         var error: String?
         var path = trashPath
+        var resolvedArchive = archivePath
         var bundleID: String?
         if case .trashApplication(let id) = entry.item.cleanupMethod { bundleID = id }
         switch outcome {
         case .trashed: kind = "trashed"
         case .deleted: kind = "deleted"
+        case .archived(let p): kind = "archived"; resolvedArchive = p
         case .ranCommand: kind = "ran"
         case .skipped(let b): kind = "skipped"; reasons = b.map(\.auditReason)
         case .failed(let e): error = e
@@ -429,6 +528,8 @@ public actor CleanupEngine {
                            trashPath: path, ruleID: entry.item.ruleID, tool: entry.item.tool,
                            reasons: reasons, error: error, bundleID: bundleID,
                            command: toolRun?.command, exitStatus: toolRun?.exitStatus, durationMs: toolRun?.durationMs,
-                           stderrTail: toolRun?.stderrTail, toolTarget: toolRun?.target, intentID: toolRun?.intentID)
+                           stderrTail: toolRun?.stderrTail, toolTarget: toolRun?.target,
+                           intentID: toolRun?.intentID ?? intentID,
+                           archivePath: resolvedArchive, sha256: sha256)
     }
 }

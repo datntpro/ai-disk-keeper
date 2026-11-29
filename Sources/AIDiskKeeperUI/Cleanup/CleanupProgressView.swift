@@ -15,8 +15,10 @@ public struct CleanupProgressView: View {
     public var body: some View {
         let total = progress?.total ?? plan.executableEntries.count
         let done = progress?.done ?? 0
+        let isCompress = !plan.entries.isEmpty && plan.entries.allSatisfy { $0.action == .compress }
         VStack(alignment: .leading, spacing: 12) {
-            Text(CleanupCopy.progress(done: done, total: total)).font(.headline).monospacedDigit()
+            Text(isCompress ? LogArchiveCopy.progress(done: done, total: total) : CleanupCopy.progress(done: done, total: total))
+                .font(.headline).monospacedDigit()
             if let path = progress?.currentPath {
                 Text(path).font(.caption).foregroundStyle(.adkText3).lineLimit(1).truncationMode(.middle)
             }
