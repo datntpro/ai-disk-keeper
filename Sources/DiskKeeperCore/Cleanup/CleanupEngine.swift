@@ -322,10 +322,12 @@ public actor CleanupEngine {
             if !moved.isEmpty { return (.skipped(moved), nil) }
         }
 
+        // Move through the pinned parent's inode, not the parent's path (#157 M1: a swap after the checks above).
+        let target = pin?.volumePath(for: item.path, expected: entry.fingerprint) ?? item.path
         switch entry.action {
         case .trash:
             do {
-                let resulting = try trash.trashItem(at: URL(fileURLWithPath: item.path))
+                let resulting = try trash.trashItem(at: URL(fileURLWithPath: target))
                 if let resulting, let expected = entry.fingerprint {
                     var st = stat()
                     if lstat(resulting.path, &st) != 0
@@ -347,7 +349,7 @@ public actor CleanupEngine {
             }
         case .deletePermanently:
             do {
-                try remover.removeItem(atPath: item.path)
+                try remover.removeItem(atPath: target)
                 return (.deleted, nil)
             } catch {
                 return (.failed(error.localizedDescription), nil)

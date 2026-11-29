@@ -98,4 +98,23 @@ final class CleanupProtectedContentTests: CleanupTestCase {
             XCTAssertFalse(p.template.contains("?") || p.template.contains("["), p.template)
         }
     }
+
+    /// A 000 subfolder cannot be walked, so a `.env` inside it is invisible: a Safe folder must be blocked, not trashed.
+    func testSafeFolderWithUnreadableSubfolderIsBlocked() async throws {
+        try fx.file("home/cache/x/plain.txt", bytes: 100)
+        try fx.file("home/cache/x/locked/.env", bytes: 100)
+        let locked = fx.path("home/cache/x/locked")
+        let it = try item("home/cache/x")
+        XCTAssertEqual(chmod(locked, 0), 0)
+        defer { chmod(locked, 0o755) }
+        let engine = try makeEngine()
+        let plan = await engine.plan([it])
+        XCTAssertFalse(plan.entries[0].isExecutable, "\(plan.entries[0].blockers)")
+        XCTAssertTrue(plan.entries[0].blockers.contains(.sizingFailed("some files inside could not be read")), "\(plan.entries[0].blockers)")
+        let report = try await engine.execute(plan)
+        XCTAssertEqual(skippedCodes(report.results[0].outcome), ["sizingFailed"])
+        XCTAssertTrue(trashContents().isEmpty)
+        chmod(locked, 0o755)
+        XCTAssertTrue(exists("home/cache/x/locked/.env"))
+    }
 }

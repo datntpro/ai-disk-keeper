@@ -232,7 +232,10 @@ final class CleanupExecuteTests: CleanupTestCase {
         let plan = await engine.plan([try item("home/cache/a")])
         let report = try await engine.execute(plan)
         XCTAssertEqual(report.results[0].outcome, .deleted)
-        XCTAssertEqual(remover.removed, [fx.path("home/cache/a")])
+        // Removed through the pinned parent's inode (/.vol/<dev>/<ino>/a); the plain path only where volfs is unavailable.
+        XCTAssertEqual(remover.removed.count, 1)
+        XCTAssertTrue(remover.removed[0] == fx.path("home/cache/a") || (remover.removed[0].hasPrefix("/.vol/") && remover.removed[0].hasSuffix("/a")),
+                      "\(remover.removed)")
         XCTAssertEqual(try AuditLog.read(auditURL)[0].result, "deleted")
     }
 }

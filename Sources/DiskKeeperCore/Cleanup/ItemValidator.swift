@@ -115,9 +115,9 @@ struct ItemValidator: Sendable {
 
     /// Run immediately before the Trash move. The parent path must still name the folder pinned before `fastChecks`
     /// (a swapped ancestor resolves elsewhere), and the item, read through the pinned handle, must still be the planned one.
-    /// shortcut: `FileManager.trashItem` takes a path, so a swap inside the few instructions between this check and the move
-    /// is not closed here; the post-move device/inode check in `CleanupEngine.runTrash` still reports it. Upgrade: move
-    /// with `renameatx_np` relative to the pin once the Trash move no longer needs FileManager (name collisions, put-back).
+    /// The move itself then goes through `ParentPin.volumePath`, which resolves the parent by the pinned inode, so a swap
+    /// after this check cannot redirect it. shortcut: where volfs is unavailable the plain path is used and a swap in the
+    /// few instructions after this check is only caught by the post-move device/inode check in `CleanupEngine.runTrash`.
     func preMoveBlockers(_ item: ScanItem, pin: ParentPin, expected: ItemFingerprint?) -> [CleanupBlocker] {
         let parent = (item.path as NSString).deletingLastPathComponent
         let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
@@ -183,6 +183,10 @@ struct ItemValidator: Sendable {
             out.append(.modifiedRecently)   // also a future mtime: unknown clock, treat as recent
         }
         // A Safe folder must not carry .git, .env, keys, keychains or media libraries to the Trash. Review items only warn (ItemFlag).
+        // A Safe folder that could not be read in full may hide protected content (a 000 subfolder holding `.env`).
+        if item.tier == .safe, report.issues.contains(where: { $0.kind != .vanished }) {
+            out.append(.sizingFailed("some files inside could not be read"))
+        }
         if item.tier == .safe, report.containsProtectedContent {
             out.append(.containsProtectedContent(names: report.protectedContentNames))
         }
@@ -243,4 +247,15 @@ final class ParentPin {
     }
 
     deinit { close(fd) }
+
+    /// `/.vol/<device>/<inode>/<name>`: the item addressed through the pinned parent's inode, so renaming or replacing the
+    /// parent's path afterwards changes nothing about what this path resolves to. nil when volfs does not serve it
+    /// (other filesystems): the caller then falls back to the plain path.
+    func volumePath(for path: String, expected: ItemFingerprint?) -> String? {
+        let p = "/.vol/\(UInt32(bitPattern: device))/\(inode)/\((path as NSString).lastPathComponent)"
+        var st = stat()
+        guard lstat(p, &st) == 0, (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+        if let expected, expected.device != Int32(truncatingIfNeeded: st.st_dev) || expected.inode != UInt64(st.st_ino) { return nil }
+        return p
+    }
 }

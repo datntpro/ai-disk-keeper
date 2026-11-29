@@ -89,4 +89,55 @@ final class CleanupParentSwapTests: CleanupTestCase {
         guard case .trashed = report.results[0].outcome else { return XCTFail("\(report.results[0].outcome)") }
         XCTAssertFalse(exists("home/cache/x"))
     }
+
+    /// Keeps swapping a folder and a symlink to a look-alike with RENAME_SWAP, so the path `home/cache` flips between the
+    /// real parent and the decoy at every instant, while the engine executes. A single fixed swap point cannot show
+    /// this race; the loop does. The wrong move (decoy item gone) must never happen, in any iteration.
+    func testRaceLoopNeverMovesTheDecoy() async throws {
+        let iterations = 300
+        var wrong = 0, trashedRight = 0, refused = 0
+        for _ in 0..<iterations {
+            let dir = try TemporaryDirectory()
+            try dir.dir("Trash"); try dir.dir("audit")
+            try dir.file("home/cache/x/f", bytes: 10); try dir.file("home/decoy/x/f", bytes: 10)
+            try dir.symlink("home/lnk", to: dir.path("home/decoy"))
+            for rel in ["home/cache/x/f", "home/cache/x", "home/cache", "home/decoy/x/f", "home/decoy/x", "home/decoy"] { try setMTime(dir.path(rel), old) }
+            let url = URL(fileURLWithPath: dir.path("home/cache/x"))
+            let r = try FileSizer().sizeBlocking(of: url)
+            let it = ScanItem(url: url, displayName: "x", tool: .claudeCode, category: .buildArtifact, sizeAllocated: r.allocatedBytes,
+                              sizeLogical: r.logicalBytes, fileCount: r.fileCount, lastModified: r.newestModification,
+                              tier: .safe, explanation: "test", ruleID: "r.test")
+            let e = CleanupEngine(pathGuard: try ProtectedPaths(homeDirectory: dir.path("home"), temporaryDirectory: dir.path("tmp")),
+                                  auditLog: AuditLog(fileURL: dir.url.appendingPathComponent("audit/audit.jsonl")),
+                                  trash: DirectoryTrash(root: dir.url.appendingPathComponent("Trash")), runningApps: FakeRunningApps())
+            let plan = await e.plan([it])
+            XCTAssertTrue(plan.entries[0].isExecutable, "\(plan.entries[0].blockers)")
+            let a = dir.path("home/cache"), b = dir.path("home/lnk")
+            let stop = Flag()
+            let swapper = Thread { while !stop.value { _ = renamex_np(a, b, UInt32(RENAME_SWAP)) } }
+            swapper.start()
+            let report = try await e.execute(plan)
+            stop.set()
+            while !swapper.isFinished { try await Task.sleep(nanoseconds: 1_000_000) }
+            // Whichever name the folders ended under, the decoy's item must still be in the decoy folder.
+            var st = stat()
+            if lstat(dir.path("home/decoy/x/f"), &st) != 0 { wrong += 1 }
+            switch report.results[0].outcome {
+            case .trashed: trashedRight += 1
+            default: refused += 1
+            }
+        }
+        XCTAssertEqual(wrong, 0, "wrong folder moved in \(wrong)/\(iterations) runs (trashed \(trashedRight), refused \(refused))")
+        print("race-loop: wrong=\(wrong) trashed=\(trashedRight) refused=\(refused) of \(iterations)")
+    }
+
+    func testRemoverThroughVolumePathDeletesTheRealTree() throws {
+        try fx.file("home/cache/x/deep/f", bytes: 10)
+        guard let pin = ParentPin(parentOf: fx.path("home/cache/x")) else { return XCTFail("pin") }
+        var st = stat(); XCTAssertEqual(lstat(fx.path("home/cache/x"), &st), 0)
+        let fp = ItemFingerprint(device: Int32(truncatingIfNeeded: st.st_dev), inode: UInt64(st.st_ino), kind: .directory, ownerUID: UInt32(st.st_uid))
+        guard let vol = pin.volumePath(for: fx.path("home/cache/x"), expected: fp) else { throw XCTSkip("volfs not available here") }
+        try FileManagerRemover().removeItem(atPath: vol)
+        XCTAssertFalse(exists("home/cache/x"))
+    }
 }
