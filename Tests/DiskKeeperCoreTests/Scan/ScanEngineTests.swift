@@ -11,6 +11,17 @@ struct ClosureScanner: Scanner {
 
 struct TestScanFailure: Error {}
 
+/// One-shot latch that orders scanners by events instead of wall-clock sleeps: `wait()` returns once `open()` has
+/// been called (or the waiting task is cancelled, so a stuck test still ends via `EngineKit.collect`'s timeout).
+/// Single waiter only (it is an `AsyncStream`).
+struct Latch: Sendable {
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+    init() { (stream, continuation) = AsyncStream.makeStream(of: Void.self) }
+    func open() { continuation.finish() }
+    func wait() async { for await _ in stream {} }
+}
+
 enum EngineKit {
     static func item(_ path: String, rule: String = "t.r", tier: RiskTier = .safe, size: Int64 = 1) -> ScanItem {
         ScanItem(url: URL(fileURLWithPath: path), displayName: (path as NSString).lastPathComponent, tool: "t",
@@ -240,8 +251,9 @@ final class ScanEngineTests: XCTestCase {
     }
 
     func testAlreadyRunningThrows() async throws {
+        let release = Latch()   // the scan stays in flight until the test has made its second call
         let (engine, _) = try engine(scanners: [
-            ClosureScanner(id: "slow") { _, _ in try await Task.sleep(nanoseconds: 300_000_000) },
+            ClosureScanner(id: "slow") { _, _ in await release.wait() },
         ])
         let stream = try await engine.scan()
         do {
@@ -250,6 +262,7 @@ final class ScanEngineTests: XCTestCase {
         } catch let error as ScanEngineError {
             XCTAssertEqual(error, .alreadyRunning)
         }
+        release.open()
         let events = await EngineKit.collect(stream)
         XCTAssertFalse(EngineKit.terminal(events)!.cancelled)
     }
@@ -293,10 +306,14 @@ final class ScanEngineTests: XCTestCase {
     func testCrossScannerOverlapThroughSymlinkedParentIsDetected() async throws {
         try fixture.dir(".real/cache")
         try fixture.symlink(".alias", to: fixture.abs(".real"))
+        let firstAccepted = Latch()   // "two" reports only after the engine has accepted "one"'s item
         let (engine, context) = try engine(scanners: [
-            ClosureScanner(id: "one") { _, sink in await sink.item(EngineKit.item(self.fixture.abs(".real/cache"), rule: "o.one")) },
+            ClosureScanner(id: "one") { _, sink in
+                await sink.item(EngineKit.item(self.fixture.abs(".real/cache"), rule: "o.one"))
+                firstAccepted.open()
+            },
             ClosureScanner(id: "two") { _, sink in
-                try await Task.sleep(nanoseconds: 50_000_000)
+                await firstAccepted.wait()
                 await sink.item(EngineKit.item(self.fixture.abs(".alias/cache"), rule: "o.two"))
             },
         ])
@@ -307,10 +324,14 @@ final class ScanEngineTests: XCTestCase {
     }
 
     func testOverlapWarningsDeduplicatedPerRulePair() async throws {
+        let firstAccepted = Latch()   // "two" reports only after the engine has accepted "one"'s item
         let (engine, _) = try engine(scanners: [
-            ClosureScanner(id: "one") { _, sink in await sink.item(EngineKit.item(self.fixture.abs(".o/a"), rule: "o.one")) },
+            ClosureScanner(id: "one") { _, sink in
+                await sink.item(EngineKit.item(self.fixture.abs(".o/a"), rule: "o.one"))
+                firstAccepted.open()
+            },
             ClosureScanner(id: "two") { _, sink in
-                try await Task.sleep(nanoseconds: 50_000_000)
+                await firstAccepted.wait()
                 for i in 0..<5 { await sink.item(EngineKit.item(self.fixture.abs(".o/a/\(i)"), rule: "o.two")) }
             },
         ])

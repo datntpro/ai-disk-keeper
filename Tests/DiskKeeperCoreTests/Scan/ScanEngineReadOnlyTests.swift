@@ -43,8 +43,11 @@ final class ScanEngineReadOnlyTests: XCTestCase {
 
         let engine = try ScanEngine.makeDefault(environment: fixture.env, bundledRulesDirectory: rulesDir.url,
                                                 maxConcurrentSizing: 4)
-        let events = await EngineKit.collect(try await engine.scan())
-        let result = try XCTUnwrap(EngineKit.terminal(events)?.result)
+        // The timeout is only a hang guard, set far above any loaded-machine run time (the default 30 s is not).
+        let events = await EngineKit.collect(try await engine.scan(), timeout: 600)
+        let terminal = try XCTUnwrap(EngineKit.terminal(events))
+        XCTAssertFalse(terminal.cancelled, "the scan must run to completion, not be cut off by the hang guard")
+        let result = terminal.result
         XCTAssertGreaterThan(result.items.count, 30)
 
         chmod(fixture.abs(".t/cache/locked"), 0o755)   // the snapshot must be able to read it back

@@ -64,7 +64,9 @@ final class ScheduledScanController {
     private let calendar: Calendar
     private let defaults: UserDefaults
     private let onNextRun: (Date?) -> Void
-    private let isBusy: @MainActor () -> Bool
+    /// True while a user flow (open cleanup, ticked items) must not be disturbed. Read by T22 tests so they use the
+    /// closure `AppModels` really wires, not a copy.
+    let isBusy: @MainActor () -> Bool
     private let launchCheckDelay: Duration?
     private var launchCheck: Task<Void, Never>?
     private var running = false
