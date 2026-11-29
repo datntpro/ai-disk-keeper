@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+@testable import AIDiskKeeperUI
 
 final class ReduceTransparencyTests: XCTestCase {
     /// Bars and materials go through `.adkBarBackground()`; nothing else may use `.bar` / `Material`.
@@ -15,5 +16,18 @@ final class ReduceTransparencyTests: XCTestCase {
             XCTAssertFalse(text.contains("Material"), f.lastPathComponent)
             XCTAssertFalse(text.contains("ultraThin") || text.contains(".regularMaterial"), f.lastPathComponent)
         }
+    }
+}
+
+final class ADKElevationTests: XCTestCase {
+    func testFlatHasNoShadowAndOthersDo() {
+        for dark in [false, true] {
+            XCTAssertNil(ADKElevation.flat.shadow(dark: dark))
+            XCTAssertNotNil(ADKElevation.raised.shadow(dark: dark))
+            XCTAssertNotNil(ADKElevation.overlay.shadow(dark: dark))
+        }
+        XCTAssertGreaterThan(ADKElevation.overlay.shadow(dark: false)!.radius, ADKElevation.raised.shadow(dark: false)!.radius)
+        XCTAssertTrue(ADKElevation.flat.hasHairline)
+        XCTAssertFalse(ADKElevation.overlay.hasHairline)
     }
 }

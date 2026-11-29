@@ -22,6 +22,9 @@ final class ComponentRenderSmokeTests: XCTestCase {
             ("LegendChip", AnyView(LegendChip(color: .adkAccent, label: "Label"))),
             ("HatchPattern", AnyView(HatchPattern().stroke(.adkLine).frame(width: 100, height: 40))),
             ("SectionCard", AnyView(SectionCard { Text(verbatim: "card") })),
+            ("SectionCard.raised", AnyView(SectionCard(elevation: .raised) { Text(verbatim: "card") })),
+            ("SectionCard.overlay", AnyView(SectionCard(elevation: .overlay) { Text(verbatim: "card") })),
+            ("TierSplitBar", AnyView(TierSplitBar(split: [.safe: 3, .review: 4, .keep: 2]).frame(width: 200))),
             ("HeroNumberText", AnyView(HeroNumberText("12.3 GB"))),
         ]
     }

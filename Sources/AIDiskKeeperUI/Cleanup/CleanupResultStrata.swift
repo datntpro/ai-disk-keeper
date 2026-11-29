@@ -49,9 +49,9 @@ struct CleanupResultStrata: View {
             .strataAnimation(freedFraction)
         }
         .frame(height: 12)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
         .overlay {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: ADKTheme.Radius.sm)
                 .strokeBorder(increasedContrast ? .adkLineStrong : .adkLine, lineWidth: ADKTheme.hairline)
         }
     }

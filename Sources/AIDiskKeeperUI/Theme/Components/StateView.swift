@@ -81,10 +81,10 @@ struct StateView: View {
             .font(.system(size: 20, weight: .medium))
             .foregroundStyle(tint.ink)
             .frame(width: 44, height: 44)
-            .background(tint.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(tint.soft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.md, style: .continuous))
             .overlay {
                 if increasedContrast {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.adkLineStrong, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: ADKTheme.Radius.md, style: .continuous).strokeBorder(.adkLineStrong, lineWidth: ADKTheme.hairline)
                 }
             }
             .accessibilityHidden(true)

@@ -89,7 +89,7 @@ public struct CleanupResultView: View {
                 NSWorkspace.shared.activateFileViewerSelecting([AuditLog.defaultURL(environment: environment).deletingLastPathComponent()])
             }
         }
-        .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
+        .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
     }
 
     private func outcomeText(_ r: CleanupItemResult) -> String {
