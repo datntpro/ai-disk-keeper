@@ -14,7 +14,13 @@ Scanning is **read-only by default**. Every item gets a risk tier — **Safe / R
 a plain-language explanation. Cleanup moves to the Trash by default, always shows a dry-run
 preview first, writes an audit log, and never touches credentials, auth or config files.
 
-> Status: scaffold only. See [docs/PLAN.md](docs/PLAN.md) for the plan, architecture and milestones.
+> **Status:** milestones M1–M4 are implemented and merged: the scan engine and rules for the AI tools above,
+> cleanup with Trash and audit log, worktree and build-cache handling, models, Docker, in-use detection,
+> per-tool breakdown, menu bar, scheduled scans, user rules, history viewer, a performance cache, and the
+> disk-management suite (Disk Map, Large & Old, Duplicates, Uninstaller, Startup Items, Storage overview,
+> Care Scan), plus the host-monitor "H" series. `main` is built and tested on CI for every PR.
+> Releases are ad-hoc signed; Developer ID signing and notarization are set up in CI but still pending
+> owner credentials. See [docs/PLAN.md](docs/PLAN.md) for the plan, architecture and milestones.
 
 ## Build & test
 
@@ -24,7 +30,7 @@ can `swift build` but have no XCTest).
 ```sh
 swift build            # build core library + app executable (Swift 6.3+; on 6.2 add --build-system swiftbuild)
 swift test             # run XCTest suite
-swift run AIDiskKeeper # launch the (scaffold) app
+swift run AIDiskKeeper # launch the app
 ```
 
 You can also open `Package.swift` in Xcode.
@@ -63,7 +69,7 @@ Flags: `--config release|debug`, `--universal` (arm64 + x86_64, needs full Xcode
 `--zip`, `--no-sign`, `--skip-verify`. Env overrides: `BUNDLE_ID` (default
 `io.github.datntpro.aidiskkeeper`), `VERSION`, `BUILD_NUMBER`.
 
-The result is **ad-hoc signed, not notarized** (Developer ID signing and notarization come later).
+The result is **ad-hoc signed, not notarized** (Developer ID signing and notarization are pending; see Releasing).
 A zip downloaded from CI is quarantined by macOS: open it via System Settings → Privacy & Security →
 "Open Anyway", or run `xattr -dr com.apple.quarantine "AI Disk Keeper.app"`.
 CI builds the app on every PR; the zip is uploaded as an artifact only on `main`
@@ -74,18 +80,25 @@ CI builds the app on every PR; the zip is uploaded as an artifact only on `main`
 
 ```
 Package.swift
-Sources/DiskKeeperCore/   # scan engine, scanner rules, safety policy, cleanup engine (no UI)
-Sources/AIDiskKeeper/     # SwiftUI app (window + menu bar)
+Sources/DiskKeeperCore/   # no UI: scan engine, rules, safety policy, cleanup, scanners (git, build caches,
+                          #   models, Docker), disk index, Disk Map, volume, system/host monitor, schedule
+Sources/AIDiskKeeperUI/   # SwiftUI views, view models and feature modules (library, so it is testable)
+Sources/AIDiskKeeper/     # app entry point (window + menu bar)
+Sources/adk/              # `adk status`: machine status CLI for coding agents, shipped in the app bundle
+Sources/adk-scan/         # developer-only read-only scan CLI (`swift run adk-scan`), never shipped
+Sources/CNVMeSMART/       # C shim over IOKit for the read-only NVMe SMART page (SSD health)
 Tests/DiskKeeperCoreTests/
-scripts/                  # make-app.sh (.app packaging), placeholder icon generator
-Packaging/                # Info.plist template
-docs/PLAN.md
+Tests/AIDiskKeeperUITests/
+scripts/                  # app/DMG packaging, signing, notarization, localization tools
+Packaging/                # Info.plist, entitlements, icon
+docs/                     # PLAN.md and per-feature notes
 ```
 
 CI (`.github/workflows/ci.yml`) builds and tests on a GitHub-hosted macOS runner for every PR.
 
 ## Releasing
 
-Tagged releases (`vX.Y.Z`) are built, Developer ID signed, notarized and published as a DMG by
-`.github/workflows/release.yml`; without Apple secrets they fall back to an unsigned draft release.
+Tagged releases (`vX.Y.Z`) are built by `.github/workflows/release.yml`. With the Apple secrets set, they are
+Developer ID signed, notarized and published as a DMG. Without them (the current state) the workflow falls
+back to an ad-hoc signed, unsigned draft release.
 See [docs/RELEASING.md](docs/RELEASING.md) for owner setup, dry runs and troubleshooting.
