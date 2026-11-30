@@ -12,40 +12,52 @@ struct BreakdownChart: View {
 
     private let tiers: [RiskTier] = [.safe, .review, .keep]
 
+    /// Headroom right of the longest bar so its trailing total isn't clipped.
+    private var xDomainUpper: Int64 {
+        let maxTotal: Int64 = rows.map(\.total).max() ?? 0
+        return max(1, Int64(Double(maxTotal) * 1.4))
+    }
+
+    /// Leading, so the names sit left of the bars instead of on top of them (the y-axis default is trailing).
+    @AxisContentBuilder private var yAxisMarks: some AxisContent {
+        AxisMarks(position: .leading) { value in
+            AxisValueLabel {
+                if let id = value.as(String.self), let row = rows.first(where: { $0.chartID == id }) {
+                    Text(verbatim: row.label)
+                }
+            }
+        }
+    }
+
+    @ChartContentBuilder private func bars(for row: BreakdownRow) -> some ChartContent {
+        let dimmed: Bool = selected != nil && selected != row.id
+        let overflow = AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)
+        ForEach(tiers, id: \.self) { tier in
+            BarMark(x: .value(Text(verbatim: "bytes"), row.bytes(for: tier)),
+                    y: .value(Text(verbatim: "row"), row.chartID), width: .ratio(0.7))
+                .foregroundStyle(TierStyle.style(for: tier).color)
+                .opacity(dimmed ? 0.55 : 1)
+                .annotation(position: .trailing, alignment: .leading, overflowResolution: overflow) {
+                    if tier == .keep {
+                        Text(Formatting.bytes(row.total)).font(.caption).foregroundStyle(.adkText2)
+                    }
+                }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.adkText)
             Chart {
                 ForEach(rows) { row in
-                    ForEach(tiers, id: \.self) { tier in
-                        BarMark(x: .value(Text(verbatim: "bytes"), row.bytes(for: tier)),
-                                y: .value(Text(verbatim: "row"), row.chartID), width: .ratio(0.7))
-                            .foregroundStyle(TierStyle.style(for: tier).color)
-                            .opacity(selected == nil || selected == row.id ? 1 : 0.55)
-                            .annotation(position: .trailing, alignment: .leading,
-                                        overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                                if tier == .keep {
-                                    Text(Formatting.bytes(row.total)).font(.caption).foregroundStyle(.adkText2)
-                                }
-                            }
-                    }
+                    bars(for: row)
                 }
             }
             .chartLegend(.hidden)
             .chartXAxis(.hidden)
             .chartYScale(domain: rows.map(\.chartID))
-            // Headroom right of the longest bar so its trailing total isn't clipped.
-            .chartXScale(domain: 0...max(1, Int64(Double(rows.map(\.total).max() ?? 0) * 1.4)))
-            // Leading, so the names sit left of the bars instead of on top of them (the y-axis default is trailing).
-            .chartYAxis {
-                AxisMarks(position: .leading) { value in
-                    AxisValueLabel {
-                        if let id = value.as(String.self), let row = rows.first(where: { $0.chartID == id }) {
-                            Text(verbatim: row.label)
-                        }
-                    }
-                }
-            }
+            .chartXScale(domain: 0...xDomainUpper)
+            .chartYAxis { yAxisMarks }
             .frame(height: CGFloat(max(rows.count, 1)) * 30 + 8)
             .chartOverlay { proxy in
                 GeometryReader { geo in
