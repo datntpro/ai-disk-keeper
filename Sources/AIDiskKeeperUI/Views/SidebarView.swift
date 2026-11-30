@@ -56,17 +56,26 @@ struct SidebarView: View {
 
     private func moduleRow(_ module: ModuleDescriptor) -> some View {
         let badge = ModuleRegistry.provider(for: module.id).badge(ctx)
-        return HStack {
-            Label {
-                Text(module.title)
-            } icon: {
-                Image(systemName: module.symbol).symbolRenderingMode(.hierarchical).foregroundStyle(.adkAccent)
-            }
-            Spacer()
-            if let badge { Text(badge.text).monospacedDigit().font(.caption).foregroundStyle(.secondary) }
+        let label = Label {
+            Text(module.title)
+        } icon: {
+            Image(systemName: module.symbol).symbolRenderingMode(.hierarchical).foregroundStyle(.adkAccent)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(badge.map { loc("module.row.a11y", "\(module.title), \($0.a11yText)") } ?? module.title)
+        // A row with no badge (Overview, History) IS the Label: wrapping a lone Label in `.combine` collapsed its
+        // text to a 0x0 static text in the accessibility tree. Only a row with a badge needs combining.
+        return Group {
+            if let badge {
+                HStack {
+                    label
+                    Spacer()
+                    Text(badge.text).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(loc("module.row.a11y", "\(module.title), \(badge.a11yText)"))
+            } else {
+                label
+            }
+        }
     }
 
     private func row(_ title: String, _ symbol: String, _ bytes: Int64) -> some View {

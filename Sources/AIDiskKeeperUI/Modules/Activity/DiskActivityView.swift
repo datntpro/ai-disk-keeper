@@ -66,18 +66,20 @@ struct DiskActivityView: View {
         .accessibilityElement(children: .combine)
     }
 
+    // Column widths are ranges, not fixed 90/110/120 pt: fixed widths summed past the pane's minimum width, so the
+    // right-hand columns (and their text) were pushed out of the visible area.
     private func worktreeTable(_ snap: HostLoadSnapshot) -> some View {
         section(DiskActivityCopy.byWorktree) {
             Table(snap.byWorktree) {
                 TableColumn(DiskActivityCopy.colWorktree) { r in
                     Text(r.worktree.displayName).lineLimit(1).help(r.worktree.root)
-                }
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(80)
+                }.width(min: 70, ideal: 100, max: 400)
+                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(min: 40, ideal: 50, max: 80)
                 TableColumn(DiskActivityCopy.colAgents) { r in
                     Text(r.agents.map(DiskActivityCopy.kindName).joined(separator: ", ")).lineLimit(1).foregroundStyle(.adkText2)
-                }
+                }.width(min: 70, ideal: 100, max: 400)
             }
             .frame(height: tableHeight(snap.byWorktree.count))
         }
@@ -87,9 +89,9 @@ struct DiskActivityView: View {
         section(DiskActivityCopy.byAgent) {
             Table(snap.byAgent) {
                 TableColumn(DiskActivityCopy.colAgent) { r in Text(DiskActivityCopy.kindName(r.kind)) }
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(80)
+                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(min: 40, ideal: 50, max: 80)
             }
             .frame(height: tableHeight(snap.byAgent.count))
         }
@@ -106,17 +108,17 @@ struct DiskActivityView: View {
                                 .background(.adkReviewSoft, in: Capsule())
                         }
                     }
-                }
+                }.width(min: 70, ideal: 100, max: 400)
                 TableColumn(DiskActivityCopy.colAgent) { r in
                     Text(verbatim: r.agent.map(DiskActivityCopy.kindName) ?? "—").foregroundStyle(.adkText2)
-                }.width(110)
+                }.width(min: 50, ideal: 70, max: 110)
                 TableColumn(DiskActivityCopy.colWorktree) { r in
                     Text(verbatim: r.worktree?.displayName ?? "—").lineLimit(1).foregroundStyle(.adkText2).help(r.worktree?.root ?? DiskActivityCopy.noAttribution)
-                }
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(90)
-                TableColumn(DiskActivityCopy.colWritten) { r in Text(Formatting.bytes(Int64(clamping: r.totalBytesWritten))).monospacedDigit() }.width(120)
-                TableColumn(ProcessControlCopy.colActions) { r in actionsMenu(r) }.width(56)
+                }.width(min: 60, ideal: 90, max: 400)
+                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
+                TableColumn(DiskActivityCopy.colWritten) { r in Text(Formatting.bytes(Int64(clamping: r.totalBytesWritten))).monospacedDigit() }.width(min: 56, ideal: 70, max: 120)
+                TableColumn(ProcessControlCopy.colActions) { r in actionsMenu(r) }.width(40)
             }
             .frame(height: tableHeight(snap.processes.count))
         }
