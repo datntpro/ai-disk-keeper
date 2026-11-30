@@ -59,7 +59,14 @@ Console.WriteLine($"Scanning (read-only) {userProfile}");
 Console.WriteLine($"Rules: {rules}");
 Console.WriteLine();
 
-var engine = ScanEngine.CreateDefault(env, rules);
+var roots = new[] { userProfile };
+var extraScanners = new List<IScanner>
+{
+    new WorktreeScanner(roots),
+    new ArtifactScanner(roots),
+    new ModelWeightsScanner(),
+};
+var engine = ScanEngine.CreateDefault(env, rules, extraScanners: extraScanners);
 
 ScanResult? result = null;
 await foreach (var ev in engine.ScanAsync())
