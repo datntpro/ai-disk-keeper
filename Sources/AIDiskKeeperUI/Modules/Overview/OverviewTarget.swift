@@ -31,11 +31,11 @@ enum OverviewTarget {
 
     static func chipTitle(_ module: CareModule) -> String {
         switch module {
-        case .aiTools: loc("care.chip.aiTools", "AI tools")
+        case .aiTools: loc("care.chip.aiTools", "AI Tools")
         case .worktrees: loc("care.chip.worktrees", "Worktrees")
         case .modelsDocker: loc("care.chip.modelsDocker", "Models & Docker")
         case .systemJunk: loc("care.chip.systemJunk", "System junk")
-        case .largeOld: loc("care.chip.largeOld", "Large & old")
+        case .largeOld: loc("care.chip.largeOld", "Large & Old")
         case .duplicates: loc("care.chip.duplicates", "Duplicates")
         case .apps: loc("care.chip.apps", "Apps")
         case .startup: loc("care.chip.startup", "Startup")

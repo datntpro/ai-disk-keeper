@@ -166,7 +166,7 @@ struct MenuBarPopover: View {
     private var actions: some View {
         HStack {
             Button(MenuBarCopy.reviewInApp) { reviewInApp() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(ADKProminentButtonStyle())
             if model.care.isBusy {
                 Button(OverviewCopy.buttonStop) { model.care.stop() }
             } else {

@@ -114,4 +114,20 @@ final class TokenLintTests: XCTestCase {
         XCTAssertTrue(Self.violations(in: ".foregroundStyle(.adkText) // not .white", file: "X.swift").isEmpty)
         XCTAssertTrue(Self.violations(in: "Color(red: 1, green: 0, blue: 0)", file: "StrataPalette.swift").isEmpty)
     }
+
+    /// `.borderedProminent` is drawn by AppKit and ignores the label colour (white on light teal in dark mode, ~2:1).
+    func testNoSystemProminentButtonStyle() throws {
+        let files = FileManager.default.enumerator(at: uiRoot, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" }
+        var found: [String] = []
+        for f in files {
+            for (i, raw) in try String(contentsOf: f, encoding: .utf8).components(separatedBy: "\n").enumerated() {
+                let line = raw.range(of: "//").map { String(raw[..<$0.lowerBound]) } ?? raw
+                if line.contains(".buttonStyle(.borderedProminent)") {
+                    found.append("\(f.lastPathComponent):\(i + 1) use ADKProminentButtonStyle")
+                }
+            }
+        }
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
 }

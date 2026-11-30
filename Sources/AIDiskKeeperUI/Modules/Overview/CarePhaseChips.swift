@@ -40,8 +40,7 @@ struct CarePhaseChips: View {
 
     var body: some View {
         let chips = Self.entries(for: model)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: ADKTheme.Spacing.sm, alignment: .leading)],
-                  alignment: .leading, spacing: ADKTheme.Spacing.sm) {
+        ADKFlowLayout(spacing: ADKTheme.Spacing.sm) {
             ForEach(Array(chips.enumerated()), id: \.offset) { _, entry in
                 Chip(title: entry.title, state: entry.state, failure: entry.failure, reduceMotion: reduceMotion)
             }
