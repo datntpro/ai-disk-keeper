@@ -96,6 +96,12 @@ public sealed class ScanItem : IJsonOnDeserialized
     private static long? ClampReclaim(long? bytes, long allocated)
         => bytes is null ? null : Math.Max(0, Math.Min(bytes.Value, allocated));
 
+    /// <summary>
+    /// True when the path is a <see cref="VirtualItemPath"/> (no file behind it, e.g. a Docker image). Virtual
+    /// items skip the filesystem guard and the in-use adjuster; their tool enforces its own safety.
+    /// </summary>
+    [JsonIgnore] public bool IsVirtual => VirtualItemPath.TryParse(Path, out _);
+
     /// <summary><c>Tier.IsSelectable() &amp;&amp; Cleanup.IsActionable</c>.</summary>
     [JsonIgnore] public bool IsSelectable => Tier.IsSelectable() && Cleanup.IsActionable;
 

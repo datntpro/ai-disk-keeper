@@ -18,12 +18,18 @@ public sealed class ScanEngine
     private readonly ScanContext _context;
     private readonly IReadOnlyList<IScanner> _scanners;
     private readonly IReadOnlyList<ScanWarning> _initialWarnings;
+    private readonly IReadOnlyList<IItemAdjuster> _adjusters;
 
-    public ScanEngine(ScanContext context, IReadOnlyList<IScanner> scanners, IReadOnlyList<ScanWarning>? initialWarnings = null)
+    public ScanEngine(
+        ScanContext context,
+        IReadOnlyList<IScanner> scanners,
+        IReadOnlyList<ScanWarning>? initialWarnings = null,
+        IReadOnlyList<IItemAdjuster>? adjusters = null)
     {
         _context = context;
         _scanners = scanners;
         _initialWarnings = initialWarnings ?? Array.Empty<ScanWarning>();
+        _adjusters = adjusters ?? Array.Empty<IItemAdjuster>();
     }
 
     /// <summary>
@@ -38,7 +44,8 @@ public sealed class ScanEngine
         DateTimeOffset? now = null,
         FileSizer? sizer = null,
         IReadOnlyList<IScanner>? extraScanners = null,
-        int? maxConcurrentSizing = null)
+        int? maxConcurrentSizing = null,
+        IReadOnlyList<IItemAdjuster>? adjusters = null)
     {
         var baseGuard = new ProtectedPaths(environment);
         var loaded = new RuleLoader(environment, baseGuard).LoadDirectory(rulesDirectory);
@@ -53,7 +60,7 @@ public sealed class ScanEngine
 
         var scanners = new List<IScanner> { new RuleScanner(loaded.Rules) };
         if (extraScanners is not null) scanners.AddRange(extraScanners);
-        return new ScanEngine(context, scanners, warnings);
+        return new ScanEngine(context, scanners, warnings, adjusters);
     }
 
     public ScanContext Context => _context;
@@ -103,7 +110,15 @@ public sealed class ScanEngine
                 switch (msg)
                 {
                     case ItemMsg im:
-                        if (!_context.Guard.Check(im.Item.Path).IsAllowed) break;
+                        if (im.Item.IsVirtual)
+                        {
+                            // Virtual items (no file behind them) skip the guard, but only from the scanner
+                            // that owns the namespace, and only as a tool-command or report-only item.
+                            if (!VirtualItemPath.TryParse(im.Item.Path, out var ns)) break;
+                            if (!string.Equals(ns, im.Namespace, StringComparison.Ordinal)) break;
+                            if (!im.Item.Cleanup.IsToolCommandOrNone) break;
+                        }
+                        else if (!_context.Guard.Check(im.Item.Path).IsAllowed) break;
                         if (!claims.Claim(im.Item.Path)) break; // overlaps an accepted item: first wins
                         items.Add(im.Item);
                         bytesFound += im.Item.SizeAllocated;
@@ -129,13 +144,43 @@ public sealed class ScanEngine
         try { await runner; }
         catch (OperationCanceledException) { cancelled = true; }
 
+        // Adjusters run once over the finished list and may only make items more cautious. A non-cancelled
+        // scan only; a cancelled one keeps the partial, unadjusted items.
+        if (!cancelled)
+        {
+            foreach (var adjuster in _adjusters)
+            {
+                if (ct.IsCancellationRequested) { cancelled = true; break; }
+                AdjustResult adjusted;
+                try { adjusted = await adjuster.AdjustAsync(items, _context, ct); }
+                catch (OperationCanceledException) { cancelled = true; break; }
+                catch (Exception ex)
+                {
+                    warnings.Add(new ScanWarning(ScanWarning.Kind.Other, $"{adjuster.Name}: {ex.Message}"));
+                    continue;
+                }
+                if (!AdjusterValidation.IsMonotonic(items, adjusted.Items))
+                {
+                    warnings.Add(new ScanWarning(ScanWarning.Kind.Other, $"{adjuster.Name}: adjuster output rejected"));
+                    continue;
+                }
+                items = adjusted.Items.ToList();
+                foreach (var w in adjusted.Warnings)
+                {
+                    warnings.Add(w);
+                    yield return new ScanWarned(w);
+                }
+                yield return new ScanItemsAdjusted(items);
+            }
+        }
+
         var result = ScanResult.Create(items, startedAt, warnings, DateTimeOffset.Now, cancelled);
         yield return cancelled ? new ScanCancelled(result) : new ScanFinished(result);
     }
 
     private async Task RunScanner(IScanner scanner, ChannelWriter<Msg> writer, CancellationToken ct)
     {
-        var sink = new ChannelSink(writer, scanner.Id);
+        var sink = new ChannelSink(writer, scanner.Id, scanner.VirtualNamespace);
         try
         {
             await scanner.ScanAsync(_context, sink, ct);
@@ -168,7 +213,7 @@ public sealed class ScanEngine
     // MARK: channel plumbing
 
     private abstract record Msg;
-    private sealed record ItemMsg(ScanItem Item) : Msg;
+    private sealed record ItemMsg(ScanItem Item, string? Namespace) : Msg;
     private sealed record WarnMsg(ScanWarning Warning) : Msg;
     private sealed record ProgMsg(string ScannerId, ScannerProgress Progress) : Msg;
     private sealed record FinMsg(string ScannerId) : Msg;
@@ -177,13 +222,15 @@ public sealed class ScanEngine
     {
         private readonly ChannelWriter<Msg> _writer;
         private readonly string _scannerId;
-        public ChannelSink(ChannelWriter<Msg> writer, string scannerId)
+        private readonly string? _namespace;
+        public ChannelSink(ChannelWriter<Msg> writer, string scannerId, string? ns)
         {
             _writer = writer;
             _scannerId = scannerId;
+            _namespace = ns;
         }
 
-        public ValueTask ItemAsync(ScanItem item, CancellationToken ct) => _writer.WriteAsync(new ItemMsg(item), ct);
+        public ValueTask ItemAsync(ScanItem item, CancellationToken ct) => _writer.WriteAsync(new ItemMsg(item, _namespace), ct);
         public ValueTask WarningAsync(ScanWarning warning, CancellationToken ct) => _writer.WriteAsync(new WarnMsg(warning), ct);
         public ValueTask ProgressAsync(ScannerProgress progress, CancellationToken ct) => _writer.WriteAsync(new ProgMsg(_scannerId, progress), ct);
     }

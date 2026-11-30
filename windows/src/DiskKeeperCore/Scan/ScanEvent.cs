@@ -23,6 +23,13 @@ public sealed record ScanStarted(Guid Id, DateTimeOffset StartedAt, IReadOnlyLis
 
 public sealed record ScanItemFound(ScanItem Item) : ScanEvent;
 
+/// <summary>
+/// Emitted once per adjuster that ran, after all scanners finished, carrying the full item list as it
+/// stands after that adjuster. The terminal result already holds the final, adjusted items. Port of the
+/// macOS <c>itemsAdjusted</c> event.
+/// </summary>
+public sealed record ScanItemsAdjusted(IReadOnlyList<ScanItem> Items) : ScanEvent;
+
 public sealed record ScanProgressed(ScanProgress Progress) : ScanEvent;
 
 public sealed record ScanWarned(ScanWarning Warning) : ScanEvent;
