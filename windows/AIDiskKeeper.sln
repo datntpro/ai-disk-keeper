@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiskKeeperCore", "src\DiskK
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiskKeeperCore.Tests", "tests\DiskKeeperCore.Tests\DiskKeeperCore.Tests.csproj", "{5EBAEA50-9187-4547-9D33-386DD1E84EC3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "adk-scan", "src\adk-scan\adk-scan.csproj", "{CAEC1250-0003-4FA5-B1EB-099B5E7667EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,6 +22,10 @@ Global
 		{5EBAEA50-9187-4547-9D33-386DD1E84EC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5EBAEA50-9187-4547-9D33-386DD1E84EC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5EBAEA50-9187-4547-9D33-386DD1E84EC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CAEC1250-0003-4FA5-B1EB-099B5E7667EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CAEC1250-0003-4FA5-B1EB-099B5E7667EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CAEC1250-0003-4FA5-B1EB-099B5E7667EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CAEC1250-0003-4FA5-B1EB-099B5E7667EE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

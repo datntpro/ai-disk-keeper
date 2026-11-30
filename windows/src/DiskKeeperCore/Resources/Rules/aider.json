@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "aider",
+    "name": "Aider",
+    "docs": "https://aider.chat/docs/config/options.html"
+  },
+  "protect": [
+    "%USERPROFILE%\\.aider.conf.yml",
+    "%USERPROFILE%\\.aider.model.settings.yml",
+    "%USERPROFILE%\\.aider.model.metadata.json"
+  ],
+  "rules": [
+    {
+      "id": "aider.tags-cache",
+      "title": "Aider repo-map cache",
+      "category": "aiToolData",
+      "paths": [
+        "%USERPROFILE%\\source",
+        "%USERPROFILE%\\source\\repos",
+        "%USERPROFILE%\\Developer",
+        "%USERPROFILE%\\code",
+        "%USERPROFILE%\\src",
+        "%USERPROFILE%\\Projects",
+        "%USERPROFILE%\\projects",
+        "%USERPROFILE%\\work",
+        "%USERPROFILE%\\git",
+        "%USERPROFILE%\\repos"
+      ],
+      "match": { "kind": "find", "name": ".aider.tags.cache.v*", "marker": ".git", "type": "directory", "maxDepth": 4 },
+      "tier": "safe",
+      "project": { "from": "parentOfItem" },
+      "explanation": "Aider's repo-map cache; rebuilt on next run.",
+      "localized": {
+        "vi": {
+          "title": "Cache bản đồ repo của Aider",
+          "explanation": "Cache bản đồ repo của Aider; được tạo lại ở lần chạy sau."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "aider.chat-history",
+      "title": "Aider chat history",
+      "category": "aiToolData",
+      "paths": [
+        "%USERPROFILE%\\source",
+        "%USERPROFILE%\\source\\repos",
+        "%USERPROFILE%\\Developer",
+        "%USERPROFILE%\\code",
+        "%USERPROFILE%\\src",
+        "%USERPROFILE%\\Projects",
+        "%USERPROFILE%\\projects",
+        "%USERPROFILE%\\work",
+        "%USERPROFILE%\\git",
+        "%USERPROFILE%\\repos"
+      ],
+      "match": { "kind": "find", "name": ".aider.chat.history.md", "marker": ".git", "type": "file", "maxDepth": 4 },
+      "tier": "review",
+      "project": { "from": "parentOfItem" },
+      "tierWhen": [{ "if": { "newerThanDays": 7 }, "tier": "keep" }],
+      "explanation": "Aider chat log for this repo; not regenerable. Logs from the last 7 days are kept.",
+      "localized": {
+        "vi": {
+          "title": "Lịch sử chat của Aider",
+          "explanation": "Nhật ký chat của Aider cho repo này; không thể tạo lại. Nhật ký trong 7 ngày qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    }
+  ]
+}
