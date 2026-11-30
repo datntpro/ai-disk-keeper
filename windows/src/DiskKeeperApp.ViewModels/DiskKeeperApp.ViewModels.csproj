@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>DiskKeeperApp.ViewModels</RootNamespace>
+    <AssemblyName>DiskKeeperApp.ViewModels</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DiskKeeperCore\DiskKeeperCore.csproj" />
+  </ItemGroup>
+
+</Project>

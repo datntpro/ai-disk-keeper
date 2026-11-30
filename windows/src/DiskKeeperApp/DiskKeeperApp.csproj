@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Override the repo-wide net8.0 default: WinUI needs a Windows TFM. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>DiskKeeperApp</RootNamespace>
+    <AssemblyName>DiskKeeperApp</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWinUI>true</UseWinUI>
+    <!-- Unpackaged: no MSIX/signing in v4. The app is unsigned and run from its build output. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <EnableMsixTooling>false</EnableMsixTooling>
+    <!-- WinUI does not support Any CPU; the solution maps this project's Any CPU config to x64. -->
+    <Platforms>x64;x86;arm64</Platforms>
+    <!-- Generated XAML and the WinRT projection emit warnings we do not own; keep them non-fatal here
+         while the shared Directory.Build.props keeps warnings-as-errors for our own libraries. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DiskKeeperCore\DiskKeeperCore.csproj" />
+    <ProjectReference Include="..\DiskKeeperApp.ViewModels\DiskKeeperApp.ViewModels.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ship the bundled rules next to the app exe so RuleLoader.BundledRulesDirectory finds them at
+         runtime (Content from a referenced project does not flow to the referencing project's output). -->
+    <Content Include="..\DiskKeeperCore\Resources\Rules\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Rules\%(Filename)%(Extension)</Link>
+    </Content>
+  </ItemGroup>
+
+</Project>

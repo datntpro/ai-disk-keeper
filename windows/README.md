@@ -3,10 +3,12 @@
 Windows port of AI Disk Keeper, built alongside the macOS Swift app. Design of record:
 [`docs/windows-port-plan.md`](../docs/windows-port-plan.md) (approved in #171).
 
-Round 1 built the non-UI foundation (model, safety, rule loader). **Round 2 adds the read-only scan
-layer**: a Win32 file sizer, an async cancellable scan engine, a rule scanner that turns JSON rules
-into tiered items, rules for the main AI tools, and a tiny `adk-scan` CLI. Still **no deletion, no UI,
-no signing**.
+Round 1 built the non-UI foundation (model, safety, rule loader). Round 2 added the read-only scan
+layer (Win32 file sizer, async cancellable scan engine, rule scanner, AI-tool rules, `adk-scan` CLI).
+Round 3 added the worktree / artifact / model-weights / Docker scanners and the in-use detector.
+**Round 4 adds the read-only UI**: a WinUI 3 app that runs a scan and shows what it found, grouped by
+tool and by category, with the Safe / Review / Keep tier for each item and an explanation. Still
+**read-only — no deletion, no cleanup, no signing** (those come in a later round).
 
 ## Layout
 
@@ -21,8 +23,25 @@ windows/
     Scan/                    ScanEngine, RuleScanner, CandidateExpander, ScanContext, events/sink
     Resources/Rules/*.json   bundled rules (Windows path templates)
   src/adk-scan/              read-only CLI: scan a (fake or real) %USERPROFILE% and print findings
-  tests/DiskKeeperCore.Tests/  xUnit tests for model, ProtectedPaths, RuleLoader, FileSizer, TierEvaluator, read-only scan
+  src/DiskKeeperApp.ViewModels/  UI-free presentation layer (net8.0): ScanViewModel, tier/byte
+                                 presentation, vi+en localization — testable without WinUI
+  src/DiskKeeperApp/         WinUI 3 app (net8.0-windows, unpackaged): sidebar + item list, read-only
+  tests/DiskKeeperCore.Tests/  xUnit tests for model, ProtectedPaths, RuleLoader, FileSizer, TierEvaluator,
+                               read-only scan, and the view-model / presentation
 ```
+
+## Read-only UI (round 4)
+
+`DiskKeeperApp` is a WinUI 3 window with a **Scan** button (with live progress and a **Stop** that
+cancels), a sidebar that groups items **by tool and by category**, and a list of items showing the
+name, path, size, the **Safe / Review / Keep** tier (coloured badge plus a distinct glyph and label, so
+colour is never the only cue) and the explanation. It is **read-only**: no selection, no dry-run, no
+clean/delete action — that lands in a later round once the resolver (#174) and the Safe gate are done.
+
+All presentation logic lives in `DiskKeeperApp.ViewModels` (plain `net8.0`, no WinUI types) so it is
+tested on CI like any other library; the WinUI project only wires XAML to that view-model and builds on
+`windows-latest` as x64 (WinUI does not support Any CPU — the solution maps its Any CPU config to x64).
+Localization ships English + Vietnamese, matching the macOS wording (An toàn / Cần xem / Giữ lại).
 
 ## Read-only scan (round 2)
 
@@ -65,5 +84,4 @@ also builds on Linux/macOS .NET, but Windows is the supported target.
 - Real reparse-point resolver for `ProtectedPaths` (currently lexical-only via `IdentityPathResolver`).
 - `ScanWarning.Code` structured payload; `ScanResult` H6 reclaimable estimate.
 - Scan owner check (single-user Windows scope in v2), Claude project attribution, live byte progress.
-- Model-weights scanners (Ollama / HF / LM Studio) and git-worktree / Docker scanners (later milestones).
-- Deletion, Recycle Bin, in-use detection, UI, Authenticode signing.
+- Deletion, Recycle Bin, cleanup UI (selection / dry-run / Clean button), Authenticode signing & MSIX.
