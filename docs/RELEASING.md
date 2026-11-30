@@ -1,5 +1,8 @@
 # Releasing AI Disk Keeper
 
+> This document covers the **macOS** release (signed, notarized, DMG). The **Windows** release is a separate
+> workflow — see [`releasing-windows.md`](releasing-windows.md).
+
 ## 1. Overview
 
 ```

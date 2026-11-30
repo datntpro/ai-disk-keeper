@@ -1,0 +1,77 @@
+# Releasing AI Disk Keeper for Windows
+
+The Windows release is the counterpart of the macOS flow in [`RELEASING.md`](RELEASING.md). It is driven by
+[`.github/workflows/release-windows.yml`](../.github/workflows/release-windows.yml) and runs on `windows-latest`.
+
+## 1. Overview
+
+```
+msbuild AIDiskKeeper.sln -t:Restore / build        (whole solution, parity with ci-windows)
+  → dotnet test DiskKeeperCore.Tests
+  → msbuild DiskKeeperApp -t:Publish                (self-contained, unpackaged, win-x64)
+  → zip the publish folder → SHA256SUMS.txt
+  → upload build artifact
+  → draft GitHub Release (tag runs only)
+```
+
+Windows has **no notarization**. The equivalent trust signal is **SmartScreen reputation** (an EV
+code-signing certificate is trusted immediately; an OV certificate earns reputation over time). Until a
+certificate exists, every build is **UNSIGNED** and any release is created as a **draft**, mirroring the
+macOS unsigned fallback.
+
+### Why a zip, not an MSIX
+
+`windows/src/DiskKeeperApp/DiskKeeperApp.csproj` is **unpackaged** (`WindowsPackageType=None`,
+`EnableMsixTooling=false`), so the build output is a plain application folder, not an `.msix`. Producing an
+MSIX would need a separate Windows Application Packaging Project (`.wapproj`); that is deferred. The workflow
+publishes the app **self-contained** (`SelfContained=true` + `WindowsAppSDKSelfContained=true`) so the zip
+runs without the user first installing the Windows App Runtime — unzip and run `DiskKeeperApp.exe`.
+
+## 2. Triggers
+
+- **Tag**: push a tag matching `win-v*` (e.g. `win-v0.1.0`, or `win-v0.1.0-rc.1` for a prerelease).
+  The version is the tag with the `win-v` prefix stripped.
+- **Manual (`workflow_dispatch`)**: Actions → **Release Windows** → Run workflow. Input `dry_run` defaults
+  to **true**.
+
+There is deliberately **no `pull_request` trigger**: once signing secrets exist they must never be exposed
+to pull requests (same rule as `release.yml`).
+
+## 3. Dry run (test the workflow safely)
+
+```sh
+gh workflow run release-windows.yml -f dry_run=true
+```
+
+A dry run builds, tests, publishes and zips, uploads the artifact to the run, but creates **no release**.
+
+> `workflow_dispatch` only works once `release-windows.yml` is on the **default branch** (`main`). You
+> cannot dispatch it from a feature branch before the PR merges — GitHub only lists workflows present on the
+> default branch.
+
+## 4. Cutting a release
+
+1. Push a tag: `git tag -a win-v0.1.0 -m "win-v0.1.0" && git push origin win-v0.1.0`.
+2. The workflow builds and creates a **draft** release (unsigned) with the zip and `SHA256SUMS.txt`
+   attached, labelled UNSIGNED / preview in the notes.
+3. Review the draft, edit the highlights, then publish it manually.
+
+Deleting a test tag release: `gh release delete win-v0.0.1-rc.1 --cleanup-tag`.
+
+## 5. Unsigned / SmartScreen note
+
+The zip is not Authenticode-signed. On first launch Windows SmartScreen shows **"Windows protected your
+PC"**; choosing **More info → Run anyway** launches it. Distribute these builds for testing only.
+
+## 6. Future: Authenticode signing
+
+When a code-signing certificate is available, signing is added with `signtool sign /fd sha256 /tr <RFC3161
+timestamp URL> /td sha256`. The planned secrets (names referenced by the `Preflight signing mode` step):
+
+| Secret | Value |
+|---|---|
+| `WINDOWS_CODESIGN_PFX_BASE64` | base64 of the `.pfx` (OV or EV code-signing certificate + key) |
+| `WINDOWS_CODESIGN_PASSWORD` | the `.pfx` export password |
+
+Until both are present the workflow stays on the unsigned/draft path. See `docs/windows-port-plan.md` §2.10
+for the signing and distribution mapping from macOS.

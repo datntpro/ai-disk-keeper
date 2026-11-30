@@ -1,0 +1,172 @@
+name: Release Windows
+
+# Tag-triggered Windows release: build the WinUI 3 app, package a zip + checksums, draft a GitHub Release.
+# Mirrors release.yml (macOS) but for the windows/ .NET solution.
+# Never add a pull_request trigger: signing secrets (once added) must not be exposed to PRs.
+# Windows has no notarization; Authenticode signing is deferred until a code-signing certificate exists,
+# so every build this workflow produces today is UNSIGNED (preview) and any release is a draft.
+on:
+  push:
+    tags: ['win-v[0-9]+.[0-9]+.[0-9]+', 'win-v[0-9]+.[0-9]+.[0-9]+-*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and package but do not create a release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # gh release create
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The WinUI 3 app's MRT/PRI generation needs the AppxPackage MSBuild tasks that ship with
+      # Visual Studio's MSBuild, not the bare .NET SDK (same reason as ci-windows.yml).
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Version
+        env:
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          DRY_RUN=false
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"           # e.g. win-v0.1.0 or win-v0.1.0-rc.1
+            VERSION="${TAG#win-v}"
+            BASE="${VERSION%%-*}"
+            if [ "$VERSION" != "$BASE" ]; then PRERELEASE=true; else PRERELEASE=false; fi
+            echo "TAG=$TAG" >> "$GITHUB_ENV"
+          else
+            VERSION="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+            PRERELEASE=false
+            DRY_RUN=true
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_DRY_RUN" = "true" ]; then DRY_RUN=true; fi
+          { echo "VERSION=$VERSION"; echo "PRERELEASE=$PRERELEASE"; echo "DRY_RUN=$DRY_RUN"; } >> "$GITHUB_ENV"
+          echo "version=$VERSION prerelease=$PRERELEASE dry_run=$DRY_RUN"
+
+      - name: Preflight signing mode
+        id: creds
+        env:
+          PFX: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Authenticode signing is not wired up yet (no certificate). Only secret *names* are referenced,
+          # never their values. Today this always resolves to the unsigned path.
+          if [ -n "${PFX:-}${PFX_PASSWORD:-}" ]; then
+            echo "::warning title=Signing not implemented::Windows Authenticode signing is not implemented yet; producing an UNSIGNED build. See docs/releasing-windows.md."
+          fi
+          echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Unsigned build::Windows build is UNSIGNED (preview). SmartScreen will warn; for testing only."
+
+      # Build and test the whole solution first (parity with ci-windows.yml, a proven-green signal)
+      # before producing the distributable.
+      - name: Restore
+        run: msbuild windows/AIDiskKeeper.sln -t:Restore -p:Configuration=Release
+
+      - name: Build (MSBuild)
+        run: msbuild windows/AIDiskKeeper.sln -p:Configuration=Release
+
+      - name: Test
+        run: dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release
+
+      # Publish the WinUI 3 app self-contained so the preview zip runs without the user first installing
+      # the Windows App Runtime. Unpackaged (WindowsPackageType=None), so the output is a plain folder,
+      # not an MSIX. MSIX would need a separate packaging project; deferred (see docs/releasing-windows.md).
+      - name: Publish app (self-contained x64)
+        run: |
+          set -euo pipefail
+          msbuild windows/src/DiskKeeperApp/DiskKeeperApp.csproj -t:Publish \
+            -p:Configuration=Release \
+            -p:Platform=x64 \
+            -p:RuntimeIdentifier=win-x64 \
+            -p:SelfContained=true \
+            -p:WindowsAppSDKSelfContained=true \
+            -p:PublishReadyToRun=false \
+            -p:PublishDir=dist/app/
+
+      - name: Package (zip + checksums)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:VERSION
+          if (-not (Test-Path dist/app)) { throw "publish output dist/app not found" }
+          $zipName = "AI-Disk-Keeper-Windows-$ver-x64.zip"
+          $zipPath = "dist/$zipName"
+          Compress-Archive -Path dist/app/* -DestinationPath $zipPath -Force
+          $sha = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
+          "$sha  $zipName" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
+          "" | Out-File -Encoding ascii -Append dist/SHA256SUMS.txt
+          Write-Host (Get-Content dist/SHA256SUMS.txt -Raw)
+
+      - name: Render release notes
+        run: |
+          set -euo pipefail
+          {
+            echo "## AI Disk Keeper for Windows $VERSION"
+            echo ""
+            echo "⚠️ **UNSIGNED preview build.** This build is not Authenticode-signed. Windows SmartScreen"
+            echo "will warn (\"Windows protected your PC\"); choose **More info → Run anyway** to launch it."
+            echo "For testing only, until a code-signing certificate is available."
+            echo ""
+            echo "### Package"
+            echo ""
+            echo "- \`AI-Disk-Keeper-Windows-$VERSION-x64.zip\` — self-contained, unpackaged WinUI 3 app (x64)."
+            echo "  Unzip and run \`DiskKeeperApp.exe\`. No separate runtime install needed."
+            echo ""
+            echo "### Checksums (SHA-256)"
+            echo ""
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: AI-Disk-Keeper-Windows-${{ env.VERSION }}-unsigned
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create draft GitHub Release
+        if: github.ref_type == 'tag' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Unsigned builds are always drafts: a human reviews and publishes.
+          FLAGS=(--draft)
+          if [ "$PRERELEASE" = true ]; then FLAGS+=(--prerelease); fi
+          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt \
+            --title "AI Disk Keeper (Windows) $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes --verify-tag "${FLAGS[@]}"
