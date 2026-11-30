@@ -14,6 +14,13 @@ public interface IScanner
     string Id { get; }
 
     /// <summary>
+    /// The virtual namespace this scanner owns (folded key form, e.g. "docker"), or null when it reports
+    /// only real files. Only the owning scanner may report virtual items in its namespace; the engine drops
+    /// a virtual item whose namespace does not match its scanner. Port of the macOS <c>virtualNamespace</c>.
+    /// </summary>
+    string? VirtualNamespace => null;
+
+    /// <summary>
     /// Runs to completion or throws. <see cref="OperationCanceledException"/> must propagate. Any other
     /// exception becomes one <see cref="ScanWarning.Kind.ScannerFailed"/> warning; items already emitted stay.
     /// </summary>

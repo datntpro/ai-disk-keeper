@@ -65,8 +65,13 @@ var extraScanners = new List<IScanner>
     new WorktreeScanner(roots),
     new ArtifactScanner(roots),
     new ModelWeightsScanner(),
+    new DockerScanner(),
 };
-var engine = ScanEngine.CreateDefault(env, rules, extraScanners: extraScanners);
+var adjusters = new List<IItemAdjuster>
+{
+    new InUseAdjuster(RestartManagerInUseProbe.Instance),
+};
+var engine = ScanEngine.CreateDefault(env, rules, extraScanners: extraScanners, adjusters: adjusters);
 
 ScanResult? result = null;
 await foreach (var ev in engine.ScanAsync())
