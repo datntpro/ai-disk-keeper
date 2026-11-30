@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "gemini",
+    "name": "Gemini / Antigravity",
+    "docs": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/configuration.md"
+  },
+  "protect": [
+    "%USERPROFILE%\\.gemini\\*.json",
+    "%USERPROFILE%\\.gemini\\.env",
+    "%USERPROFILE%\\.gemini\\antigravity\\conversations\\**",
+    "%USERPROFILE%\\.gemini\\antigravity\\brain\\**",
+    "%USERPROFILE%\\.gemini\\commands\\**",
+    "%APPDATA%\\Antigravity\\User\\globalStorage\\**",
+    "%APPDATA%\\Antigravity\\User\\*.json",
+    "%APPDATA%\\Antigravity\\Local State",
+    "%APPDATA%\\Antigravity\\Preferences"
+  ],
+  "rules": [
+    {
+      "id": "gemini.cli-tmp",
+      "title": "Gemini CLI project data",
+      "category": "aiToolData",
+      "paths": ["%USERPROFILE%\\.gemini\\tmp"],
+      "match": { "kind": "children", "type": "directory" },
+      "tier": "review",
+      "tierWhen": [
+        { "if": { "newerThanDays": 7 }, "tier": "keep" },
+        { "if": { "olderThanDays": 30 }, "tier": "safe" }
+      ],
+      "explanation": "Per-project chat checkpoints, logs and shell history from Gemini CLI. Deleting removes `/chat resume` checkpoints for that project. Projects touched in the last 7 days are kept.",
+      "localized": {
+        "vi": {
+          "title": "Dữ liệu dự án của Gemini CLI",
+          "explanation": "Checkpoint chat, nhật ký và lịch sử shell theo dự án của Gemini CLI. Xóa đi là mất các checkpoint `/chat resume` của dự án đó. Các dự án có thay đổi trong 7 ngày qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "gemini.antigravity-cache",
+      "title": "Antigravity cache",
+      "category": "aiToolData",
+      "paths": ["%USERPROFILE%\\.gemini\\antigravity\\cache"],
+      "match": { "kind": "self" },
+      "tier": "safe",
+      "explanation": "Cached data used by Antigravity; recreated as needed.",
+      "localized": {
+        "vi": {
+          "title": "Cache Antigravity",
+          "explanation": "Dữ liệu cache do Antigravity dùng; được tạo lại khi cần."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "gemini.antigravity-crashes",
+      "title": "Antigravity crash reports",
+      "category": "systemJunk",
+      "paths": ["%USERPROFILE%\\.gemini\\antigravity\\crashes"],
+      "match": { "kind": "self" },
+      "tier": "safe",
+      "explanation": "Crash reports written by Antigravity. Safe to delete.",
+      "localized": {
+        "vi": {
+          "title": "Báo cáo sự cố Antigravity",
+          "explanation": "Các báo cáo sự cố do Antigravity ghi. Có thể xóa an toàn."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "gemini.antigravity-electron-cache",
+      "title": "Antigravity web caches",
+      "category": "aiToolData",
+      "paths": [
+        "%APPDATA%\\Antigravity\\Cache",
+        "%APPDATA%\\Antigravity\\Code Cache",
+        "%APPDATA%\\Antigravity\\GPUCache",
+        "%APPDATA%\\Antigravity\\CachedData",
+        "%APPDATA%\\Antigravity\\DawnGraphiteCache",
+        "%APPDATA%\\Antigravity\\DawnWebGPUCache",
+        "%APPDATA%\\Antigravity\\GraphiteDawnCache",
+        "%APPDATA%\\Antigravity\\Shared Dictionary"
+      ],
+      "match": { "kind": "self" },
+      "tier": "safe",
+      "explanation": "Antigravity is an Electron app; these are Chromium HTTP, code, GPU and shader caches. They are rebuilt automatically when the app starts.",
+      "localized": {
+        "vi": {
+          "title": "Cache web của Antigravity",
+          "explanation": "Antigravity là ứng dụng Electron; đây là các cache HTTP, mã, GPU và shader của Chromium. Chúng được tạo lại tự động khi ứng dụng khởi động."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "gemini.antigravity-logs",
+      "title": "Antigravity app logs",
+      "category": "systemJunk",
+      "paths": ["%APPDATA%\\Antigravity\\logs"],
+      "match": { "kind": "children", "type": "any" },
+      "tier": "safe",
+      "tierWhen": [{ "if": { "newerThanDays": 1 }, "tier": "keep" }],
+      "explanation": "Diagnostic logs written by Antigravity. Safe to delete; new logs are created as it runs. Logs from the last day are kept in case the app is running.",
+      "localized": {
+        "vi": {
+          "title": "Nhật ký ứng dụng Antigravity",
+          "explanation": "Nhật ký chẩn đoán do Antigravity ghi. Có thể xóa an toàn; nhật ký mới sẽ được tạo khi ứng dụng chạy. Nhật ký trong 24 giờ qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "gemini.antigravity-workspace-storage",
+      "title": "Antigravity workspace state",
+      "category": "aiToolData",
+      "paths": ["%APPDATA%\\Antigravity\\User\\workspaceStorage"],
+      "match": { "kind": "children", "type": "directory" },
+      "tier": "review",
+      "tierWhen": [{ "if": { "newerThanDays": 14 }, "tier": "keep" }],
+      "explanation": "Per-workspace state for one folder opened in Antigravity (chat history, editor state, indexes). Deleting it loses that workspace's chat history; folders touched in the last 14 days are kept.",
+      "localized": {
+        "vi": {
+          "title": "Trạng thái workspace của Antigravity",
+          "explanation": "Trạng thái theo workspace cho một thư mục đã mở trong Antigravity (lịch sử hội thoại, trạng thái trình soạn thảo, chỉ mục). Xóa đi là mất lịch sử hội thoại của workspace đó; các thư mục có thay đổi trong 14 ngày qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    }
+  ]
+}

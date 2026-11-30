@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "copilot",
+    "name": "GitHub Copilot",
+    "docs": "https://code.visualstudio.com/docs/copilot/overview"
+  },
+  "protect": [
+    "%APPDATA%\\Code\\User\\globalStorage\\state.vscdb*",
+    "%APPDATA%\\Code\\User\\*.json",
+    "%APPDATA%\\Code - Insiders\\User\\globalStorage\\state.vscdb*",
+    "%APPDATA%\\Code - Insiders\\User\\*.json",
+    "%LOCALAPPDATA%\\github-copilot\\**",
+    "%APPDATA%\\Code\\User\\workspaceStorage\\*\\chatSessions\\**",
+    "%APPDATA%\\Code\\User\\workspaceStorage\\*\\chatEditingSessions\\**",
+    "%APPDATA%\\Code - Insiders\\User\\workspaceStorage\\*\\chatSessions\\**",
+    "%APPDATA%\\Code - Insiders\\User\\workspaceStorage\\*\\chatEditingSessions\\**"
+  ],
+  "rules": [
+    {
+      "id": "copilot.chat-workspace-data",
+      "title": "Copilot Chat workspace data",
+      "category": "aiToolData",
+      "paths": ["%APPDATA%\\Code\\User\\workspaceStorage"],
+      "match": { "kind": "children", "depth": 2, "glob": "github.copilot-chat", "type": "directory" },
+      "tier": "review",
+      "tierWhen": [{ "if": { "newerThanDays": 14 }, "tier": "keep" }],
+      "explanation": "Copilot Chat extension data for one workspace (local code index, buffered tool output). Rebuilt as needed; VS Code keeps your chat list separately. Workspaces touched in the last 14 days are kept.",
+      "localized": {
+        "vi": {
+          "title": "Dữ liệu workspace của Copilot Chat",
+          "explanation": "Dữ liệu tiện ích Copilot Chat cho một workspace (chỉ mục mã cục bộ, đầu ra công cụ lưu tạm). Được tạo lại khi cần; VS Code lưu danh sách chat riêng. Các workspace có thay đổi trong 14 ngày qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "copilot.chat-workspace-data-insiders",
+      "title": "Copilot Chat workspace data (Insiders)",
+      "category": "aiToolData",
+      "paths": ["%APPDATA%\\Code - Insiders\\User\\workspaceStorage"],
+      "match": { "kind": "children", "depth": 2, "glob": "github.copilot-chat", "type": "directory" },
+      "tier": "review",
+      "tierWhen": [{ "if": { "newerThanDays": 14 }, "tier": "keep" }],
+      "explanation": "Copilot Chat extension data for one workspace (local code index, buffered tool output). Rebuilt as needed; VS Code keeps your chat list separately. Workspaces touched in the last 14 days are kept.",
+      "localized": {
+        "vi": {
+          "title": "Dữ liệu workspace của Copilot Chat (Insiders)",
+          "explanation": "Dữ liệu tiện ích Copilot Chat cho một workspace (chỉ mục mã cục bộ, đầu ra công cụ lưu tạm). Được tạo lại khi cần; VS Code lưu danh sách chat riêng. Các workspace có thay đổi trong 14 ngày qua được giữ lại."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    }
+  ]
+}
