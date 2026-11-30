@@ -86,10 +86,14 @@ jobs:
 
       # Build and test the whole solution first (parity with ci-windows.yml, a proven-green signal)
       # before producing the distributable.
+      # msbuild resolves only under the Windows default shell (pwsh); the job's bash default cannot find
+      # msbuild.exe on PATH (exit 127). Mirror ci-windows.yml by running the msbuild steps in pwsh.
       - name: Restore
+        shell: pwsh
         run: msbuild windows/AIDiskKeeper.sln -t:Restore -p:Configuration=Release
 
       - name: Build (MSBuild)
+        shell: pwsh
         run: msbuild windows/AIDiskKeeper.sln -p:Configuration=Release
 
       - name: Test
@@ -99,15 +103,15 @@ jobs:
       # the Windows App Runtime. Unpackaged (WindowsPackageType=None), so the output is a plain folder,
       # not an MSIX. MSIX would need a separate packaging project; deferred (see docs/releasing-windows.md).
       - name: Publish app (self-contained x64)
+        shell: pwsh
         run: |
-          set -euo pipefail
-          msbuild windows/src/DiskKeeperApp/DiskKeeperApp.csproj -t:Publish \
-            -p:Configuration=Release \
-            -p:Platform=x64 \
-            -p:RuntimeIdentifier=win-x64 \
-            -p:SelfContained=true \
-            -p:WindowsAppSDKSelfContained=true \
-            -p:PublishReadyToRun=false \
+          msbuild windows/src/DiskKeeperApp/DiskKeeperApp.csproj -t:Publish `
+            -p:Configuration=Release `
+            -p:Platform=x64 `
+            -p:RuntimeIdentifier=win-x64 `
+            -p:SelfContained=true `
+            -p:WindowsAppSDKSelfContained=true `
+            -p:PublishReadyToRun=false `
             -p:PublishDir=dist/app/
 
       - name: Package (zip + checksums)
