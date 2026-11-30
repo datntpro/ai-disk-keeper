@@ -531,18 +531,16 @@ public final class GitInspector: Sendable {
         else { return nil }
         let raw = line.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
         guard !raw.isEmpty else { return nil }
-        let gitdir = (raw.hasPrefix("/")
-            ? URL(fileURLWithPath: raw) : URL(fileURLWithPath: raw, relativeTo: directory)).standardized
+        let gitdirPath = PathNormalization.lexical(raw.hasPrefix("/") ? raw : (directory.path + "/" + raw))
         var common: String?
-        if let c = try? String(contentsOf: gitdir.appendingPathComponent("commondir"), encoding: .utf8) {
+        if let c = try? String(contentsOfFile: gitdirPath + "/commondir", encoding: .utf8) {
             let t = c.trimmingCharacters(in: .whitespacesAndNewlines)
             if !t.isEmpty {
-                common = (t.hasPrefix("/")
-                    ? URL(fileURLWithPath: t) : URL(fileURLWithPath: t, relativeTo: gitdir)).standardized.path
+                common = PathNormalization.lexical(t.hasPrefix("/") ? t : (gitdirPath + "/" + t))
             }
         }
         return GitFileInfo(
-            gitdir: gitdir.path, gitdirExists: FileManager.default.fileExists(atPath: gitdir.path), commonDir: common)
+            gitdir: gitdirPath, gitdirExists: FileManager.default.fileExists(atPath: gitdirPath), commonDir: common)
     }
 
     // MARK: - Probes

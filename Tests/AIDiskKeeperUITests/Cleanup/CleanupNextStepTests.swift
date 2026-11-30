@@ -33,6 +33,8 @@ final class CleanupNextStepTests: XCTestCase {
             (.toolUnavailable(tool: "docker"), .tryLater),
             (.toolNotRunning(tool: "docker", target: "orbstack"), .tryLater),
             (.inUseByTool(detail: "d"), .rescan),
+            (.worktreeNotSafe(reason: "dirty"), .rescan),
+            (.toolRefused(tool: "git", reason: "untracked"), .rescan),
         ]
         for (blocker, expected) in table {
             XCTAssertEqual(CleanupNextStep.step(for: blocker), expected, "\(blocker)")

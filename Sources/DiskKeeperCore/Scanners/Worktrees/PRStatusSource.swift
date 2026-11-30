@@ -32,6 +32,14 @@ public enum PRLookup: Sendable, Hashable {
 public protocol PRStatusSource: Sendable {
     /// `remoteURL` is the repository's `origin` URL.
     func lookup(repository: String, remoteURL: String?) async -> PRLookup
+    /// Cache-only lookup (never hits the network). Returns `nil` when nothing is cached.
+    func cachedLookup(repository: String, remoteURL: String?) async -> PRLookup?
+}
+
+public extension PRStatusSource {
+    func cachedLookup(repository: String, remoteURL: String?) async -> PRLookup? {
+        await lookup(repository: repository, remoteURL: remoteURL)
+    }
 }
 
 public struct DisabledPRStatusSource: PRStatusSource {
@@ -135,6 +143,12 @@ public actor GHCLIPRStatusSource: PRStatusSource {
         }
         if case .records = result { cache[slug] = (now(), result) }
         return result
+    }
+
+    public func cachedLookup(repository: String, remoteURL: String?) async -> PRLookup? {
+        guard let slug = PRMatcher.githubRepository(fromRemote: remoteURL) else { return nil }
+        guard let hit = cache[slug], now().timeIntervalSince(hit.at) < cacheLifetime else { return nil }
+        return hit.lookup
     }
 
     nonisolated static func parse(_ data: Data) -> [PRRecord]? {

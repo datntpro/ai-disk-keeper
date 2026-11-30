@@ -28,6 +28,7 @@ public struct InventoryResult: Sendable {
         self.generatedAt = generatedAt
     }
     public var safeRows: [WorktreeRow] { rows.filter { $0.verdict.eligible } }
+    public func scanItems() -> [ScanItem] { rows.map(WorktreeInventory.scanItem(for:)) }
 }
 
 /// Read-only worktree inventory. It does not go through `ScanEngine`: it gathers facts, then `WorktreeClassifier`
@@ -188,6 +189,73 @@ public actor WorktreeInventory {
                 facts.headCoveredByMergedPR = Self.isHex(oid) ? ((try? await git.isAncestor("HEAD", of: oid, in: url)) ?? nil) : nil
             }
         }
+    }
+
+    // MARK: - Cleanup items (H4)
+
+    /// True when the row is Safe and its path + repository pass the allowlisted command argument constraints.
+    public static func canAutomaticallyRemove(_ row: WorktreeRow) -> Bool {
+        scanItem(for: row).isSelectable
+    }
+
+    /// Converts an inventory row into a `ScanItem` for `CleanupEngine` (`.toolCommand` when eligible and valid, else `.none`).
+    public static func scanItem(for row: WorktreeRow) -> ScanItem {
+        let isOrca = row.facts.worktree.orca != nil
+        let tool: ToolID = isOrca ? .orca : .git
+        let project = row.facts.worktree.repoPath.map { ProjectRef(rootURL: URL(fileURLWithPath: $0)) }
+        let tier: RiskTier = switch row.verdict.tier {
+        case .safe: .safe
+        case .review: .review
+        case .keep: .keep
+        }
+
+        var method: CleanupMethod = .none
+        var unsupportedPath = false
+        if row.verdict.eligible {
+            if isOrca {
+                let selector = "path:" + row.path
+                if ArgPattern.orcaPathSelector.matches(selector) {
+                    method = .toolCommand(command: "orca", arguments: ["worktree", "rm", "--worktree", selector, "--json"])
+                } else {
+                    unsupportedPath = true
+                }
+            } else if let repo = project?.id,
+                      ArgPattern.worktreePath.matches(repo),
+                      ArgPattern.worktreePath.matches(row.path) {
+                method = .toolCommand(command: "git", arguments: ["-C", repo, "worktree", "remove", row.path])
+            } else {
+                unsupportedPath = true
+            }
+        }
+
+        let ruleID = method.isActionable ? WorktreeToolCommands.ruleID : "tool.worktree.report"
+        let explanation: String
+        if unsupportedPath {
+            explanation = "Path has spaces or non-ASCII characters; remove it in Orca or with git."
+        } else if row.verdict.eligible {
+            let work = row.verdict.check(.workDone)?.evidence.description
+            let branch = row.verdict.check(.commitsSafe)?.evidence.description
+            let parts = [work, branch, "Clean", "Idle"].compactMap { $0 }
+            explanation = parts.joined(separator: " · ")
+        } else {
+            explanation = row.verdict.firstBlocker?.evidence.description ?? "Not eligible for automatic removal."
+        }
+
+        return ScanItem(
+            url: URL(fileURLWithPath: row.path),
+            displayName: row.name,
+            tool: tool,
+            category: .worktree,
+            project: project,
+            sizeAllocated: row.facts.allocatedBytes ?? 0,
+            sizeLogical: row.facts.allocatedBytes ?? 0,
+            fileCount: 1,
+            lastModified: row.facts.lastActivity?.date,
+            tier: tier,
+            explanation: explanation,
+            ruleID: ruleID,
+            cleanupMethod: method
+        )
     }
 
     // MARK: - Helpers

@@ -274,7 +274,7 @@ final class GitInspectorTests: XCTestCase {
         try fx.addWorktree(repo, wt, branch: "feat")
         let info = GitInspector.readGitFile(in: wt)
         XCTAssertEqual(info?.gitdirExists, true)
-        XCTAssertNotNil(info?.commonDir)
+        XCTAssertEqual(info?.commonDir, repo.path + "/.git")
         XCTAssertNil(GitInspector.readGitFile(in: repo))  // .git is a directory
     }
 

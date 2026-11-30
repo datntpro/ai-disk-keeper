@@ -33,6 +33,7 @@ struct CleanupPlanRow: View {
         if let s = firstBlockerSentence { return s }
         var parts: [String] = []
         if case .trashWorktree = entry.item.cleanupMethod { parts.append(CleanupCopy.rowThenPrune) }
+        if entry.item.category == .worktree, !entry.item.explanation.isEmpty { parts.append(entry.item.explanation) }
         if let keepingLine { parts.append(keepingLine) }
         if entry.isToolCommand { parts.append(CleanupCopy.rowByTool(entry.item.tool.uiName)) }
         if entry.item.tier == .review, entry.item.flags.contains(.containsProtectedContent) { parts.append(CleanupCopy.rowProtectedContent) }

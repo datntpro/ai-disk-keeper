@@ -21531,22 +21531,6 @@
         }
       }
     },
-    "wt.selectSafe.help" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleaning worktrees isn't available yet. This list is read-only."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Chưa thể dọn worktree. Danh sách này chỉ để xem."
-          }
-        }
-      }
-    },
     "wt.settings.hours" : {
       "localizations" : {
         "en" : {
@@ -21751,6 +21735,200 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Không liệt kê được worktree của %@."
+          }
+        }
+      }
+    },
+    "wtclean.blocker.notSafe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree is no longer safe to clean: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Worktree không còn an toàn để dọn: %@"
+          }
+        }
+      }
+    },
+    "wtclean.blocker.toolRefused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ từ chối: %@"
+          }
+        }
+      }
+    },
+    "wtclean.col.select" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chọn"
+          }
+        }
+      }
+    },
+    "wtclean.deselectAll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bỏ chọn"
+          }
+        }
+      }
+    },
+    "wtclean.outcome.git" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed with git"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã gỡ bằng git"
+          }
+        }
+      }
+    },
+    "wtclean.outcome.orca" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed with Orca"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã gỡ bằng Orca"
+          }
+        }
+      }
+    },
+    "wtclean.removeCount" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %lld worktree…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %lld worktrees…"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Gỡ %lld worktree…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "wtclean.select.row" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chọn %@"
+          }
+        }
+      }
+    },
+    "wtclean.selectSafe.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select all worktrees that passed all seven safety checks."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chọn tất cả worktree đã vượt qua cả bảy bước kiểm tra an toàn."
+          }
+        }
+      }
+    },
+    "wtclean.sheet.notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches are kept. Ignored files (e.g. node_modules) are deleted, not moved to the Trash."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nhánh cục bộ luôn được giữ lại. Các tệp bị gitignore (như node_modules) sẽ bị xóa, không chuyển vào Thùng rác."
+          }
+        }
+      }
+    },
+    "wtclean.unsupportedPath" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path not supported for automatic removal"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đường dẫn không hỗ trợ xóa tự động"
           }
         }
       }

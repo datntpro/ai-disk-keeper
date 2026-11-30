@@ -15,7 +15,8 @@ enum CleanupNextStep: Equatable {
     /// An exhaustive switch: a new `CleanupBlocker` fails the build until it is classified.
     static func step(for blocker: CleanupBlocker) -> CleanupNextStep {
         switch blocker {
-        case .changedSinceScan, .identityChanged, .missing, .inUseByTool, .modifiedRecently: .rescan
+        case .changedSinceScan, .identityChanged, .missing, .inUseByTool, .modifiedRecently,
+             .worktreeNotSafe, .toolRefused: .rescan
         case .appRunning(let id), .appStateUnknown(let id): .quitApp(bundleID: id)
         case .needsAppManagementPermission: .openAppManagement
         case .requiresAdmin: .revealInFinder

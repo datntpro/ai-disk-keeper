@@ -85,6 +85,72 @@ final class ToolCommandRegistryTests: XCTestCase {
         XCTAssertTrue(ArgPattern.uppercaseUUID.matches("0123ABCD-0123-0123-0123-0123456789AB"))
         XCTAssertFalse(ArgPattern.uppercaseUUID.matches("0123abcd-0123-0123-0123-0123456789ab"))
         XCTAssertFalse(ArgPattern.dockerVolumeName.matches(String(repeating: "a", count: 256)))
+
+        XCTAssertTrue(ArgPattern.worktreePath.matches("/Users/x/work/wt1"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("relative/path"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/my wt"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/wt=1"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/wt\n"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/café"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/vol\u{212A}"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/../wt"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("/Users/x/wt/"))
+        XCTAssertFalse(ArgPattern.worktreePath.matches("-rf"))
+        let exact255 = "/" + String(repeating: "a", count: 254)
+        XCTAssertEqual(exact255.utf8.count, 255)
+        XCTAssertTrue(ArgPattern.worktreePath.matches(exact255))
+        XCTAssertFalse(ArgPattern.worktreePath.matches(exact255 + "b"))
+
+        XCTAssertTrue(ArgPattern.orcaPathSelector.matches("path:/Users/x/work/wt1"))
+        XCTAssertFalse(ArgPattern.orcaPathSelector.matches("/Users/x/work/wt1"))
+        XCTAssertFalse(ArgPattern.orcaPathSelector.matches("path:/Users/x/my wt"))
+        XCTAssertFalse(ArgPattern.orcaPathSelector.matches("path:/Users/x/../wt"))
+        XCTAssertFalse(ArgPattern.orcaPathSelector.matches("path:" + String(repeating: "/a", count: 126)))
+    }
+
+    func testWorktreeTargetRejectsNonWorktreeAndBuiltinRuleID() {
+        let wtPath = "/Users/x/work/wt1"
+        let repoPath = "/Users/x/proj"
+        let valid = ScanItem(
+            url: URL(fileURLWithPath: wtPath), displayName: "wt1", tool: .git, category: .worktree,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: repoPath)),
+            sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: nil, tier: .safe,
+            explanation: "x", ruleID: WorktreeToolCommands.ruleID,
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", repoPath, "worktree", "remove", wtPath]))
+        XCTAssertNil(refusal(valid, .builtIn))
+
+        let builtin = ScanItem(
+            url: URL(fileURLWithPath: wtPath), displayName: "wt1", tool: .git, category: .worktree,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: repoPath)),
+            sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: nil, tier: .safe,
+            explanation: "x", ruleID: "builtin.worktree.safe",
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", repoPath, "worktree", "remove", wtPath]))
+        XCTAssertEqual(refusal(builtin, .builtIn), "only built-in scanners may run a command")
+
+        let wrongCat = ScanItem(
+            url: URL(fileURLWithPath: wtPath), displayName: "wt1", tool: .git, category: .aiToolData,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: repoPath)),
+            sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: nil, tier: .safe,
+            explanation: "x", ruleID: WorktreeToolCommands.ruleID,
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", repoPath, "worktree", "remove", wtPath]))
+        XCTAssertEqual(refusal(wrongCat, .builtIn), "wrong target kind")
+
+        let tamperedRepo = ScanItem(
+            url: URL(fileURLWithPath: wtPath), displayName: "wt1", tool: .git, category: .worktree,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: repoPath)),
+            sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: nil, tier: .safe,
+            explanation: "x", ruleID: WorktreeToolCommands.ruleID,
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", "/Users/x/other", "worktree", "remove", wtPath]))
+        XCTAssertEqual(refusal(tamperedRepo, .builtIn), "arguments do not belong to this item")
+
+        let forced = ScanItem(
+            url: URL(fileURLWithPath: wtPath), displayName: "wt1", tool: .git, category: .worktree,
+            project: ProjectRef(rootURL: URL(fileURLWithPath: repoPath)),
+            sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: nil, tier: .safe,
+            explanation: "x", ruleID: WorktreeToolCommands.ruleID,
+            cleanupMethod: .toolCommand(command: "git", arguments: ["-C", repoPath, "worktree", "remove", "--force", wtPath]))
+        XCTAssertEqual(refusal(forced, .builtIn), "arguments do not match the template")
     }
 
     func testVariadicBounds() {

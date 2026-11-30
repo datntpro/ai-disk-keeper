@@ -60,11 +60,13 @@ public final class AppEnvironment {
         }
         let cleanup = CleanupEngineHolder()
         let policyProvider = settings.userPolicyProvider
+        let github = GHCLIPRStatusSource(home: env.home)
         // Rule loading reads disk: build the one cleanup engine off the main actor.
         Task.detached {
             let result = Result { try CleanupEngine.makeDefault(
                 environment: env, userRulesDirectory: UserRulesDirectory.defaultURL(environment: env),   // read again at every plan
-                runningApps: WorkspaceRunningApps(), toolCommands: ToolCommandPerformer.live(environment: env),
+                runningApps: WorkspaceRunningApps(),
+                toolCommands: ToolCommandPerformer.live(environment: env, prSource: github),
                 userPolicy: { policyProvider.policy }, userPolicyTrusted: { policyProvider.isTrusted }) }
             await MainActor.run {
                 switch result {
@@ -87,6 +89,6 @@ public final class AppEnvironment {
                 guardFactory: ScanGuard.loaderFactory(environment: env)).load()
             let pathGuard = try ScanGuard(environment: env, protectPatterns: loaded.protectPatterns).protectedPaths
             return DiskIndexer(environment: env, pathGuard: pathGuard)
-        }, makeWorktreeInventory: WorktreeInventoryFactory.live(environment: env, github: GHCLIPRStatusSource(home: env.home)))
+        }, makeWorktreeInventory: WorktreeInventoryFactory.live(environment: env, github: github))
     }
 }

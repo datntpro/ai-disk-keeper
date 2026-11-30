@@ -34,10 +34,20 @@ public struct ToolCommandPerformer: Sendable {
         self.resolver = resolver
     }
 
-    public static func live(environment: PathEnvironment) -> ToolCommandPerformer {
-        ToolCommandPerformer(registry: .builtIn,
-                             context: ToolCommandContext(environment: environment, runner: ToolCommandRunner()),
-                             intentLog: AuditLog(fileURL: AuditLog.defaultURL(environment: environment)))
+    public static func live(environment: PathEnvironment, prSource: GHCLIPRStatusSource? = nil) -> ToolCommandPerformer {
+        let registry: ToolCommandRegistry
+        if let prSource {
+            registry = ToolCommandRegistry(specs: [
+                DockerToolCommands.specs(),
+                SimctlToolCommands.specs,
+                WorktreeToolCommands.specs(prSource: prSource),
+            ].flatMap { $0 })
+        } else {
+            registry = .builtIn
+        }
+        return ToolCommandPerformer(registry: registry,
+                                    context: ToolCommandContext(environment: environment, runner: ToolCommandRunner()),
+                                    intentLog: AuditLog(fileURL: AuditLog.defaultURL(environment: environment)))
     }
 
     // MARK: Plan
@@ -111,8 +121,14 @@ public struct ToolCommandPerformer: Sendable {
                 return .ran(.failed("\(tool) didn't finish within \(seconds) s. It may still complete in the background; scan again to check."), rec)
             }
             if result.exitStatus != 0 {
+                if let blocker = p.spec.refusalBlocker?(result) {
+                    return .ran(.skipped([blocker]), rec)
+                }
                 let line = result.stderrTail.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
                 return .ran(.failed("\(tool) exited \(result.exitStatus): \(String(line.prefix(200)))"), rec)
+            }
+            if let verifySnap = p.spec.verifySnapshot, let failure = await verifySnap(context, item, p.snapshot, result) {
+                return .ran(.failed(failure), rec)
             }
             if let verify = p.spec.verifyAfter, let failure = await verify(context, item, result) {
                 return .ran(.failed(failure), rec)
@@ -149,11 +165,23 @@ public struct ToolCommandPerformer: Sendable {
         guard let env = spec.environment(context, item) else {
             return .blocked([.toolNotRunning(tool: spec.command, target: virtual?.target ?? "")])
         }
-        let extra = await spec.revalidate(context, item)
-        guard extra.isEmpty else { return .blocked(extra) }
+        let targetState: String?
+        let stateLabel: String?
+        if let revalidateState = spec.revalidateState {
+            switch await revalidateState(context, item) {
+            case .blocked(let b): return .blocked(b)
+            case .ok(let s, let l): targetState = s; stateLabel = l
+            }
+        } else {
+            let extra = await spec.revalidate(context, item)
+            guard extra.isEmpty else { return .blocked(extra) }
+            targetState = nil
+            stateLabel = nil
+        }
         guard let identity = ExecutableIdentity.of(path: exe.path) else { return .blocked([.toolUnavailable(tool: spec.command)]) }
         let snapshot = ToolCommandSnapshot(specID: spec.id, executablePath: exe.path, argv: match.argv,
-                                           environmentDisplay: env, targetLabel: virtual?.target, executableIdentity: identity)
+                                           environmentDisplay: env, targetLabel: stateLabel ?? virtual?.target,
+                                           executableIdentity: identity, targetState: targetState)
         return .ready(Prepared(spec: spec, executable: exe, argv: match.argv, environment: env, snapshot: snapshot))
     }
 

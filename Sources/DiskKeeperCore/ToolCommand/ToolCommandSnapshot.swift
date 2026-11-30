@@ -40,10 +40,13 @@ public struct ToolCommandSnapshot: Codable, Sendable, Hashable {
     public let targetLabel: String?
     /// Identity of the resolved executable at plan time; nil only for snapshots built without one.
     public let executableIdentity: ExecutableIdentity?
+    /// Target-state token captured at plan time (for example, a worktree's HEAD oid + branch); nil when unused.
+    public let targetState: String?
 
     public init(specID: String, executablePath: String, argv: [String], environmentDisplay: [String: String],
-                targetLabel: String?, executableIdentity: ExecutableIdentity? = nil) {
+                targetLabel: String?, executableIdentity: ExecutableIdentity? = nil, targetState: String? = nil) {
         self.executableIdentity = executableIdentity
+        self.targetState = targetState
         self.specID = specID
         self.executablePath = executablePath
         self.argv = argv

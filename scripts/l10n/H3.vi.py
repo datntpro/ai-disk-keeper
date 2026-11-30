@@ -19,7 +19,6 @@ VI = {
     "wt.filter.changes": "Có thay đổi",
     "wt.refresh": "Làm mới",
     "wt.selectSafe": "Chọn mục an toàn",
-    "wt.selectSafe.help": "Chưa thể dọn worktree. Danh sách này chỉ để xem.",
     "wt.verdict.safe": "An toàn để dọn",
     "wt.verdict.review": "Cần xem lại",
     "wt.verdict.keep": "Nên giữ",

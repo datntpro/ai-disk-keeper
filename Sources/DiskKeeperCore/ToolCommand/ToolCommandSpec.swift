@@ -4,6 +4,7 @@ import Foundation
 /// never contains NUL, space or `=`, at most 255 bytes.
 public enum ArgPattern: Sendable, Hashable {
     case dockerImageID, dockerImageRef, dockerContainerID, dockerVolumeName, uppercaseUUID
+    case worktreePath, orcaPathSelector
 
     public func matches(_ s: String) -> Bool {
         guard !s.isEmpty, s.utf8.count <= 255, s.utf8.allSatisfy({ $0 < 0x80 && $0 != 0 && $0 != 0x20 && $0 != 0x3D }),
@@ -25,7 +26,18 @@ public enum ArgPattern: Sendable, Hashable {
             let p = s.split(separator: "-", omittingEmptySubsequences: false)
             guard p.count == 5, p.map(\.count) == [8, 4, 4, 4, 12] else { return false }
             return p.allSatisfy { $0.utf8.allSatisfy { ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x46) } }
+        case .worktreePath:
+            return Self.isNormalizedWorktreePath(s)
+        case .orcaPathSelector:
+            guard s.hasPrefix("path:") else { return false }
+            return Self.isNormalizedWorktreePath(String(s.dropFirst(5)))
         }
+    }
+
+    private static func isNormalizedWorktreePath(_ s: String) -> Bool {
+        guard s.utf8.count > 1, s.utf8.first == 0x2F,
+              s.utf8.allSatisfy({ $0 >= 0x21 && $0 <= 0x7E && $0 != 0x3D }) else { return false }
+        return PathNormalization.lexical(s).utf8.elementsEqual(s.utf8)
     }
 
     private static func lowerAlnum(_ b: UInt8) -> Bool { (b >= 0x61 && b <= 0x7A) || (b >= 0x30 && b <= 0x39) }
@@ -52,6 +64,14 @@ public enum ToolTarget: Sendable {
     case virtual(namespace: String)
     /// A real path directly under `root(environment)`.
     case path(root: @Sendable (PathEnvironment) -> String)
+    /// A real linked git worktree (`category == .worktree`, not virtual); verified against the fresh inventory in `revalidate`.
+    case worktree
+}
+
+/// Outcome of a spec's re-validation: either blocked or ready with an optional target-state token and label.
+public enum ToolRevalidation: Sendable {
+    case ok(targetState: String? = nil, targetLabel: String? = nil)
+    case blocked([CleanupBlocker])
 }
 
 /// Which absolute candidates the executable may come from. Never `PATH`.
@@ -117,8 +137,14 @@ public struct ToolCommandSpec: Sendable {
     /// The complete environment. nil = the target is unreachable (for example the runtime is not running).
     public let environment: @Sendable (ToolCommandContext, ScanItem) -> [String: String]?
     public let revalidate: @Sendable (ToolCommandContext, ScanItem) async -> [CleanupBlocker]
+    /// Optional rich revalidation returning target-state token + label alongside blockers.
+    public let revalidateState: (@Sendable (ToolCommandContext, ScanItem) async -> ToolRevalidation)?
     /// Non-nil after a clean exit = failure text.
     public let verifyAfter: (@Sendable (ToolCommandContext, ScanItem, ToolCommandResult) async -> String?)?
+    /// Optional post-run verification that also sees the planned snapshot (for example, the branch ref recorded before removal).
+    public let verifySnapshot: (@Sendable (ToolCommandContext, ScanItem, ToolCommandSnapshot, ToolCommandResult) async -> String?)?
+    /// Optional non-zero exit classifier that turns a safe tool refusal (such as git refusing a dirty tree) into a skip blocker.
+    public let refusalBlocker: (@Sendable (ToolCommandResult) -> CleanupBlocker?)?
     /// Read-only specs (scan probes) are never matched for cleanup.
     public let isDestructive: Bool
 
@@ -128,7 +154,10 @@ public struct ToolCommandSpec: Sendable {
                 environment: @escaping @Sendable (ToolCommandContext, ScanItem) -> [String: String]?,
                 revalidate: @escaping @Sendable (ToolCommandContext, ScanItem) async -> [CleanupBlocker] = { _, _ in [] },
                 verifyAfter: (@Sendable (ToolCommandContext, ScanItem, ToolCommandResult) async -> String?)? = nil,
-                isDestructive: Bool = true) {
+                isDestructive: Bool = true,
+                revalidateState: (@Sendable (ToolCommandContext, ScanItem) async -> ToolRevalidation)? = nil,
+                verifySnapshot: (@Sendable (ToolCommandContext, ScanItem, ToolCommandSnapshot, ToolCommandResult) async -> String?)? = nil,
+                refusalBlocker: (@Sendable (ToolCommandResult) -> CleanupBlocker?)? = nil) {
         precondition(ruleIDs.allSatisfy { $0.hasPrefix(Self.reservedRuleIDPrefix) },
                      "tool command spec rule ids must start with \(Self.reservedRuleIDPrefix)")
         self.id = id
@@ -141,7 +170,10 @@ public struct ToolCommandSpec: Sendable {
         self.executable = executable
         self.environment = environment
         self.revalidate = revalidate
+        self.revalidateState = revalidateState
         self.verifyAfter = verifyAfter
+        self.verifySnapshot = verifySnapshot
+        self.refusalBlocker = refusalBlocker
         self.isDestructive = isDestructive
     }
 

@@ -83,25 +83,59 @@ final class WorktreeManagerModel {
     private(set) var result: InventoryResult?
     var filter: WorktreeFilter = .all
     var selection: WorktreeRow.ID?
+    var checkedIDs: Set<WorktreeRow.ID> = []
     let consent: GitHubConsentModel
 
     @ObservationIgnored private let makeInventory: @Sendable (AppSettings) -> WorktreeInventory?
     @ObservationIgnored private let currentSettings: () -> AppSettings
+    @ObservationIgnored private let canClean: () -> Bool
+    @ObservationIgnored private let onReview: (@MainActor ([ScanItem], @escaping @MainActor () -> Void) -> Void)?
     @ObservationIgnored private var inventoryTask: Task<Void, Never>?
 
     init(settings: @escaping () -> AppSettings, consent: GitHubConsentModel,
-         makeInventory: @escaping @Sendable (AppSettings) -> WorktreeInventory?) {
+         makeInventory: @escaping @Sendable (AppSettings) -> WorktreeInventory?,
+         canClean: @escaping () -> Bool = { true },
+         onReview: (@MainActor ([ScanItem], @escaping @MainActor () -> Void) -> Void)? = nil) {
         self.consent = consent
         self.currentSettings = settings
         self.makeInventory = makeInventory
+        self.canClean = canClean
+        self.onReview = onReview
     }
 
     var rows: [WorktreeRow] { result?.rows ?? [] }
     var visibleRows: [WorktreeRow] { rows.filter { filter.includes($0) } }
     var selectedRow: WorktreeRow? { rows.first { $0.id == selection } }
-    /// H4 turns this on; until then the toolbar button is a disabled placeholder.
-    var canSelectSafe: Bool { false }
+    var cleanableSafeRows: [WorktreeRow] { rows.filter { WorktreeInventory.canAutomaticallyRemove($0) } }
+    var canSelectSafe: Bool { !cleanableSafeRows.isEmpty && phase != .loading }
     var safeCount: Int { rows.filter { $0.verdict.eligible }.count }
+    var checkedRows: [WorktreeRow] { rows.filter { checkedIDs.contains($0.id) && WorktreeInventory.canAutomaticallyRemove($0) } }
+    var checkedCount: Int { checkedRows.count }
+    var canStartRemoval: Bool { checkedCount > 0 && phase != .loading && canClean() }
+
+    func isChecked(_ id: WorktreeRow.ID) -> Bool { checkedIDs.contains(id) }
+
+    func setChecked(_ row: WorktreeRow, _ on: Bool) {
+        guard WorktreeInventory.canAutomaticallyRemove(row) else { return }
+        if on { checkedIDs.insert(row.id) } else { checkedIDs.remove(row.id) }
+    }
+
+    func selectSafe() {
+        checkedIDs = Set(cleanableSafeRows.map(\.id))
+    }
+
+    func deselectAll() {
+        checkedIDs = []
+    }
+
+    func removeChecked() {
+        let items = checkedRows.map(WorktreeInventory.scanItem(for:))
+        guard !items.isEmpty, canStartRemoval else { return }
+        onReview?(items) { [weak self] in
+            self?.checkedIDs = []
+            self?.refresh()
+        }
+    }
 
     func refresh() {
         guard phase != .loading else { return }
@@ -119,6 +153,8 @@ final class WorktreeManagerModel {
             guard let self, !Task.isCancelled else { return }
             self.result = value
             if let s = self.selection, !value.rows.contains(where: { $0.id == s }) { self.selection = nil }
+            let cleanable = Set(value.rows.filter { WorktreeInventory.canAutomaticallyRemove($0) }.map(\.id))
+            self.checkedIDs = self.checkedIDs.intersection(cleanable)
             self.phase = .ready
         }
     }
@@ -126,6 +162,8 @@ final class WorktreeManagerModel {
     /// Test seam: shows a finished inventory without running one.
     func show(_ value: InventoryResult) {
         result = value
+        let cleanable = Set(value.rows.filter { WorktreeInventory.canAutomaticallyRemove($0) }.map(\.id))
+        checkedIDs = checkedIDs.intersection(cleanable)
         phase = .ready
     }
 

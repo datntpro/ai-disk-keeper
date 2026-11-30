@@ -1,7 +1,7 @@
 import DiskKeeperCore
 import SwiftUI
 
-/// The worktree inventory: read-only. Columns, filters, and an inspector that lists every safety check.
+/// The worktree inventory: columns, filters, selection for safe removal, and an inspector that lists every safety check.
 struct WorktreeManagerView: View {
     @Bindable var model: WorktreeManagerModel
     private var consent: GitHubConsentModel { model.consent }
@@ -27,9 +27,16 @@ struct WorktreeManagerView: View {
             GitHubCLIToggle(consent: consent)
             Button { model.refresh() } label: { Label(WorktreeCopy.refresh, systemImage: "arrow.clockwise") }
                 .disabled(model.phase == .loading)
-            Button(WorktreeCopy.selectSafe) {}
+            Button(WorktreeCopy.selectSafe) { model.selectSafe() }
                 .disabled(!model.canSelectSafe)
                 .help(WorktreeCopy.selectSafeHelp)
+            if model.checkedCount > 0 {
+                Button(WorktreeCopy.deselectAll) { model.deselectAll() }
+                Button(WorktreeCopy.removeCount(model.checkedCount)) { model.removeChecked() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.adkAccent)
+                    .disabled(!model.canStartRemoval)
+            }
         }
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
     }
@@ -70,6 +77,18 @@ struct WorktreeManagerView: View {
 
     private var table: some View {
         Table(model.visibleRows, selection: $model.selection) {
+            TableColumn(WorktreeCopy.colSelect) { row in
+                let removable = WorktreeInventory.canAutomaticallyRemove(row)
+                Toggle(WorktreeCopy.selectRow(row.name), isOn: Binding(
+                    get: { model.isChecked(row.id) },
+                    set: { model.setChecked(row, $0) }
+                ))
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+                .disabled(!removable)
+                .help(row.verdict.eligible && !removable ? WorktreeCopy.unsupportedPathHelp : "")
+            }
+            .width(28)
             TableColumn(WorktreeCopy.colName) { row in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(row.name).lineLimit(1)

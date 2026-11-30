@@ -20,7 +20,12 @@ enum WorktreeCopy {
     static var filterChanges: String { loc("wt.filter.changes", "Has changes") }
     static var refresh: String { loc("wt.refresh", "Refresh") }
     static var selectSafe: String { loc("wt.selectSafe", "Select safe") }
-    static var selectSafeHelp: String { loc("wt.selectSafe.help", "Cleaning worktrees isn't available yet. This list is read-only.") }
+    static var selectSafeHelp: String { loc("wtclean.selectSafe.help", "Select all worktrees that passed all seven safety checks.") }
+    static var colSelect: String { loc("wtclean.col.select", "Select") }
+    static func selectRow(_ name: String) -> String { loc("wtclean.select.row", "Select \(name)") }
+    static var deselectAll: String { loc("wtclean.deselectAll", "Deselect") }
+    static func removeCount(_ n: Int) -> String { loc("wtclean.removeCount", "Remove \(n) worktrees…") }
+    static var unsupportedPathHelp: String { loc("wtclean.unsupportedPath", "Path not supported for automatic removal") }
     static var safe: String { loc("wt.verdict.safe", "Safe to clean") }
     static var review: String { loc("wt.verdict.review", "Review") }
     static var keep: String { loc("wt.verdict.keep", "Keep") }
