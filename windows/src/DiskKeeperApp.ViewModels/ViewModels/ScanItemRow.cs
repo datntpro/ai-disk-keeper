@@ -1,19 +1,28 @@
+using DiskKeeperApp.ViewModels.Cleanup;
 using DiskKeeperApp.ViewModels.Localization;
+using DiskKeeperApp.ViewModels.Mvvm;
 using DiskKeeperApp.ViewModels.Presentation;
 using DiskKeeperCore.Model;
 
 namespace DiskKeeperApp.ViewModels;
 
 /// <summary>
-/// One row shown in the item list. Pure display data computed from a <see cref="ScanItem"/> and the current
-/// language; immutable, so a language switch rebuilds rows rather than mutating them. Read-only: it carries
-/// no selection state and no cleanup action.
+/// One row shown in the item list. The display fields are computed once from a <see cref="ScanItem"/> and the
+/// current language (a language switch rebuilds rows rather than mutating them). Selection is the one mutable
+/// piece: when a <see cref="SelectionModel"/> is supplied, <see cref="IsSelected"/> reads and writes through
+/// it, so the tick survives a row rebuild. With no selection model (the read-only case) the row carries no
+/// selection and <see cref="CanSelect"/> is still computed but toggling is a no-op.
 /// </summary>
-public sealed class ScanItemRow
+public sealed class ScanItemRow : ObservableObject
 {
-    public ScanItemRow(ScanItem item, Strings s)
+    private readonly SelectionModel? _selection;
+
+    public ScanItemRow(ScanItem item, Strings s, SelectionModel? selection = null)
     {
         Item = item;
+        _selection = selection;
+        CanSelect = item.IsSelectable;
+        IsBulkSelectable = item.IsBulkSelectable;
         Name = string.IsNullOrEmpty(item.DisplayName) ? item.Path : item.DisplayName;
         Path = item.Path;
         ToolDisplay = item.Tool.KnownDisplayName ?? item.Tool.RawValue;
@@ -47,6 +56,27 @@ public sealed class ScanItemRow
     public IReadOnlyList<string> Flags { get; }
     public string FlagsText { get; }
     public bool HasFlags { get; }
+
+    /// <summary>True when the item may be cleaned at all (not a Keep / report-only item).</summary>
+    public bool CanSelect { get; }
+    /// <summary>True when the item may be included by "Select all Safe" (Safe tier only).</summary>
+    public bool IsBulkSelectable { get; }
+
+    /// <summary>Whether this item is ticked for cleanup. Routes through the shared <see cref="SelectionModel"/>.</summary>
+    public bool IsSelected
+    {
+        get => _selection?.IsSelected(Item.Id) ?? false;
+        set
+        {
+            if (_selection is null || !CanSelect) return;
+            if (_selection.IsSelected(Item.Id) == value) return;
+            _selection.SetSelected(Item, value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Raises a change on <see cref="IsSelected"/> after the selection was changed in bulk elsewhere.</summary>
+    public void NotifySelectionChanged() => OnPropertyChanged(nameof(IsSelected));
 
     private static IReadOnlyList<string> BuildFlags(ScanItem item, Strings s)
     {

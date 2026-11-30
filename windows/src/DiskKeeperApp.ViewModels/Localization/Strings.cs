@@ -82,6 +82,69 @@ public sealed class Strings
         ["category.application"] = "Applications",
         ["category.appLeftover"] = "App leftovers",
         ["category.startupItem"] = "Startup items",
+
+        // Selection + navigation
+        ["select.allSafe"] = "Select all Safe",
+        ["select.clear"] = "Clear",
+        ["select.none"] = "Nothing selected.",
+        ["select.summary"] = "{0} selected · {1} · Review {2}",
+        ["tab.scan"] = "Scan",
+        ["tab.history"] = "History",
+        ["cleanup.clean"] = "Clean…",
+
+        // Cleanup flow: preview
+        ["cleanup.preview.title"] = "Review before cleaning",
+        ["cleanup.preview.willTrash"] = "To the Recycle Bin ({0})",
+        ["cleanup.preview.blocked"] = "Left alone ({0})",
+        ["cleanup.preview.totals"] = "Frees up to {0} · {1} items",
+        ["cleanup.planning"] = "Checking the selection…",
+        ["cleanup.confirm"] = "Move to Recycle Bin",
+        ["cleanup.cancel"] = "Cancel",
+        ["cleanup.recheck"] = "Re-check",
+        ["cleanup.stop"] = "Stop",
+        ["cleanup.done"] = "Done",
+        ["cleanup.notice.expired"] = "The previous plan expired, so it was re-checked. Confirm again to clean.",
+
+        // Cleanup flow: executing + result
+        ["cleanup.executing.title"] = "Cleaning…",
+        ["cleanup.progress"] = "Cleaning {0} of {1}… {2}",
+        ["cleanup.result.title"] = "Cleanup finished",
+        ["cleanup.result.summary"] = "Moved {0} to the Recycle Bin · {1} · Skipped {2} · Failed {3}",
+        ["cleanup.result.auditFailure"] = "The audit log stopped mid-run: {0}",
+        ["cleanup.failed.title"] = "Cleanup could not run",
+        ["cleanup.error.generic"] = "Cleanup failed: {0}",
+        ["cleanup.error.audit"] = "Could not open the audit log, so nothing was cleaned: {0}",
+        ["result.trashed"] = "Moved to the Recycle Bin",
+        ["result.skipped"] = "Left alone",
+        ["result.failed"] = "Failed",
+        ["result.notAttempted"] = "Not attempted",
+
+        // History
+        ["history.title"] = "Cleanup history",
+        ["history.empty"] = "No cleanup has run yet.",
+        ["history.refresh"] = "Refresh",
+        ["history.summary"] = "{0} entries · {1} moved to the Recycle Bin",
+
+        // Blocker reasons (keyed by BlockerCode.CodeString)
+        ["blocker.keepTier"] = "Marked Keep: this is never cleaned.",
+        ["blocker.notActionable"] = "Report only: there is no cleanup action for this item.",
+        ["blocker.methodNotSupported"] = "Cleanup method '{0}' is not supported yet.",
+        ["blocker.toolCommandUnavailable"] = "Cleaning this with its own tool isn't available here.",
+        ["blocker.notBulkSelectable"] = "Only Safe items can be selected in bulk. Tick this one on its own.",
+        ["blocker.protectedPath"] = "Protected location, so it was left alone.",
+        ["blocker.missing"] = "The item no longer exists.",
+        ["blocker.isReparsePoint"] = "The item is now a link, junction or mount point.",
+        ["blocker.symlinkInParentChain"] = "A parent folder is a link, so it was left alone.",
+        ["blocker.identityChanged"] = "The item was replaced after it was scanned.",
+        ["blocker.changedSinceScan"] = "The item changed after it was scanned. Rescan to review it again.",
+        ["blocker.inUse"] = "In use by {0}.",
+        ["blocker.inUseUnknown"] = "Could not tell whether something is using this, so it was left alone.",
+        ["blocker.duplicate"] = "The item was selected more than once.",
+        ["blocker.nestedInAnotherItem"] = "The item overlaps another selected item.",
+        ["blocker.sizingFailed"] = "Could not re-measure the item, so it was left alone.",
+        ["blocker.containsProtectedContent"] = "Contains protected files ({0}), so it was left alone.",
+        ["blocker.trashFailed"] = "Could not move to the Recycle Bin: {0}",
+        ["blocker.trashUnsupported"] = "The Recycle Bin is not available on this volume.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> Vietnamese = new Dictionary<string, string>
@@ -138,5 +201,68 @@ public sealed class Strings
         ["category.application"] = "Ứng dụng",
         ["category.appLeftover"] = "Tàn dư ứng dụng",
         ["category.startupItem"] = "Mục khởi động",
+
+        // Selection + navigation
+        ["select.allSafe"] = "Chọn tất cả An toàn",
+        ["select.clear"] = "Bỏ chọn",
+        ["select.none"] = "Chưa chọn mục nào.",
+        ["select.summary"] = "Đã chọn {0} · {1} · Cần xem {2}",
+        ["tab.scan"] = "Quét",
+        ["tab.history"] = "Nhật ký",
+        ["cleanup.clean"] = "Dọn…",
+
+        // Cleanup flow: preview
+        ["cleanup.preview.title"] = "Xem lại trước khi dọn",
+        ["cleanup.preview.willTrash"] = "Vào Thùng rác ({0})",
+        ["cleanup.preview.blocked"] = "Được giữ nguyên ({0})",
+        ["cleanup.preview.totals"] = "Giải phóng tối đa {0} · {1} mục",
+        ["cleanup.planning"] = "Đang kiểm tra lựa chọn…",
+        ["cleanup.confirm"] = "Chuyển vào Thùng rác",
+        ["cleanup.cancel"] = "Huỷ",
+        ["cleanup.recheck"] = "Kiểm lại",
+        ["cleanup.stop"] = "Dừng",
+        ["cleanup.done"] = "Xong",
+        ["cleanup.notice.expired"] = "Kế hoạch trước đã hết hạn nên được kiểm lại. Hãy xác nhận lại để dọn.",
+
+        // Cleanup flow: executing + result
+        ["cleanup.executing.title"] = "Đang dọn…",
+        ["cleanup.progress"] = "Đang dọn {0}/{1}… {2}",
+        ["cleanup.result.title"] = "Đã dọn xong",
+        ["cleanup.result.summary"] = "Đã chuyển {0} vào Thùng rác · {1} · Bỏ qua {2} · Lỗi {3}",
+        ["cleanup.result.auditFailure"] = "Nhật ký bị dừng giữa chừng: {0}",
+        ["cleanup.failed.title"] = "Không thể dọn",
+        ["cleanup.error.generic"] = "Dọn thất bại: {0}",
+        ["cleanup.error.audit"] = "Không mở được nhật ký nên không dọn gì: {0}",
+        ["result.trashed"] = "Đã vào Thùng rác",
+        ["result.skipped"] = "Được giữ nguyên",
+        ["result.failed"] = "Lỗi",
+        ["result.notAttempted"] = "Chưa thực hiện",
+
+        // History
+        ["history.title"] = "Nhật ký dọn dẹp",
+        ["history.empty"] = "Chưa có lần dọn nào.",
+        ["history.refresh"] = "Tải lại",
+        ["history.summary"] = "{0} dòng · {1} đã vào Thùng rác",
+
+        // Blocker reasons (keyed by BlockerCode.CodeString)
+        ["blocker.keepTier"] = "Đánh dấu Giữ lại: không bao giờ dọn.",
+        ["blocker.notActionable"] = "Chỉ báo cáo: không có hành động dọn cho mục này.",
+        ["blocker.methodNotSupported"] = "Cách dọn '{0}' chưa được hỗ trợ.",
+        ["blocker.toolCommandUnavailable"] = "Chưa thể dọn mục này bằng công cụ riêng của nó ở đây.",
+        ["blocker.notBulkSelectable"] = "Chỉ mục An toàn mới chọn hàng loạt được. Hãy tự tick riêng mục này.",
+        ["blocker.protectedPath"] = "Vị trí được bảo vệ nên được giữ nguyên.",
+        ["blocker.missing"] = "Mục không còn tồn tại.",
+        ["blocker.isReparsePoint"] = "Mục giờ là liên kết, junction hoặc điểm gắn kết.",
+        ["blocker.symlinkInParentChain"] = "Một thư mục cha là liên kết nên được giữ nguyên.",
+        ["blocker.identityChanged"] = "Mục đã bị thay thế sau khi quét.",
+        ["blocker.changedSinceScan"] = "Mục đã thay đổi sau khi quét. Hãy quét lại để xem.",
+        ["blocker.inUse"] = "Đang được {0} sử dụng.",
+        ["blocker.inUseUnknown"] = "Không rõ có thứ gì đang dùng mục này nên được giữ nguyên.",
+        ["blocker.duplicate"] = "Mục bị chọn nhiều lần.",
+        ["blocker.nestedInAnotherItem"] = "Mục nằm chồng lên một mục khác đã chọn.",
+        ["blocker.sizingFailed"] = "Không đo lại được mục nên được giữ nguyên.",
+        ["blocker.containsProtectedContent"] = "Chứa tệp được bảo vệ ({0}) nên được giữ nguyên.",
+        ["blocker.trashFailed"] = "Không chuyển vào Thùng rác được: {0}",
+        ["blocker.trashUnsupported"] = "Thùng rác không khả dụng trên ổ đĩa này.",
     };
 }

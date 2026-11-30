@@ -19,6 +19,7 @@ public sealed partial class MainView : UserControl
         InitializeComponent();
         ViewModel = new ScanViewModel(
             sourceFactory: () => new ScanEngineSource(RealScan.CreateEngine()),
-            dispatch: action => DispatcherQueue.TryEnqueue(() => action()));
+            dispatch: action => DispatcherQueue.TryEnqueue(() => action()),
+            cleanupSource: RealCleanup.CreateSource());
     }
 }

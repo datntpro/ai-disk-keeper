@@ -11,7 +11,8 @@ namespace DiskKeeperApp;
 /// </summary>
 public static class RealScan
 {
-    public static ScanEngine CreateEngine()
+    /// <summary>Builds the live Windows environment from the real %USERPROFILE% / %TEMP% and the process env.</summary>
+    public static WindowsEnvironment BuildEnvironment()
     {
         string userProfile = Environment.GetEnvironmentVariable("USERPROFILE")
             ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -21,7 +22,13 @@ public static class RealScan
         foreach (System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables())
             if (e.Key is string k && e.Value is string v) variables[k] = v;
 
-        var env = WindowsEnvironment.FromProfile(userProfile, temp, variables);
+        return WindowsEnvironment.FromProfile(userProfile, temp, variables);
+    }
+
+    public static ScanEngine CreateEngine()
+    {
+        var env = BuildEnvironment();
+        string userProfile = env.UserProfile;
         var roots = new[] { userProfile };
         var extraScanners = new List<IScanner>
         {

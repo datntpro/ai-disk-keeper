@@ -4,7 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:DiskKeeperApp.Converters"
-    xmlns:vm="using:DiskKeeperApp.ViewModels">
+    xmlns:vm="using:DiskKeeperApp.ViewModels"
+    xmlns:cl="using:DiskKeeperApp.ViewModels.Cleanup">
 
     <Grid>
         <Grid.Resources>
@@ -52,6 +53,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -71,18 +73,53 @@
                         HorizontalAlignment="Right" />
             </StackPanel>
 
-            <!-- Read-only notice -->
-            <TextBlock Grid.Row="1" Margin="0,8,0,0" Opacity="0.7"
+            <!-- Scan / History tabs -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0"
+                        Visibility="{x:Bind ViewModel.CleanupAvailable, Converter={StaticResource BoolToVisibility}}">
+                <Button Command="{x:Bind ViewModel.ShowScanCommand}"
+                        Content="{x:Bind ViewModel.ScanTabLabel, Mode=OneWay}" />
+                <Button Command="{x:Bind ViewModel.ShowHistoryCommand}"
+                        Content="{x:Bind ViewModel.HistoryTabLabel, Mode=OneWay}" />
+            </StackPanel>
+
+            <!-- ===================== SCAN VIEW ===================== -->
+            <TextBlock Grid.Row="2" Margin="0,8,0,0" Opacity="0.7"
+                       Visibility="{x:Bind ViewModel.ShowScan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                        Text="{x:Bind ViewModel.ReadOnlyNote, Mode=OneWay}" />
 
             <!-- Status + totals -->
-            <TextBlock Grid.Row="2" Margin="0,8,0,0" Style="{ThemeResource BodyStrongTextBlockStyle}"
-                       Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
-            <TextBlock Grid.Row="3" Margin="0,2,0,0" Opacity="0.8"
-                       Text="{x:Bind ViewModel.TotalsSummary, Mode=OneWay}" />
+            <StackPanel Grid.Row="3" Spacing="2" Margin="0,8,0,0"
+                        Visibility="{x:Bind ViewModel.ShowScan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}"
+                           Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
+                <TextBlock Opacity="0.8" Text="{x:Bind ViewModel.TotalsSummary, Mode=OneWay}" />
+            </StackPanel>
+
+            <!-- Selection action bar -->
+            <Grid Grid.Row="4" Margin="0,12,0,0"
+                  Visibility="{x:Bind ViewModel.ShowScan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Margin="0,0,8,0"
+                        Command="{x:Bind ViewModel.SelectAllSafeCommand}"
+                        Content="{x:Bind ViewModel.SelectAllSafeLabel, Mode=OneWay}" />
+                <Button Grid.Column="1" Margin="0,0,8,0"
+                        Command="{x:Bind ViewModel.DeselectAllCommand}"
+                        Content="{x:Bind ViewModel.ClearSelectionLabel, Mode=OneWay}" />
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" Opacity="0.8"
+                           Text="{x:Bind ViewModel.SelectionSummaryText, Mode=OneWay}" />
+                <Button Grid.Column="3" Command="{x:Bind ViewModel.CleanCommand}"
+                        Content="{x:Bind ViewModel.CleanButtonText, Mode=OneWay}"
+                        Style="{ThemeResource AccentButtonStyle}" />
+            </Grid>
 
             <!-- Item list -->
-            <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid Grid.Row="5" Margin="0,12,0,0"
+                  Visibility="{x:Bind ViewModel.ShowScan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock VerticalAlignment="Top" Opacity="0.6"
                            Visibility="{x:Bind ViewModel.IsListEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                            Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" />
@@ -93,12 +130,18 @@
                             <Grid Padding="4,8,4,8" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
+                                <!-- Selection: enabled only when the item is cleanable (Keep is disabled) -->
+                                <CheckBox Grid.Column="0" MinWidth="0" VerticalAlignment="Top"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind CanSelect}" />
+
                                 <!-- Tier badge: colour + glyph + label (colour is never the only signal) -->
-                                <Border Grid.Column="0" VerticalAlignment="Top" CornerRadius="4"
+                                <Border Grid.Column="1" VerticalAlignment="Top" CornerRadius="4"
                                         Padding="8,3,8,3"
                                         Background="{x:Bind TierColorHex, Converter={StaticResource HexToBrush}}">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -107,7 +150,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <StackPanel Grid.Column="1" Spacing="2">
+                                <StackPanel Grid.Column="2" Spacing="2">
                                     <TextBlock Text="{x:Bind Name}" Style="{ThemeResource BodyStrongTextBlockStyle}"
                                                TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{x:Bind Path}" Opacity="0.6" FontSize="12"
@@ -117,7 +160,7 @@
                                                Visibility="{x:Bind HasFlags, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="3" VerticalAlignment="Top" HorizontalAlignment="Right">
                                     <TextBlock Text="{x:Bind SizeHuman}" HorizontalAlignment="Right"
                                                Style="{ThemeResource BodyStrongTextBlockStyle}" />
                                     <TextBlock Text="{x:Bind ToolDisplay}" HorizontalAlignment="Right"
@@ -128,6 +171,232 @@
                     </ListView.ItemTemplate>
                 </ListView>
             </Grid>
+
+            <!-- ===================== HISTORY VIEW ===================== -->
+            <Grid Grid.Row="2" Grid.RowSpan="4" Margin="0,8,0,0"
+                  Visibility="{x:Bind ViewModel.ShowHistory, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}"
+                               Text="{x:Bind ViewModel.History.Title, Mode=OneWay}" />
+                    <Button VerticalAlignment="Center"
+                            Command="{x:Bind ViewModel.History.RefreshCommand}"
+                            Content="{x:Bind ViewModel.History.RefreshButtonText, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Margin="0,4,0,0" Opacity="0.8"
+                           Text="{x:Bind ViewModel.History.SummaryText, Mode=OneWay}" />
+                <Grid Grid.Row="2" Margin="0,8,0,0">
+                    <TextBlock VerticalAlignment="Top" Opacity="0.6"
+                               Visibility="{x:Bind ViewModel.History.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                               Text="{x:Bind ViewModel.History.EmptyText, Mode=OneWay}" />
+                    <ListView ItemsSource="{x:Bind ViewModel.History.Rows, Mode=OneWay}" SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="cl:CleanupHistoryRow">
+                                <Grid Padding="4,8,4,8" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" VerticalAlignment="Top" Opacity="0.7"
+                                               FontFamily="Consolas" Text="{x:Bind TimestampText}" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind DetailText}" Opacity="0.6" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Visibility="{x:Bind HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                        <TextBlock Text="{x:Bind ResultText}" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{x:Bind SizeHuman}" HorizontalAlignment="Right"
+                                                   Opacity="0.6" FontSize="12" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Grid>
         </Grid>
+
+        <!-- ===================== CLEANUP FLOW OVERLAY (sheet) ===================== -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#99000000"
+                Visibility="{x:Bind ViewModel.Cleanup.IsActive, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+            <Border MaxWidth="720" MaxHeight="640" Margin="24" Padding="20"
+                    CornerRadius="8" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid>
+                    <!-- Planning -->
+                    <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.Cleanup.IsPlanning, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <ProgressRing IsActive="True" Width="32" Height="32" HorizontalAlignment="Center" />
+                        <TextBlock Text="{x:Bind ViewModel.Cleanup.PlanningText, Mode=OneWay}" />
+                    </StackPanel>
+
+                    <!-- Preview (dry run) -->
+                    <Grid Visibility="{x:Bind ViewModel.Cleanup.IsPreviewing, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   Text="{x:Bind ViewModel.Cleanup.PreviewTitle, Mode=OneWay}" />
+                        <TextBlock Grid.Row="1" Margin="0,4,0,0" Opacity="0.8"
+                                   Text="{x:Bind ViewModel.Cleanup.PreviewTotalsText, Mode=OneWay}" />
+                        <InfoBar Grid.Row="2" Margin="0,8,0,0" IsOpen="True" Severity="Warning"
+                                 IsClosable="False"
+                                 Message="{x:Bind ViewModel.Cleanup.NoticeText, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.Cleanup.HasNotice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <ScrollViewer Grid.Row="3" Margin="0,8,0,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                           Text="{x:Bind ViewModel.Cleanup.PreviewTrashHeader, Mode=OneWay}" />
+                                <ListView ItemsSource="{x:Bind ViewModel.Cleanup.PreviewTrashRows, Mode=OneWay}"
+                                          SelectionMode="None" MaxHeight="220">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="cl:CleanupPlanRow">
+                                            <Grid Padding="4,6,4,6" ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" VerticalAlignment="Top" CornerRadius="4"
+                                                        Padding="8,3,8,3"
+                                                        Background="{x:Bind TierColorHex, Converter={StaticResource HexToBrush}}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <TextBlock Text="{x:Bind TierGlyph}" Foreground="White" />
+                                                        <TextBlock Text="{x:Bind TierLabel}" Foreground="White" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind Path}" Opacity="0.6" FontSize="12"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" VerticalAlignment="Top"
+                                                           Text="{x:Bind SizeHuman}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+
+                                <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,8,0,0"
+                                           Text="{x:Bind ViewModel.Cleanup.PreviewBlockedHeader, Mode=OneWay}"
+                                           Visibility="{x:Bind ViewModel.Cleanup.HasBlocked, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                <ListView ItemsSource="{x:Bind ViewModel.Cleanup.PreviewBlockedRows, Mode=OneWay}"
+                                          SelectionMode="None" MaxHeight="160"
+                                          Visibility="{x:Bind ViewModel.Cleanup.HasBlocked, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="cl:CleanupPlanRow">
+                                            <StackPanel Padding="4,6,4,6" Spacing="2">
+                                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind BlockerText}" Opacity="0.7" FontSize="12"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0"
+                                    HorizontalAlignment="Right">
+                            <Button Command="{x:Bind ViewModel.Cleanup.RecheckCommand}"
+                                    Content="{x:Bind ViewModel.Cleanup.RecheckButtonText, Mode=OneWay}" />
+                            <Button Command="{x:Bind ViewModel.Cleanup.CloseCommand}"
+                                    Content="{x:Bind ViewModel.Cleanup.CancelButtonText, Mode=OneWay}" />
+                            <Button Command="{x:Bind ViewModel.Cleanup.ConfirmCommand}"
+                                    Content="{x:Bind ViewModel.Cleanup.ConfirmButtonText, Mode=OneWay}"
+                                    Style="{ThemeResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Executing -->
+                    <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.Cleanup.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center"
+                                   Text="{x:Bind ViewModel.Cleanup.ExecutingTitle, Mode=OneWay}" />
+                        <ProgressRing IsActive="True" Width="32" Height="32" HorizontalAlignment="Center" />
+                        <TextBlock HorizontalAlignment="Center" Opacity="0.8"
+                                   Text="{x:Bind ViewModel.Cleanup.ProgressText, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Center"
+                                Command="{x:Bind ViewModel.Cleanup.StopCommand}"
+                                Content="{x:Bind ViewModel.Cleanup.StopButtonText, Mode=OneWay}" />
+                    </StackPanel>
+
+                    <!-- Finished (results) -->
+                    <Grid Visibility="{x:Bind ViewModel.Cleanup.IsFinished, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   Text="{x:Bind ViewModel.Cleanup.ResultTitle, Mode=OneWay}" />
+                        <TextBlock Grid.Row="1" Margin="0,4,0,0" Opacity="0.8"
+                                   Text="{x:Bind ViewModel.Cleanup.ResultSummaryText, Mode=OneWay}" />
+                        <InfoBar Grid.Row="2" Margin="0,8,0,0" IsOpen="True" Severity="Error" IsClosable="False"
+                                 Message="{x:Bind ViewModel.Cleanup.AuditFailureText, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.Cleanup.HasAuditFailure, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <ListView Grid.Row="3" Margin="0,8,0,0"
+                                  ItemsSource="{x:Bind ViewModel.Cleanup.ResultRows, Mode=OneWay}"
+                                  SelectionMode="None" MaxHeight="320">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="cl:CleanupResultRow">
+                                    <Grid Padding="4,6,4,6" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind Path}" Opacity="0.6" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DetailText}" Opacity="0.7" FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Visibility="{x:Bind HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                            <TextBlock Text="{x:Bind OutcomeText}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{x:Bind SizeHuman}" HorizontalAlignment="Right"
+                                                       Opacity="0.6" FontSize="12" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0"
+                                    HorizontalAlignment="Right">
+                            <Button Command="{x:Bind ViewModel.Cleanup.CloseCommand}"
+                                    Content="{x:Bind ViewModel.Cleanup.DoneButtonText, Mode=OneWay}"
+                                    Style="{ThemeResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Failed -->
+                    <StackPanel Spacing="12" VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.Cleanup.IsFailed, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   Text="{x:Bind ViewModel.Cleanup.FailureTitle, Mode=OneWay}" />
+                        <TextBlock Opacity="0.85" TextWrapping="Wrap"
+                                   Text="{x:Bind ViewModel.Cleanup.FailureText, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Right"
+                                Command="{x:Bind ViewModel.Cleanup.CloseCommand}"
+                                Content="{x:Bind ViewModel.Cleanup.DoneButtonText, Mode=OneWay}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>

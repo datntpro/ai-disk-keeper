@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using DiskKeeperApp.ViewModels.Cleanup;
 using DiskKeeperApp.ViewModels.Localization;
 using DiskKeeperApp.ViewModels.Mvvm;
 using DiskKeeperApp.ViewModels.Presentation;
@@ -9,10 +10,14 @@ using DiskKeeperCore.Scan;
 namespace DiskKeeperApp.ViewModels;
 
 /// <summary>
-/// Drives the v4 read-only screen: a Scan button, live progress, a cancel/stop, a sidebar that groups items
-/// by tool and by category, and a list of items with their tier, size, flags and explanation. It NEVER
-/// cleans, deletes or moves anything; there is no selection and no cleanup command. The scan itself runs
-/// through an injected <see cref="IScanSource"/> so this type is testable without a filesystem.
+/// Drives the main screen: a Scan button, live progress, a cancel/stop, a sidebar that groups items by tool
+/// and by category, and a list of items with their tier, size, flags and explanation. The scan itself is
+/// read-only. On top of it this view-model hosts the <b>selection</b> (Safe items can be bulk-selected, Review
+/// only individually, Keep never) and the <b>cleanup flow</b> and <b>history</b>, which it exposes through
+/// <see cref="Cleanup"/> and <see cref="History"/> when a <see cref="ICleanupSource"/> is supplied. The one
+/// way cleanup ever runs is <see cref="CleanCommand"/> → <see cref="CleanupFlowViewModel"/> (dry-run preview →
+/// confirm). Everything runs through injected seams (<see cref="IScanSource"/>, <see cref="ICleanupSource"/>)
+/// so the whole thing is testable without a filesystem or the Recycle Bin.
 /// </summary>
 public sealed class ScanViewModel : ObservableObject
 {
@@ -23,6 +28,12 @@ public sealed class ScanViewModel : ObservableObject
     private List<ScanWarning> _warnings = new();
     private CancellationTokenSource? _cts;
 
+    private readonly SelectionModel _selection = new();
+    private readonly CleanupFlowViewModel? _cleanup;
+    private readonly CleanupHistoryViewModel? _history;
+    private string _selectionSummary = string.Empty;
+    private bool _showHistory;
+
     private Strings _s;
     private AppLanguage _language;
     private string? _selectedKey = "all";
@@ -32,7 +43,8 @@ public sealed class ScanViewModel : ObservableObject
     private string _progressText = string.Empty;
     private string _totalsSummary = string.Empty;
 
-    public ScanViewModel(Func<IScanSource> sourceFactory, Action<Action>? dispatch = null, AppLanguage language = AppLanguage.English)
+    public ScanViewModel(Func<IScanSource> sourceFactory, Action<Action>? dispatch = null,
+        AppLanguage language = AppLanguage.English, ICleanupSource? cleanupSource = null)
     {
         _sourceFactory = sourceFactory ?? throw new ArgumentNullException(nameof(sourceFactory));
         _dispatch = dispatch ?? (a => a());
@@ -42,8 +54,27 @@ public sealed class ScanViewModel : ObservableObject
         ScanCommand = new RelayCommand(() => _ = RunScanAsync(), () => !IsScanning);
         StopCommand = new RelayCommand(Stop, () => IsScanning);
         ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
+        SelectAllSafeCommand = new RelayCommand(SelectAllSafe, () => CleanupAvailable && !IsScanning);
+        DeselectAllCommand = new RelayCommand(() => _selection.DeselectAll(), () => CleanupAvailable && _selection.Count > 0);
+        CleanCommand = new RelayCommand(StartCleanup, () => CanClean);
+        ShowScanCommand = new RelayCommand(() => ShowHistory = false);
+        ShowHistoryCommand = new RelayCommand(() => ShowHistory = true, () => CleanupAvailable);
 
+        if (cleanupSource is not null)
+        {
+            _cleanup = new CleanupFlowViewModel(cleanupSource, _dispatch, language);
+            _history = new CleanupHistoryViewModel(cleanupSource, language);
+            _cleanup.PropertyChanged += (_, _) =>
+            {
+                CleanCommand.RaiseCanExecuteChanged();
+                // A finished run changes the disk: refresh history so it is current when next shown.
+                if (_cleanup.Stage == CleanupStage.Finished) _history?.Refresh();
+            };
+        }
+
+        _selection.Changed += OnSelectionChanged;
         _statusText = _s["scan.idle"];
+        UpdateSelectionSummary();
     }
 
     public ObservableCollection<SidebarGroup> Groups { get; } = new();
@@ -52,6 +83,29 @@ public sealed class ScanViewModel : ObservableObject
     public RelayCommand ScanCommand { get; }
     public RelayCommand StopCommand { get; }
     public RelayCommand ToggleLanguageCommand { get; }
+    public RelayCommand SelectAllSafeCommand { get; }
+    public RelayCommand DeselectAllCommand { get; }
+    public RelayCommand CleanCommand { get; }
+    public RelayCommand ShowScanCommand { get; }
+    public RelayCommand ShowHistoryCommand { get; }
+
+    /// <summary>The cleanup dry-run/confirm/results flow. Null when no cleanup source was supplied (read-only).</summary>
+    public CleanupFlowViewModel? Cleanup => _cleanup;
+    /// <summary>The audit-log history view. Null when no cleanup source was supplied.</summary>
+    public CleanupHistoryViewModel? History => _history;
+    public bool CleanupAvailable => _cleanup is not null;
+
+    public bool ShowHistory
+    {
+        get => _showHistory;
+        set
+        {
+            if (!SetProperty(ref _showHistory, value)) return;
+            OnPropertyChanged(nameof(ShowScan));
+            if (value) _history?.EnsureLoaded();
+        }
+    }
+    public bool ShowScan => !_showHistory;
 
     public AppLanguage Language => _language;
     public Strings Strings => _s;
@@ -65,6 +119,52 @@ public sealed class ScanViewModel : ObservableObject
     public string EmptyText => _raw.Count == 0 ? _s["list.empty"] : _s["list.emptyGroup"];
     public bool IsListEmpty => VisibleItems.Count == 0;
 
+    // Selection / cleanup labels (bound by the view).
+    public string SelectAllSafeLabel => _s["select.allSafe"];
+    public string ClearSelectionLabel => _s["select.clear"];
+    public string CleanButtonText => _s["cleanup.clean"];
+    public string ScanTabLabel => _s["tab.scan"];
+    public string HistoryTabLabel => _s["tab.history"];
+    public string SelectionSummaryText { get => _selectionSummary; private set => SetProperty(ref _selectionSummary, value); }
+    public int SelectionCount => _selection.Count;
+    public bool HasSelection => _selection.Count > 0;
+
+    /// <summary>Clean is possible only with a cleanup source, a non-empty selection, no scan in flight and no open flow.</summary>
+    public bool CanClean => CleanupAvailable && _selection.Count > 0 && !IsScanning
+        && _cleanup is { Stage: CleanupStage.Idle or CleanupStage.Finished or CleanupStage.Failed };
+
+    private void SelectAllSafe()
+    {
+        _selection.SelectAllSafe(_raw);
+    }
+
+    private void StartCleanup()
+    {
+        if (_cleanup is null) return;
+        var items = _selection.SelectedItems(_raw);
+        if (items.Count == 0) return;
+        _ = _cleanup.ReviewAsync(items);
+    }
+
+    private void OnSelectionChanged()
+    {
+        UpdateSelectionSummary();
+        // Reflect bulk selection changes on every visible row's checkbox.
+        foreach (var row in VisibleItems) row.NotifySelectionChanged();
+        DeselectAllCommand.RaiseCanExecuteChanged();
+        CleanCommand.RaiseCanExecuteChanged();
+    }
+
+    private void UpdateSelectionSummary()
+    {
+        var sum = _selection.Summarize(_raw);
+        SelectionSummaryText = sum.Count == 0
+            ? _s["select.none"]
+            : _s.Format("select.summary", sum.Count, Bytes.Human(sum.Bytes), sum.ReviewCount);
+        OnPropertyChanged(nameof(SelectionCount));
+        OnPropertyChanged(nameof(HasSelection));
+    }
+
     public bool IsScanning
     {
         get => _isScanning;
@@ -74,6 +174,8 @@ public sealed class ScanViewModel : ObservableObject
             OnPropertyChanged(nameof(ScanButtonText));
             ScanCommand.RaiseCanExecuteChanged();
             StopCommand.RaiseCanExecuteChanged();
+            SelectAllSafeCommand.RaiseCanExecuteChanged();
+            CleanCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -156,6 +258,9 @@ public sealed class ScanViewModel : ObservableObject
         RebuildGroups();
         RefilterVisible();
         UpdateTotals();
+        UpdateSelectionSummary();
+        _cleanup?.SetLanguage(_language);
+        _history?.SetLanguage(_language);
         RaiseAllChanged();
     }
 
@@ -169,6 +274,8 @@ public sealed class ScanViewModel : ObservableObject
         VisibleItems.Clear();
         Groups.Clear();
         ProgressText = string.Empty;
+        // A fresh scan invalidates the old selection (ids point at the previous result set).
+        _selection.DeselectAll();
         UpdateTotals();
         RebuildGroups();
         OnPropertyChanged(nameof(WarningCount));
@@ -183,7 +290,7 @@ public sealed class ScanViewModel : ObservableObject
         _raw.Add(item);
         var selected = SelectedGroup;
         if (selected is null || selected.Matches(item))
-            VisibleItems.Add(new ScanItemRow(item, _s));
+            VisibleItems.Add(new ScanItemRow(item, _s, _selection));
         UpdateTotals();
         OnPropertyChanged(nameof(IsListEmpty));
         OnPropertyChanged(nameof(EmptyText));
@@ -242,7 +349,7 @@ public sealed class ScanViewModel : ObservableObject
         var selected = SelectedGroup;
         foreach (var item in _raw)
             if (selected is null || selected.Matches(item))
-                VisibleItems.Add(new ScanItemRow(item, _s));
+                VisibleItems.Add(new ScanItemRow(item, _s, _selection));
         OnPropertyChanged(nameof(IsListEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
@@ -259,6 +366,7 @@ public sealed class ScanViewModel : ObservableObject
         }
         TotalsSummary = _s.Format("totals.summary", _raw.Count, Bytes.Human(bytes),
             perTier[RiskTier.Safe], perTier[RiskTier.Review], perTier[RiskTier.Keep]);
+        UpdateSelectionSummary();
     }
 
     private void RebuildGroups()
