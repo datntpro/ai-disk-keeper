@@ -14,14 +14,32 @@ final class FSEventsJournalTests: XCTestCase {
         try h.seekToEnd()
         try h.write(contentsOf: Data(repeating: 0x42, count: 100))
         try h.close()
-        let result = await journal.changedPaths(since: since, device: device)
-        guard case .changed(let paths) = result else { return XCTFail("journal gave up: \(result)") }
-        let keys = Set(paths.map { PathCanonicalizer.key($0).components })
-        let want = PathCanonicalizer.key(f.path).components
+
         // The file itself, or the directory holding it, must be reported (so the item containing it is invalidated).
+        let want = PathCanonicalizer.key(f.path).components
         let parent = Array(want.dropLast())
-        XCTAssertTrue(keys.contains(where: { $0 == want || $0 == parent }),
-                      "no event for \(f.path); got \(paths.prefix(5))")
+        func reports(_ paths: [String]) -> Bool {
+            Set(paths.map { PathCanonicalizer.key($0).components }).contains { $0 == want || $0 == parent }
+        }
+
+        // FSEvents delivers an append to the persistent history with latency (and the busy CI volume can report a
+        // transient `.invalidateAll`). A single query races that latency, which is the flake in #169. Re-query the
+        // same `since` until the append shows up, bounded by a deadline — this waits for the event instead of
+        // assuming it is already there, without weakening what the test checks: it still fails if the append is
+        // never reported.
+        let deadline = Date().addingTimeInterval(10)
+        var last: JournalResult = .changed([])
+        repeat {
+            last = await journal.changedPaths(since: since, device: device)
+            if case .changed(let paths) = last, reports(paths) { return }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        } while Date() < deadline
+
+        if case .changed(let paths) = last {
+            XCTFail("no event for \(f.path) within timeout; last got \(paths.prefix(5))")
+        } else {
+            XCTFail("journal gave up: \(last)")
+        }
     }
 
     func testUUIDIsStablePerDevice() throws {
