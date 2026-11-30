@@ -1,8 +1,8 @@
 import DiskKeeperCore
 import Foundation
 
-// Developer-only, read-only: runs the bundled (and optional extra) JSON rules against the REAL home and
-// prints what they find. Usage: swift run adk-scan [--rules-dir DIR] [--tool ID] [--json] [--cache]
+// Developer-only, read-only: runs the bundled (and optional extra) JSON rules and the model-weights scanner
+// against the REAL home and prints what they find. Usage: swift run adk-scan [--rules-dir DIR] [--tool ID] [--json] [--cache]
 
 struct Options {
     var rulesDir: String?
@@ -67,6 +67,10 @@ func run() async throws {
     let collector = Collector()
     let sink = ScanSink(item: { await collector.add($0) }, warning: { await collector.add($0) }, progress: { _ in })
     try await RuleScanner(rules: rules).scan(context: context, sink: sink)
+    // The model-weights scanner is code, not a rule: run it too (read-only), keeping `--tool` meaningful.
+    let modelSink = ScanSink(item: { if options.tool == nil || $0.tool.rawValue == options.tool { await collector.add($0) } },
+                             warning: { await collector.add($0) }, progress: { _ in })
+    try await ModelWeightsScanner.live(environment: env).scan(context: context, sink: modelSink)
     await sizeCache?.endScan()
     if let sizeCache {
         let hits = await sizeCache.hits, misses = await sizeCache.misses

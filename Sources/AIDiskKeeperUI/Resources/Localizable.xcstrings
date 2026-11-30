@@ -11281,6 +11281,40 @@
         }
       }
     },
+    "models.explain" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Model file; re-downloadable, ~%lld min to fetch"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Model file; re-downloadable, ~%lld min to fetch"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Tệp mô hình; tải lại được, mất khoảng %lld phút để tải"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "module.aiTools" : {
       "localizations" : {
         "en" : {
