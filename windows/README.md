@@ -79,9 +79,20 @@ dotnet test  windows/AIDiskKeeper.sln -c Release
 Official CI runs on `windows-latest` (`.github/workflows/ci-windows.yml`). The Core is UI-free and
 also builds on Linux/macOS .NET, but Windows is the supported target.
 
+## Done in round 5a (safety before any delete path)
+
+- Real reparse-point resolver `Win32PathResolver` (`GetFinalPathNameByHandle`): the live scan follows
+  junctions / mount points / symlinks to the real path before `ProtectedPaths` checks it, fails closed on an
+  existing path it cannot resolve, and never opens a cloud placeholder (closes #174). `IdentityPathResolver`
+  stays the injectable lexical-only resolver for tests.
+- Worktree Safe gate completed to match macOS: a worktree is Safe only when it is also free of precious
+  ignored files, held by no process, not this app's own working directory, and idle for the threshold
+  (#178 idle/process). Everything unknown fails closed.
+
 ## Deferred (see `shortcut:` notes in code)
 
-- Real reparse-point resolver for `ProtectedPaths` (currently lexical-only via `IdentityPathResolver`).
+- Precious files nested inside a wholly-ignored directory are matched by targeted git pathspecs, not a full
+  walk; harden before the delete path trusts the gate for deeply-nested secrets.
 - `ScanWarning.Code` structured payload; `ScanResult` H6 reclaimable estimate.
 - Scan owner check (single-user Windows scope in v2), Claude project attribution, live byte progress.
 - Deletion, Recycle Bin, cleanup UI (selection / dry-run / Clean button), Authenticode signing & MSIX.

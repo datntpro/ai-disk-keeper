@@ -34,6 +34,9 @@ public static class RealScan
         {
             new InUseAdjuster(RestartManagerInUseProbe.Instance),
         };
-        return ScanEngine.CreateDefault(env, RuleLoader.BundledRulesDirectory, extraScanners: extraScanners, adjusters: adjusters);
+        // The live scan resolves junctions/reparse points to their real path before the guard checks them
+        // (issue #174); the real %USERPROFILE% roots are long-form, so normalisation never fights the roots.
+        return ScanEngine.CreateDefault(env, RuleLoader.BundledRulesDirectory,
+            extraScanners: extraScanners, adjusters: adjusters, resolver: Win32PathResolver.Instance);
     }
 }

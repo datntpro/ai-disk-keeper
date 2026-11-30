@@ -4,10 +4,10 @@ namespace DiskKeeperCore.Git;
 /// The facts the Windows v3 worktree classifier reads about one working tree. Every field is "what git told
 /// us"; <c>null</c> means a probe did not run or could not be answered, and the classifier treats unknown as
 /// NOT safe (fail closed). This is a deliberately small subset of the macOS <c>GitState</c> (PLAN §2.4):
-/// enough to decide merged + clean + no stash + no unpushed, not the full submodule / ignored / hidden
-/// analysis.
-/// shortcut: submodules, ignored-precious files and assume-unchanged/skip-worktree entries are not probed
-/// here; add them when the Windows cleanup path lands and needs the extra safety checks.
+/// enough to decide merged + clean + no stash + no unpushed + no precious ignored file, not the full
+/// submodule / hidden analysis.
+/// shortcut: submodules and assume-unchanged/skip-worktree entries are not probed here; add them when the
+/// Windows cleanup path lands and needs the extra safety checks.
 /// </summary>
 public sealed record GitState
 {
@@ -36,6 +36,16 @@ public sealed record GitState
 
     /// <summary>true = HEAD is an ancestor of the default branch, false = not merged, null = could not decide.</summary>
     public bool? IsMergedIntoDefault { get; init; }
+
+    /// <summary>
+    /// true = the worktree holds no precious (credential/secret/agent-config) ignored file, false = at least one
+    /// was found, null = the ignored list could not be read or was truncated (fail closed). A precious ignored
+    /// file is content git would not restore after the worktree is removed.
+    /// </summary>
+    public bool? NoPreciousIgnored { get; init; }
+
+    /// <summary>One precious ignored file name (basename) when <see cref="NoPreciousIgnored"/> is false; null otherwise.</summary>
+    public string? PreciousIgnoredExample { get; init; }
 
     /// <summary>Raw git error text when a probe failed catastrophically (never shown to the user verbatim).</summary>
     public string? Error { get; init; }

@@ -152,6 +152,9 @@ public sealed class GitInspector
             }
         }
 
+        // Precious ignored files (secrets/data git would not restore after the worktree is removed).
+        var (noPrecious, preciousExample) = InspectPreciousIgnored(worktreePath, ct);
+
         return new GitState
         {
             Path = lexical,
@@ -163,7 +166,49 @@ public sealed class GitInspector
             CommitsNotOnAnyRemote = unpushed,
             DefaultBranchRef = defaultRef,
             IsMergedIntoDefault = merged,
+            NoPreciousIgnored = noPrecious,
+            PreciousIgnoredExample = preciousExample,
         };
+    }
+
+    /// <summary>
+    /// Git pathspecs that match precious ignored files (credentials, keys, secret stores, local databases) at
+    /// any depth, case-insensitively. Mirrors the macOS <c>GitPorcelain.preciousPatterns</c>. The query targets
+    /// only these patterns, so its output stays tiny even in a tree with a huge ignored set (node_modules), and
+    /// it still finds a secret nested inside an ignored directory (e.g. <c>dist/prod.pem</c>).
+    /// </summary>
+    private static readonly string[] PreciousIgnoredPathspecs =
+    {
+        ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx",
+        "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", ".npmrc", ".netrc", ".pypirc", ".htpasswd",
+        "credentials*", "secrets*", "*.secret", "*.secrets", "*.sqlite", "*.sqlite3", "*.db",
+    };
+
+    /// <summary>
+    /// Asks git for ignored files matching a precious pattern. Returns (true, null) when none exist,
+    /// (false, example-name) when one is found, and (null, null) when the list could not be read (fail closed).
+    /// </summary>
+    private (bool? NoPrecious, string? Example) InspectPreciousIgnored(string worktreePath, CancellationToken ct)
+    {
+        var args = new List<string> { "-c", "core.quotepath=false", "ls-files", "--others", "--ignored", "--exclude-standard", "--" };
+        foreach (var pat in PreciousIgnoredPathspecs) args.Add(":(glob,icase)**/" + pat);
+
+        var result = Run(worktreePath, ct, args.ToArray());
+        if (!result.Succeeded) return (null, null);
+
+        foreach (var line in result.Stdout.Replace("\r\n", "\n").Split('\n'))
+        {
+            var entry = line.Trim();
+            if (entry.Length == 0) continue;
+            return (false, Basename(entry));
+        }
+        return (true, null);
+    }
+
+    private static string Basename(string path)
+    {
+        int cut = path.LastIndexOfAny(new[] { '/', '\\' });
+        return cut >= 0 ? path.Substring(cut + 1) : path;
     }
 
     private string? ResolveDefaultBranchRef(string worktreePath, CancellationToken ct)

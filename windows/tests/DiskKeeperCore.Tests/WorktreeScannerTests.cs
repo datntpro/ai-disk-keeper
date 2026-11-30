@@ -1,9 +1,18 @@
 using DiskKeeperCore.Git;
 using DiskKeeperCore.Model;
+using DiskKeeperCore.Safety;
 using DiskKeeperCore.Scan;
 using Xunit;
 
 namespace DiskKeeperCore.Tests;
+
+/// <summary>A readable in-use probe that never reports a holder: keeps the worktree process gate deterministic.</summary>
+internal sealed class EmptyProbe : IInUseProbe
+{
+    public static readonly EmptyProbe Instance = new();
+    public InUseSnapshot Probe(IReadOnlyList<string> paths, CancellationToken ct)
+        => InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold>(StringComparer.Ordinal));
+}
 
 /// <summary>
 /// End-to-end worktree scan against a REAL git repository built in a temp tree. Proves discovery, the
@@ -99,7 +108,12 @@ public class WorktreeScannerTests : IDisposable
         var sink = new CollectingSink();
 
         var before = ScanTestKit.Snapshot(_home, skipGit: true);
-        await new WorktreeScanner(new[] { _home }).ScanAsync(context, sink, CancellationToken.None);
+        // idleThreshold Zero: the just-built worktrees count as idle, so the merged one can reach Safe and the
+        // full Safe gate is exercised end to end. A fixed empty in-use probe keeps the process gate
+        // deterministic (the live Restart Manager probe has its own behaviour and timing); precious ignored
+        // files come from real git (none here).
+        await new WorktreeScanner(new[] { _home }, idleThreshold: TimeSpan.Zero, inUseProbe: EmptyProbe.Instance)
+            .ScanAsync(context, sink, CancellationToken.None);
         var after = ScanTestKit.Snapshot(_home, skipGit: true);
 
         // Three linked worktrees; the main checkout is context only.

@@ -71,7 +71,9 @@ var adjusters = new List<IItemAdjuster>
 {
     new InUseAdjuster(RestartManagerInUseProbe.Instance),
 };
-var engine = ScanEngine.CreateDefault(env, rules, extraScanners: extraScanners, adjusters: adjusters);
+// Resolve junctions/reparse points to the real path before the guard checks them (issue #174).
+var engine = ScanEngine.CreateDefault(env, rules, extraScanners: extraScanners, adjusters: adjusters,
+    resolver: Win32PathResolver.Instance);
 
 ScanResult? result = null;
 await foreach (var ev in engine.ScanAsync())

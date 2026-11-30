@@ -9,10 +9,11 @@ namespace DiskKeeperCore.Scan;
 /// Finds git worktrees under the configured roots and classifies each LINKED worktree by its git state
 /// (<see cref="WorktreeClassifier"/>). Read-only: it lists directories, reads the <c>.git</c> marker, and
 /// runs git reporting commands only (invariants 1, 4). The main checkout and bare repositories are context,
-/// never emitted. A linked worktree is Safe only when git proves it merged + clean + stash-free + fully
-/// pushed; everything else is Review with a reason. No cleanup path is attached (v3 is report-only), so every
-/// item carries <see cref="CleanupMethod.None"/>. Port of the macOS worktree inventory, reduced to the v3
-/// read-only scope.
+/// never emitted. A linked worktree is Safe only when the full Safe gate passes: git proves it merged + clean
+/// + stash-free + fully pushed + no precious ignored file, no process holds it, this app is not running in it,
+/// and it has been idle for the threshold (<see cref="WorktreeClassifier"/>). Everything else is Review with a
+/// reason. No cleanup path is attached (v5a is still report-only), so every item carries
+/// <see cref="CleanupMethod.None"/>. Port of the macOS worktree inventory.
 /// </summary>
 public sealed class WorktreeScanner : IScanner
 {
@@ -20,6 +21,8 @@ public sealed class WorktreeScanner : IScanner
 
     private readonly IReadOnlyList<string> _searchRoots;
     private readonly GitInspector _git;
+    private readonly IInUseProbe _inUseProbe;
+    private readonly TimeSpan _idleThreshold;
     private readonly int _maxDepth;
 
     private const int MaxRepos = 5_000;
@@ -30,10 +33,17 @@ public sealed class WorktreeScanner : IScanner
         "Windows", "Program Files", "Program Files (x86)", "$Recycle.Bin",
     };
 
-    public WorktreeScanner(IReadOnlyList<string> searchRoots, GitInspector? git = null, int maxDepth = 4)
+    public WorktreeScanner(
+        IReadOnlyList<string> searchRoots,
+        GitInspector? git = null,
+        int maxDepth = 4,
+        IInUseProbe? inUseProbe = null,
+        TimeSpan? idleThreshold = null)
     {
         _searchRoots = searchRoots;
         _git = git ?? new GitInspector();
+        _inUseProbe = inUseProbe ?? RestartManagerInUseProbe.Instance;
+        _idleThreshold = idleThreshold ?? WorktreeClassifier.DefaultIdleThreshold;
         _maxDepth = Math.Max(1, maxDepth);
     }
 
@@ -65,11 +75,13 @@ public sealed class WorktreeScanner : IScanner
                 if (!context.Guard.Check(path).IsAllowed) { guardDropped++; continue; }
 
                 var git = _git.Inspect(path, ct);
-                var verdict = WorktreeClassifier.Classify(git);
 
                 SizeReport report;
                 try { report = context.Sizer.Size(path, ct); }
                 catch (FileSizerException) { report = SizeReport.Empty; }
+
+                var runtime = BuildRuntime(path, report, context.Now, ct);
+                var verdict = WorktreeClassifier.Classify(git, runtime);
 
                 var item = BuildItem(path, entries[0].Path, git, verdict, report);
                 found++;
@@ -112,6 +124,42 @@ public sealed class WorktreeScanner : IScanner
             project: project,
             cleanup: CleanupMethod.None,
             flags: report.Flags);
+    }
+
+    /// <summary>Gathers the live (non-git) Safe-gate facts: who holds the tree, whether this app runs in it, and idle time.</summary>
+    private WorktreeRuntime BuildRuntime(string path, SizeReport report, DateTimeOffset now, CancellationToken ct)
+    {
+        IReadOnlyList<ProcessHold>? holders = null;
+        var snapshot = _inUseProbe.Probe(new[] { path }, ct);
+        if (snapshot.Readable)
+            holders = snapshot.Holders.TryGetValue(path, out var holder)
+                ? new[] { holder }
+                : Array.Empty<ProcessHold>();
+
+        return new WorktreeRuntime
+        {
+            Holders = holders,
+            ContainsOwnWorkingDir = ContainsOwnCwd(path),
+            LastActivity = report.NewestModification,
+            Now = now,
+            IdleThreshold = _idleThreshold,
+        };
+    }
+
+    /// <summary>True when this process's working directory is the worktree or lies inside it.</summary>
+    private static bool ContainsOwnCwd(string worktreePath)
+    {
+        string cwd;
+        try { cwd = Environment.CurrentDirectory; }
+        catch { return false; }
+        if (!WindowsPath.IsAbsolute(cwd)) return false;
+
+        var wtKey = WindowsPath.KeyComponents(worktreePath);
+        var cwdKey = WindowsPath.KeyComponents(cwd);
+        if (cwdKey.Count < wtKey.Count) return false;
+        for (int i = 0; i < wtKey.Count; i++)
+            if (!string.Equals(wtKey[i], cwdKey[i], StringComparison.Ordinal)) return false;
+        return true;
     }
 
     // MARK: discovery
