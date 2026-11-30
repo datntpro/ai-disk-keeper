@@ -15,6 +15,11 @@
     <EnableMsixTooling>false</EnableMsixTooling>
     <!-- WinUI does not support Any CPU; the solution maps this project's Any CPU config to x64. -->
     <Platforms>x64;x86;arm64</Platforms>
+    <!-- Declare the publish RID so `msbuild -t:Restore` writes a win-x64 target into project.assets.json;
+         the release Publish step passes -p:RuntimeIdentifier=win-x64, and without this the RID-less
+         solution restore leaves no matching target (NETSDK1047). Plural RuntimeIdentifiers only enables
+         restore for these RIDs; the RID-less CI build (ci-windows.yml) is unaffected. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!-- Generated XAML and the WinRT projection emit warnings we do not own; keep them non-fatal here
          while the shared Directory.Build.props keeps warnings-as-errors for our own libraries. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
