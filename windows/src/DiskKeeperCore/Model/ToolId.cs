@@ -28,7 +28,7 @@ public readonly struct ToolId : IEquatable<ToolId>, IComparable<ToolId>
     /// <summary><c>^[a-z0-9]+(-[a-z0-9]+)*$</c>, max 64 bytes.</summary>
     public static bool IsValid(string raw)
     {
-        if (string.IsNullOrEmpty(raw) || System.Text.Encoding.UTF8.GetByteCount(raw) > 64)
+        if (string.IsNullOrEmpty(raw) || global::System.Text.Encoding.UTF8.GetByteCount(raw) > 64)
             return false;
         var parts = raw.Split('-');
         foreach (var part in parts)
