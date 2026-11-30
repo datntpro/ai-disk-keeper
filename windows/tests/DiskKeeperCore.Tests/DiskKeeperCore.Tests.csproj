@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DiskKeeperCore\DiskKeeperCore.csproj" />
+    <ProjectReference Include="..\..\src\DiskKeeperApp.ViewModels\DiskKeeperApp.ViewModels.csproj" />
   </ItemGroup>
 
 </Project>

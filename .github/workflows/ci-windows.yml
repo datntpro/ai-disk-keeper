@@ -6,10 +6,12 @@ on:
     paths:
       - 'windows/**'
       - '.github/workflows/ci-windows.yml'
+      - 'global.json'
   pull_request:
     paths:
       - 'windows/**'
       - '.github/workflows/ci-windows.yml'
+      - 'global.json'
 
 permissions:
   contents: read
@@ -26,11 +28,18 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      # The WinUI 3 app's MRT/PRI generation needs the AppxPackage MSBuild tasks that ship with
+      # Visual Studio's MSBuild, not with the bare .NET SDK. Build the solution with VS MSBuild.
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
       - name: Restore
-        run: dotnet restore windows/AIDiskKeeper.sln
+        run: msbuild windows/AIDiskKeeper.sln -t:Restore -p:Configuration=Release
 
-      - name: Build
-        run: dotnet build windows/AIDiskKeeper.sln --configuration Release --no-restore
+      - name: Build (MSBuild)
+        run: msbuild windows/AIDiskKeeper.sln -p:Configuration=Release
 
+      # Tests cover the UI-free Core and the presentation / view-model layer, so dotnet can build and run
+      # them without touching the WinUI project.
       - name: Test
-        run: dotnet test windows/AIDiskKeeper.sln --configuration Release --no-build --verbosity normal
+        run: dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release
