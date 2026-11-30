@@ -138,8 +138,7 @@ public struct CleanupReviewSheet: View {
                        : (hasTools ? CleanupCopy.confirmClean(plan.reclaimableBytes) : CleanupCopy.confirm(plan.reclaimableBytes)),
                        action: onConfirm)
                     .keyboardShortcut(CleanupSheetKeys.confirm)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.adkAccent)
+                    .buttonStyle(ADKProminentButtonStyle())
                     .disabled(executable.isEmpty)
             }
             .focusScope(focusNamespace)

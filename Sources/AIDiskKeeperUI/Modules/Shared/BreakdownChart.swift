@@ -22,7 +22,8 @@ struct BreakdownChart: View {
                                 y: .value(Text(verbatim: "row"), row.chartID), width: .ratio(0.7))
                             .foregroundStyle(TierStyle.style(for: tier).color)
                             .opacity(selected == nil || selected == row.id ? 1 : 0.55)
-                            .annotation(position: .trailing, alignment: .leading) {
+                            .annotation(position: .trailing, alignment: .leading,
+                                        overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                                 if tier == .keep {
                                     Text(Formatting.bytes(row.total)).font(.caption).foregroundStyle(.adkText2)
                                 }
@@ -33,8 +34,11 @@ struct BreakdownChart: View {
             .chartLegend(.hidden)
             .chartXAxis(.hidden)
             .chartYScale(domain: rows.map(\.chartID))
+            // Headroom right of the longest bar so its trailing total isn't clipped.
+            .chartXScale(domain: 0...max(1, Int64(Double(rows.map(\.total).max() ?? 0) * 1.4)))
+            // Leading, so the names sit left of the bars instead of on top of them (the y-axis default is trailing).
             .chartYAxis {
-                AxisMarks { value in
+                AxisMarks(position: .leading) { value in
                     AxisValueLabel {
                         if let id = value.as(String.self), let row = rows.first(where: { $0.chartID == id }) {
                             Text(verbatim: row.label)
@@ -42,7 +46,7 @@ struct BreakdownChart: View {
                     }
                 }
             }
-            .frame(height: CGFloat(max(rows.count, 1)) * 26 + 8)
+            .frame(height: CGFloat(max(rows.count, 1)) * 30 + 8)
             .chartOverlay { proxy in
                 GeometryReader { geo in
                     Rectangle().fill(.clear).contentShape(Rectangle())

@@ -88,29 +88,27 @@ private struct DiskMapContent: View {
     }
 
     private var legend: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: ADKTheme.Spacing.md) {
-                if model.colorBy == .category {
-                    ForEach(model.presentLayers, id: \.self) { LegendChip(color: $0.color, label: $0.title) }
-                } else {
-                    ForEach([AgeBucket.lastMonth, .last6Months, .lastYear, .last3Years, .older, .unknown], id: \.self) {
-                        LegendChip(color: AgeRamp.color($0), label: AgeRamp.title($0))
-                    }
+        ADKFlowLayout(spacing: ADKTheme.Spacing.md) {
+            if model.colorBy == .category {
+                ForEach(model.presentLayers, id: \.self) { LegendChip(color: $0.color, label: $0.title) }
+            } else {
+                ForEach([AgeBucket.lastMonth, .last6Months, .lastYear, .last3Years, .older, .unknown], id: \.self) {
+                    LegendChip(color: AgeRamp.color($0), label: AgeRamp.title($0))
                 }
-                if model.hasProtectedElements {
-                    HStack(spacing: 6) {
-                        HatchPattern().stroke(Color.adkKeep, lineWidth: 1)
-                            .frame(width: 12, height: 12).background(.adkKeepSoft).clipShape(RoundedRectangle(cornerRadius: 2))
-                            .accessibilityHidden(true)
-                        Text(DiskMapCopy.legendProtected).font(.caption).foregroundStyle(.adkText2)
-                    }
+            }
+            if model.hasProtectedElements {
+                HStack(spacing: 6) {
+                    HatchPattern().stroke(Color.adkKeep, lineWidth: 1)
+                        .frame(width: 12, height: 12).background(.adkKeepSoft).clipShape(RoundedRectangle(cornerRadius: 2))
+                        .accessibilityHidden(true)
+                    Text(DiskMapCopy.legendProtected).font(.caption).foregroundStyle(.adkText2)
                 }
-                if !model.hasScanItems, model.colorBy == .category {
-                    Label(DiskMapCopy.scanHint, systemImage: "info.circle").font(.caption).foregroundStyle(.adkText2)
-                }
-                if let note = model.incompleteNote {
-                    Label(note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.adkText2)
-                }
+            }
+            if !model.hasScanItems, model.colorBy == .category {
+                Label(DiskMapCopy.scanHint, systemImage: "info.circle").font(.caption).foregroundStyle(.adkText2)
+            }
+            if let note = model.incompleteNote {
+                Label(note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.adkText2)
             }
         }
     }

@@ -118,7 +118,7 @@ struct StartupItemsView: View {
             Text(StartupCopy.footerNote).font(.callout).foregroundStyle(.adkText3).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button(StartupCopy.review) { model.review(using: coordinator) }
-                .buttonStyle(.borderedProminent).tint(.adkAccent)
+                .buttonStyle(ADKProminentButtonStyle())
                 .disabled(model.selectedItems.isEmpty)
         }
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.md)

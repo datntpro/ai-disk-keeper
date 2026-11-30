@@ -134,7 +134,7 @@ struct DuplicatesActionBar: View {
                 }
                 .pickerStyle(.menu).fixedSize()
                 Button(loc("dup.action.review", "Review cleanup…"), action: review)
-                    .buttonStyle(.borderedProminent).tint(.adkAccent).disabled(count == 0)
+                    .buttonStyle(ADKProminentButtonStyle()).disabled(count == 0)
             }
             if savings.mayFreeLess, count > 0 {
                 Text(loc("dup.mayFreeLess", "Some copies may free less (shared or unknown storage)"))

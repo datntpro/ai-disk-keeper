@@ -84,6 +84,8 @@ final class CareScanModel {
     var isBusy: Bool { phase == .scanning }
 
     var reviewableBytes: Int64 { totals.map { $0.safeBytes + $0.reviewBytes } ?? 0 }
+    /// Safe tier only: the number the hero headline shows under "Ready to reclaim safely".
+    var safeBytes: Int64 { totals?.safeBytes ?? 0 }
 
     var primaryAction: PrimaryAction {
         switch phase {

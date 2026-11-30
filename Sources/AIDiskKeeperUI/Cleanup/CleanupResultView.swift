@@ -80,7 +80,7 @@ public struct CleanupResultView: View {
             HStack {
                 Spacer()
                 Button(CleanupCopy.done) { onDone(trashedIDs) }
-                    .buttonStyle(.borderedProminent).tint(.adkAccent)
+                    .buttonStyle(ADKProminentButtonStyle())
             }
         }
         .padding(ADKTheme.Spacing.xl)

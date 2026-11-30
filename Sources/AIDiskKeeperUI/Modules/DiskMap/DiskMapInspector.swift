@@ -252,7 +252,7 @@ struct DiskMapInspectorView: View {
                 switch action {
                 case .reviewInList:
                     Button(DiskMapCopy.reviewInList) { if let id = info.reviewItemID { reviewInList(id) } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(ADKProminentButtonStyle())
                 case .revealInFinder:
                     let url = URL(fileURLWithPath: info.revealPath)
                     Button { FinderReveal.reveal(url) } label: {

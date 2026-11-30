@@ -33,8 +33,7 @@ struct WorktreeManagerView: View {
             if model.checkedCount > 0 {
                 Button(WorktreeCopy.deselectAll) { model.deselectAll() }
                 Button(WorktreeCopy.removeCount(model.checkedCount)) { model.removeChecked() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.adkAccent)
+                    .buttonStyle(ADKProminentButtonStyle())
                     .disabled(!model.canStartRemoval)
             }
         }

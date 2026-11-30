@@ -143,7 +143,7 @@ struct UninstallActionBar: View {
             Button(UninstallerCopy.reset) { model.resetApp(using: coordinator) }
                 .disabled(!model.canReset).help(UninstallerCopy.resetHelp).fixedSize()
             Button(UninstallerCopy.uninstall) { model.uninstall(using: coordinator) }
-                .buttonStyle(.borderedProminent).tint(.adkAccent)
+                .buttonStyle(ADKProminentButtonStyle())
                 .disabled(availability != .available).help(help).fixedSize()
         }
     }

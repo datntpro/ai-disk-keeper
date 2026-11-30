@@ -28,7 +28,7 @@ struct CareHero: View {
         switch model.phase {
         case .before: storage?.freeBytes.map { OverviewCopy.free(Formatting.bytes($0)) } ?? OverviewCopy.eyebrowBefore
         case .scanning: OverviewCopy.found(Formatting.bytes(model.foundBytes))
-        case .results, .stopped: Formatting.bytes(model.reviewableBytes)
+        case .results, .stopped: Formatting.bytes(model.safeBytes)
         }
     }
 
@@ -37,7 +37,7 @@ struct CareHero: View {
         switch model.phase {
         case .before: storage?.freeBytes ?? 0
         case .scanning: model.foundBytes
-        case .results, .stopped: model.reviewableBytes
+        case .results, .stopped: model.safeBytes
         }
     }
 

@@ -32,6 +32,7 @@ final class OverviewStateTests: XCTestCase {
         await rig.waitUntil { m.phase == .results }
         XCTAssertEqual(m.phase, .results)
         XCTAssertEqual(m.primaryAction, .review(1000))
+        XCTAssertEqual(m.safeBytes, 800)   // hero headline is Safe only, not Safe + Review
         XCTAssertEqual(m.totals?.keepBytes, 50)
         XCTAssertEqual(m.lastFinishedAt, ItemFixtures.t0.addingTimeInterval(5))
         XCTAssertEqual(m.summaries[.aiTools]?.itemCount, 4)
