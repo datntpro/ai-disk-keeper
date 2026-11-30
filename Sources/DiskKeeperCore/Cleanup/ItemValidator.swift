@@ -189,10 +189,13 @@ struct ItemValidator: Sendable {
         }
         // A Safe folder must not carry .git, .env, keys, keychains or media libraries to the Trash. Review items only warn (ItemFlag).
         // A Safe folder that could not be read in full may hide protected content (a 000 subfolder holding `.env`).
-        if item.tier == .safe, report.issues.contains(where: { $0.kind != .vanished }) {
+        // These are Trash-move guards only: a `.toolCommand` worktree removal (git/orca `worktree remove`) legitimately
+        // contains `.git` and is handled by the tool, so it is exempt. Its own re-validation guards it instead.
+        let isToolCommand = { if case .toolCommand = item.cleanupMethod { return true } else { return false } }()
+        if item.tier == .safe, !isToolCommand, report.issues.contains(where: { $0.kind != .vanished }) {
             out.append(.sizingFailed("some files inside could not be read"))
         }
-        if item.tier == .safe, report.containsProtectedContent {
+        if item.tier == .safe, !isToolCommand, report.containsProtectedContent {
             out.append(.containsProtectedContent(names: report.protectedContentNames))
         }
         guard let scannedModified = item.lastModified else { return out + [.changedSinceScan(detail)] }

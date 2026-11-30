@@ -82,7 +82,7 @@ public struct CleanupReviewSheet: View {
             }
             if hasWorktrees {
                 Label(CleanupCopy.worktreeNotice, systemImage: "arrow.triangle.branch")
-                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             if executable.isEmpty {
                 Label(StateCopy.allBlocked, systemImage: "slash.circle")
