@@ -364,4 +364,33 @@ việc Mac chờ tài khoản Apple Developer.
 3. **Quyền quản trị**: chấp nhận một số tính năng (MFT nhanh, SMART) cần "Run as admin", mặc định chạy user-level?
 4. **Phạm vi runtime Docker**: chỉ Docker Desktop (WSL2), bỏ OrbStack/Colima — đúng không?
 5. **Chứng chỉ ký**: dự định mua OV hay EV code-signing cert (EV được SmartScreen tin ngay)?
+
+---
+
+## 9. Mốc đo (key results) cho mục tiêu "bản Windows"
+
+Mỗi mốc là **một con số hoặc CÓ/KHÔNG mà conductor tự kiểm được bằng `gh`/`git`**, kèm đích và lý do.
+Ba mốc KR2–KR4 **chỉ đo được sau khi chốt nền tảng** (câu hỏi §8.1), vì chưa chốt thì chưa có repo/thư mục
+code bản Windows để đếm.
+
+| KR | Phát biểu | Kiểu | Đích | Kiểm bằng | Phụ thuộc chốt nền tảng? |
+|---|---|---|---|---|---|
+| **KR1** | Tài liệu thiết kế này được chủ **duyệt** | CÓ/KHÔNG | CÓ | `gh pr view 171 --json reviewDecision,state` → `APPROVED`/merged; hoặc `gh pr list --search "windows-port"` | Không (đo được ngay) |
+| **KR2** | Số **scanner lõi đã port** / tổng cần cho bản Windows | Số (x/N) | ≥ **7/9** cuối MW2 (AI tools, worktree, artifact, models, docker, large-files, duplicates); 2 còn lại (apps, startup) ở MW4 | `git ls-files 'src/**/*Scanner*.cs'` trên repo/thư mục Windows, đếm so với danh sách §1.2 | **Có** |
+| **KR3** | **Core Windows build + test CI xanh** | CÓ/KHÔNG | CÓ | `gh run list --branch <nhánh Windows> --workflow ci` → `conclusion=success`; hoặc `gh pr checks <PR MW1>` | **Có** |
+| **KR4** | Có **bản Windows chạy quét chỉ-đọc được** (MVP MW1) | CÓ/KHÔNG | CÓ | PR MW1 merged (`gh pr list --state merged --search "MW1"`) **và** CI build ra artifact chạy được (`gh run download`) | **Có** |
+
+Lý do từng mốc:
+
+- **KR1** là cổng: theo quy trình coding của chủ, thiết kế phải được model mạnh/chủ duyệt **trước khi** code.
+  Đây là mốc duy nhất đo được ngay hôm nay.
+- **KR2** đo tiến độ port phần "tay chân" (các scanner), phần tốn công nhất và là giá trị cốt lõi của app.
+  Đặt 7/9 vì apps + startup là 2 scanner rủi ro-cao nhất, dời sang MW4 để làm kỹ và dựng lab tấn công thử.
+- **KR3** bảo đảm lõi Windows **có kiểm thử tự động và CI** như bản Mac ("main xanh mọi PR"), không chỉ chạy
+  được trên máy một người.
+- **KR4** là mốc "chạy thử được": người dùng mở app Windows, quét chỉ-đọc, thấy tier An toàn/Cần xem/Giữ lại
+  và phần giải thích — đúng triết lý an toàn của bản Mac, chưa cần xoá/ký.
+
+> Ký Authenticode + đóng gói ký **không nằm trong KR** ở giai đoạn này: nó **chờ mua chứng chỉ code-signing**,
+> song song với việc bản Mac chờ tài khoản Apple Developer (sẽ báo khi xong).
 ```
