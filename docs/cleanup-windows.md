@@ -80,6 +80,26 @@ is skipped; an unreadable in-use probe **fails closed**; a Safe folder holding `
 cover bulk-mode refusing Review, duplicate ids, Keep tier, plan binding / single-use / expiry, a path resolving
 into a protected area, and the audit log contents.
 
+## UI (v5c)
+
+The WinUI 3 app wires the engine into the read-only scan screen. Selection, the dry-run/confirm flow and the
+history view live in the UI-free `DiskKeeperApp.ViewModels` assembly (so they are unit-tested by `dotnet test`,
+no WinUI needed); the WinUI `MainView` only binds to them.
+
+- **Selection** (`SelectionModel`). Safe items can be ticked one by one or all at once with **Select all Safe**;
+  Review items can only be ticked **individually** (the bulk action never touches them, mirroring the engine's
+  `SelectionMode.Bulk` refusal of Review); Keep items are not selectable. Model-weights are never bulk-selected.
+- **Clean → preview** (`CleanupFlowViewModel`). The one path to `Execute`: **Clean** calls `Plan` (dry run) on the
+  selected items and shows a preview sheet with the total bytes, the list of items that will go to the Recycle
+  Bin, and the blocked items with their reason. Nothing is deleted at this point. The flow passes
+  `SelectionMode.Individual`, because a selection may legitimately contain individually-ticked Review items.
+- **Confirm → results.** Confirming runs `Execute` **once**; the results screen lists what went to the Recycle
+  Bin, what was left alone and any errors. An expired plan is re-checked and must be confirmed again (never
+  auto-executed). The UI never calls `Execute` directly and never bypasses a gate: every guard stays in the
+  engine, which re-validates each item immediately before the move.
+- **History.** A read-only view of `audit.jsonl`, newest first.
+- **Localization.** vi + en, switchable live (same table as the v4 scan screen).
+
 ## Known limits (documented, fail-safe)
 
 - No `/.vol`-style inode-addressed move exists on Windows, so a parent swapped for a junction in the few
