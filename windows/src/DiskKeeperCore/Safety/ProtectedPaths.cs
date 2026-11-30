@@ -66,7 +66,12 @@ public sealed class ProtectedPaths
         if (lexHit is not null && lexHit.Reason.IsHard())
             return Deny(path, lexHit, viaSymlink: false, resolved: null);
 
-        string resolved = _resolver.Resolve(path);
+        var resolution = _resolver.Resolve(path);
+        if (resolution.CouldNotResolve)
+            return Deny(path, new Hit(DenialReason.Unresolvable, null, "real location could not be read"),
+                viaSymlink: true, resolved: null);
+
+        string resolved = resolution.Path;
         Hit? physHit = null;
         bool resolvedDiffers = WindowsPath.IsAbsolute(resolved)
             && !KeyEquals(WindowsPath.KeyComponents(resolved), lexKey);

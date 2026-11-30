@@ -45,11 +45,12 @@ public sealed class ScanEngine
         FileSizer? sizer = null,
         IReadOnlyList<IScanner>? extraScanners = null,
         int? maxConcurrentSizing = null,
-        IReadOnlyList<IItemAdjuster>? adjusters = null)
+        IReadOnlyList<IItemAdjuster>? adjusters = null,
+        IPathResolver? resolver = null)
     {
-        var baseGuard = new ProtectedPaths(environment);
+        var baseGuard = new ProtectedPaths(environment, resolver: resolver);
         var loaded = new RuleLoader(environment, baseGuard).LoadDirectory(rulesDirectory);
-        var guard = new ProtectedPaths(environment, loaded.ProtectPatterns);
+        var guard = new ProtectedPaths(environment, loaded.ProtectPatterns, resolver);
         var context = new ScanContext(environment, guard, now, sizer, maxConcurrentSizing);
 
         var warnings = new List<ScanWarning>();

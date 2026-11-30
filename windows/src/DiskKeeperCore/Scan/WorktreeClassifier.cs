@@ -7,15 +7,20 @@ namespace DiskKeeperCore.Scan;
 public readonly record struct WorktreeVerdict(RiskTier Tier, string Explanation);
 
 /// <summary>
-/// Pure decision for a LINKED worktree: it is <see cref="RiskTier.Safe"/> only when git proves it is merged
-/// into the remote default branch, has a clean working tree, holds no stash, and has no commit that is on no
-/// remote. Anything dirty, unpushed, stashed, not-merged OR unknown is <see cref="RiskTier.Review"/> with a
-/// reason — never Safe (fail closed, invariant 2/4). The main checkout is never fed here; the scanner lists
-/// it as context only, so <c>notMain</c> is structural and not re-checked.
+/// Pure decision for a LINKED worktree. It is <see cref="RiskTier.Safe"/> only when ALL of these hold: git
+/// proves it is merged into the remote default branch, the working tree is clean, there is no stash, no commit
+/// is on no remote, no precious (credential/secret) file is ignored there, no process of the user holds it,
+/// this app is not running inside it, and it has been idle at least the configured threshold. Anything that
+/// fails OR is unknown is <see cref="RiskTier.Review"/> with a reason — never Safe (fail closed, invariant 2/4).
+/// This is the authoritative gate before any future delete path; it does not rely on a separate adjuster. The
+/// main checkout is never fed here; the scanner lists it as context only, so <c>notMain</c> is structural.
 /// </summary>
 public static class WorktreeClassifier
 {
-    public static WorktreeVerdict Classify(GitState git)
+    /// <summary>How long a worktree must have been untouched before it counts as idle, unless a caller overrides it.</summary>
+    public static readonly TimeSpan DefaultIdleThreshold = TimeSpan.FromHours(24);
+
+    public static WorktreeVerdict Classify(GitState git, WorktreeRuntime runtime)
     {
         if (git.Error is not null)
             return new WorktreeVerdict(RiskTier.Review, "Not safe to remove: could not read git state.");
@@ -52,9 +57,35 @@ public static class WorktreeClassifier
                 case null: reasons.Add("merge state unknown"); break;
             }
 
+        switch (git.NoPreciousIgnored)
+        {
+            case false:
+                reasons.Add(git.PreciousIgnoredExample is { Length: > 0 } ex
+                    ? $"ignored file holds a secret ({ex})"
+                    : "ignored file holds a secret");
+                break;
+            case null: reasons.Add("ignored-file state unknown"); break;
+        }
+
+        // Process / this-app-is-here: a tree someone is working in is never Safe.
+        if (runtime.ContainsOwnWorkingDir)
+            reasons.Add("this app is running here");
+        else
+            switch (runtime.Holders)
+            {
+                case null: reasons.Add("running-process state unknown"); break;
+                case { Count: > 0 } h: reasons.Add($"{h.Count} process{(h.Count == 1 ? "" : "es")} using files here"); break;
+            }
+
+        // Idle: must be untouched for at least the threshold.
+        if (runtime.LastActivity is not DateTimeOffset last)
+            reasons.Add("last-activity time unknown");
+        else if (runtime.Now - last < runtime.IdleThreshold)
+            reasons.Add("recent activity");
+
         if (reasons.Count == 0)
             return new WorktreeVerdict(RiskTier.Safe,
-                $"Merged into {ShortRef(git.DefaultBranchRef!)}, clean, no stashes, all commits pushed.");
+                $"Merged into {ShortRef(git.DefaultBranchRef!)}, clean, no stashes, all commits pushed, no secrets, not in use, idle.");
 
         return new WorktreeVerdict(RiskTier.Review, "Not safe to remove: " + string.Join("; ", reasons) + ".");
     }

@@ -7,6 +7,8 @@ public enum DenialReason
     ParentTraversal,
     OutsideAllowedRoots,
     SystemLocation,
+    /// <summary>The path exists but its real (reparse-free) location could not be read, so it is denied (fail closed).</summary>
+    Unresolvable,
     /// <summary>The path is, or is inside, a protected (credential/config) location.</summary>
     ProtectedPath,
     /// <summary>A component matches a protected basename (<c>.env</c>, <c>*.pem</c>, <c>.git</c>, ...).</summary>

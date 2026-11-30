@@ -14,8 +14,16 @@ public class ProtectedPathsTests
     private sealed class FakeResolver : IPathResolver
     {
         private readonly Dictionary<string, string> _map;
-        public FakeResolver(Dictionary<string, string> map) => _map = map;
-        public string Resolve(string path) => _map.TryGetValue(path, out var v) ? v : WindowsPath.Lexical(path);
+        private readonly HashSet<string> _unresolvable;
+        public FakeResolver(Dictionary<string, string> map, HashSet<string>? unresolvable = null)
+        {
+            _map = map;
+            _unresolvable = unresolvable ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+        public PathResolution Resolve(string path)
+            => _unresolvable.Contains(path)
+                ? PathResolution.Unresolvable(WindowsPath.Lexical(path))
+                : PathResolution.Of(_map.TryGetValue(path, out var v) ? v : WindowsPath.Lexical(path));
     }
 
     private static void AssertDenied(ProtectedPaths g, string path, DenialReason reason)
@@ -128,4 +136,72 @@ public class ProtectedPathsTests
     [Fact]
     public void RejectsOverbroadAdditionalPattern()
         => Assert.Throws<ProtectedPathsException>(() => Guard(extra: new[] { @"C:\Users\dat\**" }));
+
+    [Fact]
+    public void Existing_path_that_cannot_be_resolved_is_denied_fail_closed()
+    {
+        var g = Guard(resolver: new FakeResolver(
+            new Dictionary<string, string>(),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\Users\dat\project\cache" }));
+        AssertDenied(g, @"C:\Users\dat\project\cache", DenialReason.Unresolvable);
+    }
+
+    [Fact]
+    public void Identity_resolver_adds_no_symlink_information()
+    {
+        var g = Guard(resolver: IdentityPathResolver.Instance);
+        // A plain, non-reparse path under the profile that matches nothing is allowed.
+        AssertAllowed(g, @"C:\Users\dat\project\build");
+    }
+
+    /// <summary>
+    /// End to end on a REAL junction built on the windows-latest runner: a directory junction points into the
+    /// protected <c>.ssh</c> folder. The lexical path of a file reached through the junction is NOT protected,
+    /// so only the real reparse resolver (<see cref="Win32PathResolver"/>, GetFinalPathNameByHandle) can catch
+    /// it. This proves the guard is not fooled by a junction hiding a credential file.
+    /// </summary>
+    [WindowsOnlyFact]
+    public void Real_junction_into_dotssh_is_denied_via_resolved_path()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "adk-junc-" + Guid.NewGuid().ToString("N"));
+        string home = Path.Combine(baseDir, "home");
+        string temp = Path.Combine(home, "AppData", "Local", "Temp");
+        string ssh = Path.Combine(home, ".ssh");
+        string link = Path.Combine(home, "linkdir");
+        try
+        {
+            Directory.CreateDirectory(temp);
+            Directory.CreateDirectory(ssh);
+            File.WriteAllText(Path.Combine(ssh, "id_rsa"), "PRIVATE KEY");
+            MakeJunction(link, ssh);
+
+            var g = new ProtectedPaths(WindowsEnvironment.FromProfile(home, temp), resolver: Win32PathResolver.Instance);
+
+            // Through the junction the file's real path is <home>\.ssh\id_rsa -> protected.
+            var viaJunction = g.Check(Path.Combine(link, "id_rsa"));
+            Assert.False(viaJunction.IsAllowed);
+            Assert.True(viaJunction.Denial!.ViaSymlink);
+
+            // The junction directory itself resolves to .ssh -> protected too.
+            Assert.False(g.Check(link).IsAllowed);
+
+            // A sibling real folder with no reparse resolves to itself and is allowed.
+            string plain = Path.Combine(home, "plainproj");
+            Directory.CreateDirectory(plain);
+            Assert.True(g.Check(Path.Combine(plain, "notes.txt")).IsAllowed);
+        }
+        finally
+        {
+            try { Directory.Delete(baseDir, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
+    private static void MakeJunction(string link, string target)
+    {
+        // Junctions need no privilege (unlike symlinks), so this works on the unelevated CI runner.
+        var result = DiskKeeperCore.Git.DefaultProcessRunner.Instance.Run(
+            "cmd.exe", new[] { "/c", "mklink", "/J", link, target }, null, null, TimeSpan.FromSeconds(30), default);
+        Assert.True(result.Succeeded, $"mklink /J failed: {result.Stderr}{result.Stdout}");
+        Assert.True(Directory.Exists(link), "junction was not created");
+    }
 }
