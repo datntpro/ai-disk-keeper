@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "docs": "https://docs.cursor.com"
+  },
+  "protect": [
+    "%USERPROFILE%\\.cursor\\mcp.json",
+    "%APPDATA%\\Cursor\\User\\settings.json",
+    "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb"
+  ],
+  "rules": [
+    {
+      "id": "cursor.cache",
+      "title": "Editor caches",
+      "category": "aiToolData",
+      "paths": [
+        "%APPDATA%\\Cursor\\Cache",
+        "%APPDATA%\\Cursor\\CachedData",
+        "%APPDATA%\\Cursor\\GPUCache"
+      ],
+      "match": { "kind": "self" },
+      "tier": "safe",
+      "explanation": "Electron caches; Cursor rebuilds them on launch.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm trình soạn thảo",
+          "explanation": "Cache của Electron; Cursor tạo lại khi khởi động."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "cursor.workspace-storage",
+      "title": "Workspace state",
+      "category": "aiToolData",
+      "paths": ["%APPDATA%\\Cursor\\User\\workspaceStorage"],
+      "match": { "kind": "children", "type": "directory" },
+      "tier": "review",
+      "tierWhen": [{ "if": { "newerThanDays": 14 }, "tier": "keep" }],
+      "explanation": "Per-workspace state (chat history, indexes) for one opened folder. Deleting it loses that workspace's chat history.",
+      "localized": {
+        "vi": {
+          "title": "Trạng thái workspace",
+          "explanation": "Trạng thái theo từng workspace (lịch sử chat, chỉ mục). Xóa đi sẽ mất lịch sử chat của workspace đó."
+        }
+      }
+    }
+  ]
+}

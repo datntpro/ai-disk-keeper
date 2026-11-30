@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "claude-code",
+    "name": "Claude Code",
+    "docs": "https://docs.claude.com/en/docs/claude-code/settings"
+  },
+  "protect": [
+    "${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\.claude.json*",
+    "${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\settings*.json",
+    "${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\.credentials.json",
+    "${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\CLAUDE.md",
+    "${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\skills\\**"
+  ],
+  "rules": [
+    {
+      "id": "claude-code.transcripts",
+      "title": "Session transcripts",
+      "category": "aiToolData",
+      "paths": ["${CLAUDE_CONFIG_DIR:-%USERPROFILE%\\.claude}\\projects"],
+      "match": { "kind": "children", "depth": 2, "glob": "*.jsonl", "type": "file" },
+      "project": { "from": "claudeProjectDirName" },
+      "tier": "review",
+      "tierWhen": [
+        { "if": { "newerThanDays": 7 }, "tier": "keep" },
+        { "if": { "olderThanDays": 30 }, "tier": "safe" }
+      ],
+      "explanation": "One Claude Code conversation for this project. Deleting it removes it from `claude --resume`; your code is not affected.",
+      "localized": {
+        "vi": {
+          "title": "Bản ghi hội thoại",
+          "explanation": "Một cuộc hội thoại Claude Code của dự án này. Xóa đi thì mất khỏi `claude --resume`; mã nguồn của bạn không bị ảnh hưởng."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "claude-code.todos",
+      "title": "Todo lists",
+      "category": "aiToolData",
+      "paths": ["%USERPROFILE%\\.claude\\todos"],
+      "match": { "kind": "self" },
+      "tier": "safe",
+      "explanation": "Per-session todo lists written by Claude Code. Old sessions do not use them.",
+      "localized": {
+        "vi": {
+          "title": "Danh sách việc",
+          "explanation": "Danh sách việc theo từng phiên của Claude Code. Các phiên cũ không dùng tới."
+        }
+      }
+    }
+  ]
+}

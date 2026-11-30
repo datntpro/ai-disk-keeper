@@ -1,0 +1,36 @@
+name: ci-windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/ci-windows.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/ci-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: build + test (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore windows/AIDiskKeeper.sln
+
+      - name: Build
+        run: dotnet build windows/AIDiskKeeper.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test windows/AIDiskKeeper.sln --configuration Release --no-build --verbosity normal

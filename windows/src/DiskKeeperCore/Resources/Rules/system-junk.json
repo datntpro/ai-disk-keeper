@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "tool": { "id": "system", "name": "System" },
+  "rules": [
+    {
+      "id": "system.temp",
+      "title": "Temp files",
+      "category": "systemJunk",
+      "paths": ["%TEMP%"],
+      "match": { "kind": "children", "type": "any" },
+      "tier": "review",
+      "tierWhen": [{ "if": { "newerThanDays": 1 }, "tier": "keep" }],
+      "explanation": "Files in your user temp folder. Items touched in the last day may belong to a running program.",
+      "localized": {
+        "vi": {
+          "title": "Tệp tạm",
+          "explanation": "Các tệp trong thư mục tạm của người dùng. Mục mới thay đổi trong 24 giờ qua có thể thuộc chương trình đang chạy."
+        }
+      }
+    }
+  ]
+}

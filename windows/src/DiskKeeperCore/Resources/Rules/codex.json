@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "codex",
+    "name": "Codex",
+    "docs": "https://github.com/openai/codex/blob/main/docs/config.md"
+  },
+  "protect": [
+    "${CODEX_HOME:-%USERPROFILE%\\.codex}\\auth.json",
+    "${CODEX_HOME:-%USERPROFILE%\\.codex}\\config.*",
+    "${CODEX_HOME:-%USERPROFILE%\\.codex}\\AGENTS.md"
+  ],
+  "rules": [
+    {
+      "id": "codex.sessions",
+      "title": "Codex session rollouts (per day)",
+      "category": "aiToolData",
+      "paths": ["${CODEX_HOME:-%USERPROFILE%\\.codex}\\sessions"],
+      "match": { "kind": "children", "depth": 3, "type": "directory" },
+      "tier": "review",
+      "tierWhen": [
+        { "if": { "newerThanDays": 7 }, "tier": "keep" },
+        { "if": { "olderThanDays": 30 }, "tier": "safe" }
+      ],
+      "explanation": "One day of Codex session rollouts. Deleting it removes those sessions from `codex resume`; your code is not affected.",
+      "localized": {
+        "vi": {
+          "title": "Phiên Codex (theo ngày)",
+          "explanation": "Các phiên Codex của một ngày. Xóa đi thì mất khỏi `codex resume`; mã nguồn không bị ảnh hưởng."
+        }
+      },
+      "cleanup": { "method": "trash" }
+    },
+    {
+      "id": "codex.logs",
+      "title": "Codex logs",
+      "category": "systemJunk",
+      "paths": ["${CODEX_HOME:-%USERPROFILE%\\.codex}\\log"],
+      "match": { "kind": "children", "type": "any" },
+      "tier": "safe",
+      "tierWhen": [{ "if": { "newerThanDays": 1 }, "tier": "keep" }],
+      "explanation": "Diagnostic logs written by Codex. Safe to delete; new logs are created as it runs.",
+      "localized": {
+        "vi": {
+          "title": "Nhật ký Codex",
+          "explanation": "Nhật ký chẩn đoán do Codex ghi. Có thể xóa an toàn; nhật ký mới tạo khi chạy."
+        }
+      }
+    }
+  ]
+}
