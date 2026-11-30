@@ -9,6 +9,7 @@ public enum BuiltInScanners {
             UnavailableSimulatorScanner.live(environment: environment),
             DerivedDataScanner.live(environment: environment),
             TartTmpScanner.live(environment: environment),
+            ModelWeightsScanner.live(environment: environment),
         ]
     }
 }

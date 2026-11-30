@@ -9,6 +9,7 @@ enum ScannerTexts {
         { DockerTexts.text(for: $0) },
         { DevToolsTexts.text(for: $0) },
         { BuildCachesTexts.text(for: $0) },
+        { ModelWeightsTexts.text(for: $0) },
     ]
 
     static func text(for item: ScanItem) -> Text? {
