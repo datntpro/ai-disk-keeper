@@ -6,10 +6,18 @@ final class LiveSamplerSmokeTests: XCTestCase {
     func testCPUAfterTwoSamples() {
         var s = LiveCPUSampler()
         XCTAssertEqual(s.sample(perCore: true), .pending)
-        var burn = 0.0
-        for i in 0..<2_000_000 { burn += Double(i).squareRoot() }
-        XCTAssertGreaterThan(burn, 0)
-        guard case .value(let r) = s.sample(perCore: true) else { return XCTFail("no reading") }
+        // The second sample yields a value only once the host tick counters have advanced between the two reads.
+        // A fixed CPU-burn loop does not guarantee that: under the parallel test run (#164) the burn can finish
+        // inside a single ~10 ms tick, so `usage` sees a zero delta and stays `.pending`. Poll until a reading
+        // appears (idle ticks alone advance the counters), bounded so it can never hang. This keeps every check
+        // on the reading itself — it only drops the fragile assumption that one burn loop forces a tick delta.
+        let deadline = Date().addingTimeInterval(5)
+        var result = s.sample(perCore: true)
+        while case .pending = result, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+            result = s.sample(perCore: true)
+        }
+        guard case .value(let r) = result else { return XCTFail("no reading: \(result)") }
         XCTAssertTrue((0...1).contains(r.total))
         XCTAssertEqual(r.perCore.count, ProcessInfo.processInfo.processorCount)
     }
