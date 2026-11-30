@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>DiskKeeperCore</AssemblyName>
+    <RootNamespace>DiskKeeperCore</RootNamespace>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Bundled rules ship next to the assembly so RuleLoader.BundledRulesDirectory finds them. -->
+    <Content Include="Resources\Rules\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Rules\%(Filename)%(Extension)</Link>
+    </Content>
+  </ItemGroup>
+
+</Project>
