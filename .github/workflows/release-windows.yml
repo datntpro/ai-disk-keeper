@@ -102,6 +102,9 @@ jobs:
       # Publish the WinUI 3 app self-contained so the preview zip runs without the user first installing
       # the Windows App Runtime. Unpackaged (WindowsPackageType=None), so the output is a plain folder,
       # not an MSIX. MSIX would need a separate packaging project; deferred (see docs/releasing-windows.md).
+      # PublishDir must be an ABSOLUTE path: MSBuild resolves a relative PublishDir against the project
+      # directory (windows/src/DiskKeeperApp/), not the repo root, so the Package step (which runs at the
+      # repo root) could not find the output. Anchor publish and package to the same $GITHUB_WORKSPACE/dist.
       - name: Publish app (self-contained x64)
         shell: pwsh
         run: |
@@ -112,21 +115,24 @@ jobs:
             -p:SelfContained=true `
             -p:WindowsAppSDKSelfContained=true `
             -p:PublishReadyToRun=false `
-            -p:PublishDir=dist/app/
+            -p:PublishDir=$env:GITHUB_WORKSPACE/dist/app/
 
       - name: Package (zip + checksums)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ver = $env:VERSION
-          if (-not (Test-Path dist/app)) { throw "publish output dist/app not found" }
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          $appDir = Join-Path $dist 'app'
+          if (-not (Test-Path $appDir)) { throw "publish output $appDir not found" }
           $zipName = "AI-Disk-Keeper-Windows-$ver-x64.zip"
-          $zipPath = "dist/$zipName"
-          Compress-Archive -Path dist/app/* -DestinationPath $zipPath -Force
+          $zipPath = Join-Path $dist $zipName
+          $sumsPath = Join-Path $dist 'SHA256SUMS.txt'
+          Compress-Archive -Path (Join-Path $appDir '*') -DestinationPath $zipPath -Force
           $sha = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
-          "$sha  $zipName" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
-          "" | Out-File -Encoding ascii -Append dist/SHA256SUMS.txt
-          Write-Host (Get-Content dist/SHA256SUMS.txt -Raw)
+          "$sha  $zipName" | Out-File -Encoding ascii -NoNewline $sumsPath
+          "" | Out-File -Encoding ascii -Append $sumsPath
+          Write-Host (Get-Content $sumsPath -Raw)
 
       - name: Render release notes
         run: |
