@@ -326,8 +326,9 @@ public sealed class ProtectedPaths
         // Mail
         ("%LOCALAPPDATA%/Microsoft/Outlook", "Outlook data"),
         ("%APPDATA%/Microsoft/Outlook", "Outlook data"),
-        // Self
-        ("%APPDATA%/AIDiskKeeper", "AI Disk Keeper settings, audit log and rules"),
+        // Self (settings in Roaming; audit log + rules cache in Local)
+        ("%APPDATA%/AIDiskKeeper", "AI Disk Keeper settings and rules"),
+        ("%LOCALAPPDATA%/AIDiskKeeper", "AI Disk Keeper audit log and cache"),
     };
 
     public static readonly string[] BuiltInExactOnly =
