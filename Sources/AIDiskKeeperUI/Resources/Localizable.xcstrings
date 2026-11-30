@@ -2067,6 +2067,22 @@
         }
       }
     },
+    "capacity.freeOf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ free of %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Còn trống %@ trên %@"
+          }
+        }
+      }
+    },
     "care.announce.finished" : {
       "localizations" : {
         "en" : {
@@ -9365,6 +9381,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tệp lớn & cũ"
+          }
+        }
+      }
+    },
+    "listRow.a11y" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, %@"
           }
         }
       }
@@ -18667,6 +18699,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dọn thoải mái. Dữ liệu này được tạo lại tự động hoặc không chứa gì bạn cần."
+          }
+        }
+      }
+    },
+    "tierRibbon.keepNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not cleanable"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "không thể dọn"
           }
         }
       }

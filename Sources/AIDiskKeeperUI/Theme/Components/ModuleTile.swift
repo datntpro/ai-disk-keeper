@@ -8,6 +8,8 @@ struct ModuleTile: View {
     let bytes: Int64
     var tierSplit: [RiskTier: Int64] = [:]
     var badge: String?
+    /// One line under the size, e.g. what the module holds. Optional.
+    var caption: String?
     let action: () -> Void
 
     private var splitDescription: String {
@@ -18,7 +20,7 @@ struct ModuleTile: View {
     }
 
     private var a11yLabel: String {
-        let detail = [Formatting.bytes(bytes), splitDescription].filter { !$0.isEmpty }.joined(separator: ", ")
+        let detail = [Formatting.bytes(bytes), splitDescription, caption ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
         return loc("tile.a11y", "\(title), \(detail)")
     }
 
@@ -39,6 +41,9 @@ struct ModuleTile: View {
                     Text(title).font(ADKTheme.Font.headline).foregroundStyle(.adkText)
                     SizeText(bytes).font(.title3).foregroundStyle(.adkText)
                     TierSplitBar(split: tierSplit)
+                    if let caption {
+                        Text(caption).font(ADKTheme.Font.caption).foregroundStyle(.adkText2).lineLimit(2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
