@@ -172,13 +172,16 @@ public class ProtectedPathsTests
         {
             Directory.CreateDirectory(temp);
             Directory.CreateDirectory(ssh);
-            File.WriteAllText(Path.Combine(ssh, "id_rsa"), "PRIVATE KEY");
+            // "config" is NOT a protected basename, so a lexical check of linkdir\config passes; only resolving
+            // the junction to <home>\.ssh\config reveals it sits under a protected directory. This isolates the
+            // resolver as the thing doing the catching (unlike, say, id_rsa, which the basename rule denies lexically).
+            File.WriteAllText(Path.Combine(ssh, "config"), "Host example");
             MakeJunction(link, ssh);
 
             var g = new ProtectedPaths(WindowsEnvironment.FromProfile(home, temp), resolver: Win32PathResolver.Instance);
 
-            // Through the junction the file's real path is <home>\.ssh\id_rsa -> protected.
-            var viaJunction = g.Check(Path.Combine(link, "id_rsa"));
+            // Through the junction the file's real path is <home>\.ssh\config -> protected.
+            var viaJunction = g.Check(Path.Combine(link, "config"));
             Assert.False(viaJunction.IsAllowed);
             Assert.True(viaJunction.Denial!.ViaSymlink);
 
