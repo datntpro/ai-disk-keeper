@@ -35,6 +35,12 @@ final class CleanupNextStepTests: XCTestCase {
             (.inUseByTool(detail: "d"), .rescan),
             (.worktreeNotSafe(reason: "dirty"), .rescan),
             (.toolRefused(tool: "git", reason: "untracked"), .rescan),
+            (.notCompressible, .protected),
+            (.tooRecentToArchive(minAgeDays: 30), .protected),
+            (.keptRecentSession(keepNewest: 5), .protected),
+            (.datalessFile, .protected),
+            (.insufficientSpaceForArchive, .tryLater),
+            (.archiveVerifyFailed, .tryLater),
         ]
         for (blocker, expected) in table {
             XCTAssertEqual(CleanupNextStep.step(for: blocker), expected, "\(blocker)")
@@ -44,6 +50,7 @@ final class CleanupNextStepTests: XCTestCase {
     func testOutcomes() {
         XCTAssertEqual(CleanupNextStep.step(for: .failed("boom")), .tryLater)
         XCTAssertNil(CleanupNextStep.step(for: .trashed(trashPath: nil)))
+        XCTAssertNil(CleanupNextStep.step(for: .archived(archivePath: "/tmp/a.gz")))
         XCTAssertNil(CleanupNextStep.step(for: .notAttempted))
         XCTAssertNil(CleanupNextStep.step(for: .ranCommand(exitStatus: 0)))
         XCTAssertEqual(CleanupNextStep.step(for: .skipped([.keepTier, .missing])), .rescan, "actionable step wins")

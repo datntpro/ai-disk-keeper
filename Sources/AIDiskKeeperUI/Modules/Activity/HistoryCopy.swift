@@ -32,6 +32,8 @@ enum HistoryCopy {
         case "trashed": loc("history.result.trashed", "Moved to Trash")
         case "deleted": loc("history.result.deleted", "Deleted")
         case "ran": loc("history.result.ran", "Removed by its tool")
+        case "archived": LogArchiveCopy.historyArchived
+        case "restored": LogArchiveCopy.historyRestored
         case "skipped": skipped
         case "failed": failed
         case "intent": loc("history.result.intent", "Started, no result recorded")
@@ -40,9 +42,13 @@ enum HistoryCopy {
     }
     static func run(_ run: AuditRun) -> String {
         switch run.kind {
-        case .appQuit: quitApp
-        case .processControl: ProcessControlCopy.historyRun
-        case .cleanup: items(run.items)
+        case .appQuit: return quitApp
+        case .processControl: return ProcessControlCopy.historyRun
+        case .cleanup:
+            if !run.records.isEmpty && run.records.allSatisfy({ $0.result == "restored" }) {
+                return LogArchiveCopy.historyRunRestored
+            }
+            return items(run.items)
         }
     }
 }

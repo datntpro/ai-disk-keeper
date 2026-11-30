@@ -25,6 +25,7 @@ public final class CleanupCoordinator {
     /// `onRescan` is the originating screen's own "check again" (Duplicates re-hashes); without it the Re-scan
     /// next step starts a normal scan.
     public func review(_ items: [ScanItem], duplicateGroups: [String: DuplicateGroup] = [:],
+                       action: CleanupAction = .trash,
                        onRescan: (@MainActor () -> Void)? = nil,
                        onFinished: @escaping @MainActor (Set<ScanItem.ID>) -> Void) {
         guard let engine = holder.engine, flow?.isActive != true else { return }
@@ -32,7 +33,7 @@ public final class CleanupCoordinator {
         self.flow = flow
         self.onFinished = onFinished
         self.onRescan = onRescan
-        Task { await flow.review(items, duplicateGroups: duplicateGroups) }
+        Task { await flow.review(items, duplicateGroups: duplicateGroups, action: action) }
     }
 
     /// The sheet's results screen calls this with the ids that were trashed.
@@ -64,7 +65,7 @@ public final class CleanupCoordinator {
     static func trashedIDs(in report: CleanupReport) -> Set<ScanItem.ID> {
         Set(report.results.compactMap {
             switch $0.outcome {
-            case .trashed, .ranCommand: $0.itemID
+            case .trashed, .ranCommand, .archived: $0.itemID
             default: nil
             }
         })

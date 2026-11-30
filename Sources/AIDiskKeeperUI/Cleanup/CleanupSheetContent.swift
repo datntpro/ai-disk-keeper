@@ -23,6 +23,9 @@ struct CleanupSheetContent: View {
             .padding(40).frame(minWidth: 320)
         case .previewing(let plan, let notice):
             CleanupReviewSheet(plan: plan, notice: notice,
+                               supportsCompress: flow.supportsCompressChoice,
+                               selectedAction: flow.selectedAction,
+                               onSelectAction: { action in Task { await flow.switchAction(action) } },
                                onRecheck: { Task { await flow.recheck() } },
                                onCancel: { flow.dismiss() },
                                onConfirm: { Task { await flow.confirm() } })

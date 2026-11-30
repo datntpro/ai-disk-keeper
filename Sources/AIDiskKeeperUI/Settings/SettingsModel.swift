@@ -30,6 +30,23 @@ public final class ScanCacheProvider: @unchecked Sendable {
     func set(enabled: Bool) { lock.lock(); self.enabled = enabled; lock.unlock() }
 }
 
+/// Thread-safe holder for agent log archiving thresholds read by `CleanupEngine` off the main actor.
+public final class ArchiveSettingsProvider: @unchecked Sendable {
+    private let lock = NSLock()
+    private var minAgeDays: Int
+    private var keepNewest: Int
+    public init(minAgeDays: Int, keepNewest: Int) {
+        self.minAgeDays = minAgeDays
+        self.keepNewest = keepNewest
+    }
+    public var current: (minAgeDays: Int, keepNewest: Int) {
+        lock.lock(); defer { lock.unlock() }; return (minAgeDays, keepNewest)
+    }
+    func set(minAgeDays: Int, keepNewest: Int) {
+        lock.lock(); self.minAgeDays = minAgeDays; self.keepNewest = keepNewest; lock.unlock()
+    }
+}
+
 @MainActor @Observable
 public final class SettingsModel {
     public private(set) var settings: AppSettings
@@ -50,6 +67,7 @@ public final class SettingsModel {
     public private(set) var userPolicyUnreadable: Bool
     /// The last change to the rules/overrides could not be saved (it is still enforced until quit).
     public private(set) var userPolicySaveFailed = false
+    @ObservationIgnored public let archiveSettings: ArchiveSettingsProvider
     /// Set after "Clear scan cache" finishes; the view shows a confirmation.
     public private(set) var scanCacheCleared = false
     @ObservationIgnored private let store: SettingsStore
@@ -79,6 +97,8 @@ public final class SettingsModel {
         self.scopeProvider = ScopeProvider(loaded.scanScope(environment: environment))
         self.scanCache = ScanCacheProvider(
             cache: SizeCache(fileURL: SizeCache.defaultFileURL(environment: environment)), enabled: loaded.useScanCache)
+        self.archiveSettings = ArchiveSettingsProvider(
+            minAgeDays: loaded.archiveMinAgeDays, keepNewest: loaded.archiveKeepNewestPerProject)
         refreshFullDiskAccess()
     }
 
@@ -152,6 +172,8 @@ public final class SettingsModel {
     public func setScheduledSkipOnBattery(_ on: Bool) { mutate { $0.scheduledSkipOnBattery = on } }
     public func setWorktreeIdleHours(_ hours: Int) { mutate { $0.worktreeIdleHours = AppSettings.clampWorktreeIdleHours(hours) } }
     public func setUseGitHubCLIForPRs(_ on: Bool) { mutate { $0.useGitHubCLIForPRs = on } }
+    public func setArchiveMinAgeDays(_ days: Int) { mutate { $0.archiveMinAgeDays = AppSettings.clampArchiveMinAgeDays(days) } }
+    public func setArchiveKeepNewestPerProject(_ count: Int) { mutate { $0.archiveKeepNewestPerProject = AppSettings.clampArchiveKeepNewest(count) } }
 
     // User rules (T23)
     public func setUserRulesEnabled(_ on: Bool) { mutate { $0.userRulesEnabled = on } }
@@ -194,6 +216,7 @@ public final class SettingsModel {
         scopeProvider.set(copy.scanScope(environment: environment))
         scanCache.set(enabled: copy.useScanCache)
         userPolicyProvider.set(policy: copy.userPolicy)
+        archiveSettings.set(minAgeDays: copy.archiveMinAgeDays, keepNewest: copy.archiveKeepNewestPerProject)
         do {
             try store.save(copy)
             lastError = nil

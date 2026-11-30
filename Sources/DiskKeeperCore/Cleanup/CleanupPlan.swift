@@ -14,12 +14,15 @@ public struct CleanupPlanEntry: Identifiable, Codable, Sendable, Hashable {
     public let appBundle: AppBundleFingerprint?
     /// `.toolCommand` only: the exact command the dry run showed (compared again right before it runs).
     public let toolCommand: ToolCommandSnapshot?
+    /// `.compress` only: estimated size of the `.gz` archive (1 MiB sample ratio, or 0.3 × size).
+    public let estimatedArchiveBytes: Int64?
     public var isExecutable: Bool { blockers.isEmpty }
 
     public init(item: ScanItem, action: CleanupAction, blockers: [CleanupBlocker], fingerprint: ItemFingerprint?,
                 survivors: DuplicateSurvivorSet? = nil, appBundle: AppBundleFingerprint? = nil,
-                toolCommand: ToolCommandSnapshot? = nil) {
+                toolCommand: ToolCommandSnapshot? = nil, estimatedArchiveBytes: Int64? = nil) {
         self.toolCommand = toolCommand
+        self.estimatedArchiveBytes = estimatedArchiveBytes
         self.appBundle = appBundle
         self.item = item
         self.action = action
@@ -77,20 +80,30 @@ public struct CleanupPlan: Codable, Sendable, Hashable {
 public struct CleanupOptions: Sendable, Hashable {
     /// The user asked for permanent delete in this run.
     public var requestPermanentDelete = false
+    /// The user asked for agent log compression (separate compress-only plan).
+    public var requestCompress = false
     /// The Settings switch (the second confirmation lives in the UI).
     public var permanentDeleteEnabled = false
+    public var archiveMinAgeDays = AppSettings.defaultArchiveMinAgeDays
+    public var archiveKeepNewestPerProject = AppSettings.defaultArchiveKeepNewestPerProject
     public var planLifetime: TimeInterval = 15 * 60
     public var tolerance: ChangeTolerance = .default
     /// Plan-time re-sizing only.
     public var maxConcurrentChecks = 4
 
     public init(requestPermanentDelete: Bool = false,
+                requestCompress: Bool = false,
                 permanentDeleteEnabled: Bool = false,
+                archiveMinAgeDays: Int = AppSettings.defaultArchiveMinAgeDays,
+                archiveKeepNewestPerProject: Int = AppSettings.defaultArchiveKeepNewestPerProject,
                 planLifetime: TimeInterval = 15 * 60,
                 tolerance: ChangeTolerance = .default,
                 maxConcurrentChecks: Int = 4) {
         self.requestPermanentDelete = requestPermanentDelete
+        self.requestCompress = requestCompress
         self.permanentDeleteEnabled = permanentDeleteEnabled
+        self.archiveMinAgeDays = archiveMinAgeDays
+        self.archiveKeepNewestPerProject = archiveKeepNewestPerProject
         self.planLifetime = planLifetime
         self.tolerance = tolerance
         self.maxConcurrentChecks = maxConcurrentChecks
@@ -100,6 +113,7 @@ public struct CleanupOptions: Sendable, Hashable {
 public enum CleanupOutcome: Codable, Sendable, Hashable {
     case trashed(trashPath: String?)
     case deleted
+    case archived(archivePath: String)
     case skipped([CleanupBlocker])
     case failed(String)
     /// A tool command exited 0 (and passed its own verification). Not a Trash move: it can't be undone.
@@ -146,11 +160,11 @@ public struct CleanupReport: Codable, Sendable, Hashable {
         self.auditFailure = auditFailure
     }
 
-    /// Σ bytes of trashed/deleted items. An upper bound: hardlinks and APFS clones may free less.
+    /// Σ bytes of trashed/deleted/archived items. An upper bound: hardlinks and APFS clones may free less.
     public var freedBytes: Int64 {
         results.reduce(0) { sum, r in
             switch r.outcome {
-            case .trashed, .deleted, .ranCommand: sum + r.bytes
+            case .trashed, .deleted, .ranCommand, .archived: sum + r.bytes
             default: sum
             }
         }

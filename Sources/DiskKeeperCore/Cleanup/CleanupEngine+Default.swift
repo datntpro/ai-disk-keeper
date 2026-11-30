@@ -9,6 +9,7 @@ extension CleanupEngine {
                                    userRulesDirectory: URL? = nil,
                                    runningApps: any RunningAppChecking,
                                    toolCommands: ToolCommandPerformer? = nil,
+                                   archiveSettings: (@Sendable () -> (minAgeDays: Int, keepNewest: Int))? = nil,
                                    inUse: (any ProcessUsageSource)? = nil,
                                    userPolicy: @escaping @Sendable () -> UserPolicy = { .empty },
                                    userPolicyTrusted: @escaping @Sendable () -> Bool = { true }) throws -> CleanupEngine {
@@ -17,12 +18,17 @@ extension CleanupEngine {
             userRulesDirectory: userRulesDirectory,
             guardFactory: ScanGuard.loaderFactory(environment: environment)).load()
         let pathGuard = try ScanGuard(environment: environment, protectPatterns: loaded.protectPatterns)
+        let auditLog = AuditLog(fileURL: AuditLog.defaultURL(environment: environment))
+        let archiver = LogArchiver(environment: environment, pathGuard: pathGuard.protectedPaths, auditLog: auditLog)
         return CleanupEngine(pathGuard: pathGuard.protectedPaths,
-                             auditLog: AuditLog(fileURL: AuditLog.defaultURL(environment: environment)),
+                             auditLog: auditLog,
                              runningApps: runningApps,
                              appPolicy: ApplicationBundlePolicy(roots: .live(environment), userID: getuid(),
                                                                 probe: LiveAppBundleProbe()),
-                             toolCommands: toolCommands, inUse: inUse ?? LibprocUsageSource(),
+                             toolCommands: toolCommands,
+                             archiver: archiver,
+                             archiveSettings: archiveSettings,
+                             inUse: inUse ?? LibprocUsageSource(),
                              userPolicy: userPolicy, userPolicyTrusted: userPolicyTrusted,
                              guardRefresh: {
                                  let loaded = RuleLoader(

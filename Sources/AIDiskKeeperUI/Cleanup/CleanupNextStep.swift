@@ -21,7 +21,8 @@ enum CleanupNextStep: Equatable {
         case .needsAppManagementPermission: .openAppManagement
         case .requiresAdmin: .revealInFinder
         case .protectedPath, .containsProtectedContent, .keepTier, .notActionable, .wouldRemoveAllCopies, .appBundleRefused, .toolCommandNotAllowed: .protected
-        case .toolUnavailable, .toolNotRunning, .inUse, .inUseUnknown: .tryLater
+        case .toolUnavailable, .toolNotRunning, .inUse, .inUseUnknown, .insufficientSpaceForArchive, .archiveVerifyFailed: .tryLater
+        case .notCompressible, .tooRecentToArchive, .keptRecentSession, .datalessFile: .protected
         case .methodNotSupported, .isSymlink, .notOwnedByUser, .symlinkInParentChain, .nestedInAnotherItem,
              .duplicate, .ignoredByUser, .userPolicyUnavailable, .permanentDeleteDisabled, .sizingFailed, .survivorChanged, .duplicateGroupUnknown, .toolCommandUnavailable, .auditIntentNotWritten:
             .sentenceOnly
@@ -38,7 +39,7 @@ enum CleanupNextStep: Equatable {
         switch outcome {
         case .skipped(let blockers): step(for: blockers)
         case .failed: .tryLater
-        case .trashed, .deleted, .ranCommand, .notAttempted: nil
+        case .trashed, .deleted, .archived, .ranCommand, .notAttempted: nil
         }
     }
 

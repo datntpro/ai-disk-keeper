@@ -5,6 +5,9 @@ import SwiftUI
 public struct CleanupReviewSheet: View {
     let plan: CleanupPlan
     let notice: CleanupFlowModel.Notice?
+    let supportsCompress: Bool
+    let selectedAction: CleanupAction
+    let onSelectAction: ((CleanupAction) -> Void)?
     let onRecheck: () -> Void
     let onCancel: () -> Void
     let onConfirm: () -> Void
@@ -13,10 +16,17 @@ public struct CleanupReviewSheet: View {
     /// False for static renders (snapshots): `ImageRenderer` draws nothing inside a `ScrollView`.
     var scrolls = true
 
-    public init(plan: CleanupPlan, notice: CleanupFlowModel.Notice?, onRecheck: @escaping () -> Void,
+    public init(plan: CleanupPlan, notice: CleanupFlowModel.Notice?,
+                supportsCompress: Bool = false,
+                selectedAction: CleanupAction = .trash,
+                onSelectAction: ((CleanupAction) -> Void)? = nil,
+                onRecheck: @escaping () -> Void,
                 onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) {
         self.plan = plan
         self.notice = notice
+        self.supportsCompress = supportsCompress
+        self.selectedAction = selectedAction
+        self.onSelectAction = onSelectAction
         self.onRecheck = onRecheck
         self.onCancel = onCancel
         self.onConfirm = onConfirm
@@ -62,14 +72,36 @@ public struct CleanupReviewSheet: View {
     }
 
     private var tools: [ToolID] { Array(Set(executable.map(\.item.tool))).sorted { $0.uiName < $1.uiName } }
+    private var isCompressPlan: Bool {
+        !plan.entries.isEmpty && plan.entries.allSatisfy { $0.action == .compress }
+    }
+    private var estimatedArchiveTotal: Int64 {
+        executable.reduce(0) { sum, entry in
+            sum + (entry.estimatedArchiveBytes ?? Int64(Double(entry.item.sizeAllocated) * 0.3))
+        }
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(contextLine.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.adkText3)
-                Text(hasTools ? CleanupCopy.titleClean(plan.reclaimableBytes) : CleanupCopy.titleBytes(plan.reclaimableBytes))
+                Text(isCompressPlan ? LogArchiveCopy.reviewTitle(plan.reclaimableBytes)
+                     : (hasTools ? CleanupCopy.titleClean(plan.reclaimableBytes) : CleanupCopy.titleBytes(plan.reclaimableBytes)))
                     .font(.title2.bold())
-                Text(CleanupCopy.dryRun).foregroundStyle(.adkText2)
+                Text(isCompressPlan
+                     ? LogArchiveCopy.reviewPreview(original: plan.reclaimableBytes, estimated: estimatedArchiveTotal)
+                     : CleanupCopy.dryRun)
+                    .foregroundStyle(.adkText2)
+            }
+            if supportsCompress, let onSelectAction {
+                Picker(LogArchiveCopy.actionLabel, selection: Binding(
+                    get: { selectedAction == .compress ? CleanupAction.compress : .trash },
+                    set: { onSelectAction($0) }
+                )) {
+                    Text(LogArchiveCopy.actionTrash).tag(CleanupAction.trash)
+                    Text(LogArchiveCopy.actionCompressOption).tag(CleanupAction.compress)
+                }
+                .pickerStyle(.radioGroup)
             }
             if notice == .refreshedBecauseExpired {
                 Label(CleanupCopy.expiredNotice, systemImage: "arrow.clockwise")
@@ -93,7 +125,8 @@ public struct CleanupReviewSheet: View {
             ReclaimLine(items: executable.map(\.item), trashes: trashesAnything)
             planList
             Divider()
-            Text(CleanupCopy.footerNote).font(.caption).foregroundStyle(.adkText3)
+            Text(isCompressPlan ? LogArchiveCopy.reviewFooterNote : CleanupCopy.footerNote)
+                .font(.caption).foregroundStyle(.adkText3)
             HStack {
                 Button(CleanupCopy.cancel, role: .cancel, action: onCancel)
                     .keyboardShortcut(CleanupSheetKeys.cancel)
@@ -101,7 +134,8 @@ public struct CleanupReviewSheet: View {
                 Button(CleanupCopy.recheck, action: onRecheck)
                 Spacer()
                 validity
-                Button(hasTools ? CleanupCopy.confirmClean(plan.reclaimableBytes) : CleanupCopy.confirm(plan.reclaimableBytes),
+                Button(isCompressPlan ? LogArchiveCopy.confirm(plan.reclaimableBytes)
+                       : (hasTools ? CleanupCopy.confirmClean(plan.reclaimableBytes) : CleanupCopy.confirm(plan.reclaimableBytes)),
                        action: onConfirm)
                     .keyboardShortcut(CleanupSheetKeys.confirm)
                     .buttonStyle(.borderedProminent)

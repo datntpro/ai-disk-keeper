@@ -80,6 +80,8 @@ final class CoreCopyTests: XCTestCase {
             .missing, .isSymlink, .notOwnedByUser(uid: 1), .symlinkInParentChain(resolvedParent: "/p"), .identityChanged,
             .appRunning(bundleID: "com.x"), .appStateUnknown(bundleID: "com.x"), .nestedInAnotherItem(otherItemID: "i"),
             .duplicate, .permanentDeleteDisabled, .sizingFailed("e"),
+            .notCompressible, .tooRecentToArchive(minAgeDays: 30), .keptRecentSession(keepNewest: 5),
+            .datalessFile, .insufficientSpaceForArchive, .archiveVerifyFailed,
         ]
         for b in blockers {
             if case .changedSinceScan = b { continue }

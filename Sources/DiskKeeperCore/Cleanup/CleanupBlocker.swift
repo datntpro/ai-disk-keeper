@@ -1,7 +1,7 @@
 import Foundation
 
 public enum CleanupAction: String, Codable, Sendable, Hashable {
-    case trash, deletePermanently
+    case trash, deletePermanently, compress
 }
 
 /// Identity of a filesystem object taken at plan time.
@@ -117,6 +117,18 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
     case worktreeNotSafe(reason: String)
     /// The tool refused to remove the item (e.g. git refused a dirty/untracked worktree).
     case toolRefused(tool: String, reason: String)
+    /// The item is not on the compiled-in allowlist for log compression (or not a compressible file/dir).
+    case notCompressible
+    /// The session is newer than the configured archive age threshold.
+    case tooRecentToArchive(minAgeDays: Int)
+    /// The session is among the newest N sessions kept uncompressed for its project.
+    case keptRecentSession(keepNewest: Int)
+    /// The file has `SF_DATALESS` (cloud placeholder) and must not be read or compressed.
+    case datalessFile
+    /// Not enough free space for the archive plus the 1 GB safety headroom.
+    case insufficientSpaceForArchive
+    /// Compressed archive failed round-trip SHA-256 / CRC verification; original untouched.
+    case archiveVerifyFailed
 
     /// Stable machine code used in audit lines and tests.
     public var code: String {
@@ -157,6 +169,12 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .userPolicyUnavailable: "userPolicyUnavailable"
         case .worktreeNotSafe: "worktreeNotSafe"
         case .toolRefused: "toolRefused"
+        case .notCompressible: "notCompressible"
+        case .tooRecentToArchive: "tooRecentToArchive"
+        case .keptRecentSession: "keptRecentSession"
+        case .datalessFile: "datalessFile"
+        case .insufficientSpaceForArchive: "insufficientSpaceForArchive"
+        case .archiveVerifyFailed: "archiveVerifyFailed"
         }
     }
 
@@ -205,6 +223,12 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .userPolicyUnavailable: "Your rules couldn't be read, so nothing is cleaned until they are checked."
         case .worktreeNotSafe(let reason): "Worktree is no longer safe to clean: \(reason)"
         case .toolRefused(let tool, let reason): "\(tool) refused: \(reason)"
+        case .notCompressible: "Only older AI agent session logs can be compressed."
+        case .tooRecentToArchive(let days): "Only sessions older than \(days) days can be compressed."
+        case .keptRecentSession(let count): "Keep the newest \(count) sessions per project."
+        case .datalessFile: "This file is stored only in iCloud (dataless), so it wasn't compressed."
+        case .insufficientSpaceForArchive: "Not enough free disk space to compress safely (needs archive size plus 1 GB)."
+        case .archiveVerifyFailed: "Compressed copy failed verification; the original was left untouched."
         }
     }
 }
