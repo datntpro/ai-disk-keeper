@@ -34,13 +34,14 @@ public struct ToolCommandPerformer: Sendable {
         self.resolver = resolver
     }
 
-    public static func live(environment: PathEnvironment, prSource: GHCLIPRStatusSource? = nil) -> ToolCommandPerformer {
+    public static func live(environment: PathEnvironment, prSource: GHCLIPRStatusSource? = nil,
+                            settings: SettingsSnapshotProvider? = nil) -> ToolCommandPerformer {
         let registry: ToolCommandRegistry
         if let prSource {
             registry = ToolCommandRegistry(specs: [
                 DockerToolCommands.specs(),
                 SimctlToolCommands.specs,
-                WorktreeToolCommands.specs(prSource: prSource),
+                WorktreeToolCommands.specs(prSource: prSource, settings: settings),
             ].flatMap { $0 })
         } else {
             registry = .builtIn

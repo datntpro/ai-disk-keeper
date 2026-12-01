@@ -16,6 +16,7 @@ struct RulesSettingsView: View {
                 Section {
                     Label(loc("rules.policy.unreadable", "Your settings file couldn't be read, so your Keep and hidden-item choices are unknown. Nothing is cleaned until you continue."),
                           systemImage: "exclamationmark.octagon").foregroundStyle(.red)
+                    Button(loc("settings.error.reloadAction", "Reload settings")) { model.reloadSettings() }
                     Button(loc("rules.policy.continue", "Continue with empty rules")) { model.acknowledgeUnreadablePolicy() }
                 }
             }
@@ -23,6 +24,7 @@ struct RulesSettingsView: View {
                 Section {
                     Label(loc("rules.policy.saveFailed", "Your last rules change couldn't be saved. It applies until you quit the app."),
                           systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Button(loc("settings.error.reloadAction", "Reload settings")) { model.reloadSettings() }
                 }
             }
             Section {

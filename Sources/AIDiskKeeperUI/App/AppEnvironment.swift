@@ -60,6 +60,7 @@ public final class AppEnvironment {
         }
         let cleanup = CleanupEngineHolder()
         let policyProvider = settings.userPolicyProvider
+        let settingsSnapshot = settings.settingsSnapshot
         let github = GHCLIPRStatusSource(home: env.home)
         let archiveProvider = settings.archiveSettings
         // Rule loading reads disk: build the one cleanup engine off the main actor.
@@ -67,7 +68,7 @@ public final class AppEnvironment {
             let result = Result { try CleanupEngine.makeDefault(
                 environment: env, userRulesDirectory: UserRulesDirectory.defaultURL(environment: env),   // read again at every plan
                 runningApps: WorkspaceRunningApps(),
-                toolCommands: ToolCommandPerformer.live(environment: env, prSource: github),
+                toolCommands: ToolCommandPerformer.live(environment: env, prSource: github, settings: settingsSnapshot),
                 archiveSettings: { archiveProvider.current },
                 userPolicy: { policyProvider.policy }, userPolicyTrusted: { policyProvider.isTrusted }) }
             await MainActor.run {

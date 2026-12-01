@@ -16,7 +16,17 @@ public struct SettingsStore: Sendable {
     /// Missing file → defaults. A corrupt or newer-version file is moved aside to `settings.json.corrupt-<time>`
     /// and defaults are returned with a warning.
     public func load() -> (AppSettings, ScanWarning?) {
-        guard let data = try? Data(contentsOf: fileURL) else { return (.defaults, nil) }
+        let data: Data
+        do {
+            data = try Data(contentsOf: fileURL)
+        } catch {
+            // Only a path that really isn't there is "no settings yet". Anything else (EACCES, a directory, an I/O
+            // error) means the user's rules are unknown: fail closed, and leave the existing path untouched.
+            if Self.pathIsAbsent(fileURL.path) { return (.defaults, nil) }
+            return (.defaults, ScanWarning(kind: .other, path: fileURL.path,
+                                           message: "Your settings file exists but couldn't be read. Default settings are in use.",
+                                           code: .settingsUnreadable(backupName: nil)))
+        }
         do {
             let settings = try JSONDecoder().decode(AppSettings.self, from: data)
             guard settings.schemaVersion <= AppSettings.currentSchemaVersion, settings.schemaVersion >= 1 else {
@@ -37,7 +47,34 @@ public struct SettingsStore: Sendable {
         }
     }
 
+    /// True only when lstat says ENOENT/ENOTDIR (the file vanished or never existed).
+    static func pathIsAbsent(_ path: String) -> Bool {
+        var st = Darwin.stat()
+        if lstat(path, &st) == 0 { return false }
+        return errno == ENOENT || errno == ENOTDIR
+    }
+
+    /// The settings in the file when it is now readable and valid (the user fixed it), else nil. Never moves or writes anything.
+    public func readIfRecovered() -> AppSettings? {
+        guard let data = try? Data(contentsOf: fileURL),
+              let s = try? JSONDecoder().decode(AppSettings.self, from: data),
+              s.schemaVersion >= 1, s.schemaVersion <= AppSettings.currentSchemaVersion else { return nil }
+        return s
+    }
+
+    /// Saving never replaces an existing file that can't be read back as valid settings: that file may hold the user's
+    /// only copy of their rules.
+    func guardExistingFile() throws {
+        if Self.pathIsAbsent(fileURL.path) { return }
+        guard let data = try? Data(contentsOf: fileURL),
+              let existing = try? JSONDecoder().decode(AppSettings.self, from: data),
+              existing.schemaVersion >= 1, existing.schemaVersion <= AppSettings.currentSchemaVersion else {
+            throw SettingsStoreError.existingFileUnreadable(fileURL.path)
+        }
+    }
+
     public func save(_ settings: AppSettings) throws {
+        try guardExistingFile()
         let dir = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
@@ -45,4 +82,9 @@ public struct SettingsStore: Sendable {
         try data.write(to: fileURL, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
     }
+}
+
+public enum SettingsStoreError: Error, Equatable, Sendable {
+    /// settings.json exists but can't be read or decoded; it was left untouched.
+    case existingFileUnreadable(String)
 }

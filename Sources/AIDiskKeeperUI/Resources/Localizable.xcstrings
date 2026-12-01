@@ -14659,6 +14659,22 @@
         }
       }
     },
+    "settings.error.existingUnreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings were not saved because the existing file “%@” can't be read. Fix its permissions, then choose Reload settings."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập rồi chọn Tải lại cài đặt."
+          }
+        }
+      }
+    },
     "settings.error.notAbsolute" : {
       "localizations" : {
         "en" : {
@@ -14687,6 +14703,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Thư mục dự án phải nằm trong thư mục chính của bạn: “%@”."
+          }
+        }
+      }
+    },
+    "settings.error.reloadAction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload settings"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tải lại cài đặt"
           }
         }
       }

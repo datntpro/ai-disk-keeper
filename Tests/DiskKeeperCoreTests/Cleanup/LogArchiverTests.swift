@@ -129,6 +129,30 @@ final class LogArchiverTests: CleanupTestCase {
         XCTAssertEqual(recordsAfter.filter { $0.result == "restored" }.count, 1)
     }
 
+    func testRestoreThroughSymlinkedParentCreatesNothing() async throws {
+        let items = try (0..<6).map { i in
+            try makeSession(rel: "home/.claude/projects/p/s\(i).jsonl",
+                            modified: veryOld.addingTimeInterval(Double(i) * 86_400), projectID: "/p")
+        }
+        let (engine, archiver) = try makeArchiveEngine()
+        let report = try await engine.execute(await engine.plan([items[0]], duplicateGroups: [:], action: .compress))
+        guard case .archived(let archivePath)? = report.results.first?.outcome else { return XCTFail() }
+
+        let elsewhere = fx.path("elsewhere")
+        try FileManager.default.createDirectory(atPath: elsewhere, withIntermediateDirectories: true)
+        let link = fx.path("home/.claude/projects/linked")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: elsewhere)
+
+        do {
+            _ = try await archiver.restore(archivePath: archivePath,
+                                           originalPath: link + "/sub/deeper/s0.jsonl", conflictPolicy: .refuse)
+            XCTFail("expected unsafeDestination")
+        } catch RestoreError.unsafeDestination {}
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere), [],
+                       "nothing may be created through a symlinked parent")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archivePath))
+    }
+
     func testRestoreNeverOverwritesExistingFile() async throws {
         let items = try (0..<6).map { i in
             try makeSession(rel: "home/.claude/projects/p/s\(i).jsonl",
