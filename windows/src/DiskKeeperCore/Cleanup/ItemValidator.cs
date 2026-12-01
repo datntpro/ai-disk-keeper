@@ -214,12 +214,22 @@ internal sealed class ItemValidator
     }
 
     /// <summary>
+    /// Lists one directory's immediate entries. The real implementation enumerates on disk; a test can
+    /// substitute one that throws, to simulate an unreadable subtree deterministically (a chmod-based test is
+    /// unreliable because tests often run as root, which ignores permission bits). Mirrors the enumeration
+    /// seam used in <see cref="FileSizer"/>.
+    /// </summary>
+    internal Func<string, EnumerationOptions, IEnumerable<FileSystemInfo>> DirectoryLister { get; set; }
+        = static (dir, options) => new DirectoryInfo(dir).EnumerateFileSystemInfos("*", options);
+
+    /// <summary>
     /// First five distinct protected basenames found below a Safe folder (<c>.git</c>, <c>.env</c>, keys, ...).
     /// Read-only, never follows reparse points, never reads content. Bounded by
     /// <see cref="CleanupOptions.MaxProtectedContentScan"/> entries.
-    /// <para>Returns <c>Complete=false</c> when the cap is reached before the whole tree is walked and no
-    /// protected file was found yet: the caller must then fail closed, because a protected file could be
-    /// hiding past the cap. Finding the (up to five) protected names is itself a complete answer.</para>
+    /// <para>Returns <c>Complete=false</c> when the scan could not prove the whole subtree holds no protected
+    /// file, so the caller must fail closed. That happens when the cap cut the walk short (#184) <b>or</b> any
+    /// directory or entry could not be read (#199): an unreadable subtree could be hiding a secret, so it is
+    /// never treated as "no protected content". Finding a protected name is itself a complete answer.</para>
     /// </summary>
     internal (List<string> Names, bool Complete) ProtectedContentNames(string root, CancellationToken ct)
     {
@@ -227,34 +237,63 @@ internal sealed class ItemValidator
         var seen = new HashSet<string>(StringComparer.Ordinal);
         int budget = _maxProtectedScan;
         bool truncated = false;
+        bool unreadable = false; // a directory or entry could not be read: the subtree cannot be proven clean (#199)
         var stack = new Stack<string>();
         stack.Push(root);
-        var options = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false };
+        // IgnoreInaccessible=false so an inaccessible entry throws instead of being skipped silently; we then
+        // record the subtree as unreadable and fail closed, rather than concluding "no protected content".
+        var options = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = false };
         while (stack.Count > 0 && found.Count < 5)
         {
             ct.ThrowIfCancellationRequested();
             string dir = stack.Pop();
-            IEnumerable<FileSystemInfo> entries;
-            try { entries = new DirectoryInfo(dir).EnumerateFileSystemInfos("*", options); }
-            catch { continue; }
-            foreach (var entry in entries)
+            IEnumerator<FileSystemInfo> en;
+            try { en = DirectoryLister(dir, options).GetEnumerator(); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
             {
-                if (found.Count >= 5) break;
-                if (budget <= 0) { truncated = true; break; }
-                budget--;
-                FileAttributes a;
-                try { a = entry.Attributes; } catch { continue; }
-                string name = entry.Name;
-                if (MatchesProtectedBasename(name) && seen.Add(WindowsPath.Fold(name)))
-                    found.Add(name);
-                if ((a & FileAttributes.Directory) != 0 && (a & FileAttributes.ReparsePoint) == 0)
-                    stack.Push(entry.FullName);
+                // An unreadable directory cannot be shown to be free of protected content: fail closed (#199).
+                unreadable = true;
+                continue;
+            }
+            using (en)
+            {
+                while (found.Count < 5)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    FileSystemInfo entry;
+                    try
+                    {
+                        if (!en.MoveNext()) break;
+                        entry = en.Current;
+                    }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+                    {
+                        // An entry in this directory could not be read: treat the subtree as unverifiable (#199).
+                        unreadable = true;
+                        break;
+                    }
+                    if (budget <= 0) { truncated = true; break; }
+                    budget--;
+                    FileAttributes a;
+                    try { a = entry.Attributes; }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                    {
+                        unreadable = true;
+                        continue;
+                    }
+                    string name = entry.Name;
+                    if (MatchesProtectedBasename(name) && seen.Add(WindowsPath.Fold(name)))
+                        found.Add(name);
+                    if ((a & FileAttributes.Directory) != 0 && (a & FileAttributes.ReparsePoint) == 0)
+                        stack.Push(entry.FullName);
+                }
             }
             if (truncated) break;
         }
-        // Complete when either we found protected content (a definitive answer) or we walked the whole tree
-        // within budget. Incomplete only when the cap cut the walk short with nothing found.
-        bool complete = found.Count > 0 || (!truncated && stack.Count == 0);
+        // Complete only when we found protected content (a definitive answer) or walked the whole tree within
+        // budget with every directory and entry readable. A cap cut-off (truncated) or any unreadable directory
+        // or entry (unreadable) means we cannot conclude "clean" -> the caller must fail closed.
+        bool complete = found.Count > 0 || (!truncated && !unreadable && stack.Count == 0);
         return (found, complete);
     }
 

@@ -438,6 +438,80 @@ public class CleanupEngineTests
         Assert.DoesNotContain(entry.Blockers, b => b.Code == BlockerCode.ContainsProtectedContent);
     }
 
+    // MARK: #199 unreadable subtree in protected-content scan -> fail-closed
+    //
+    // The pre-delete protected-content scan used to swallow an unreadable sub-directory (catch { continue; })
+    // and an inaccessible entry (IgnoreInaccessible = true), so a subtree it could never read was treated as
+    // "no protected content" (fail-OPEN). A secret buried under a directory the scan cannot open would let the
+    // Safe folder be trashed. The scan now reports INCOMPLETE on any unreadable directory or entry, so the
+    // caller fails closed via the same ProtectedContentScanIncomplete blocker as #184. The unreadable subtree
+    // is simulated with the DirectoryLister seam, because a chmod-based test is unreliable under a root CI user
+    // (root ignores permission bits), which would make the test flaky.
+
+    /// <summary>ATTACK (#199): a Safe folder with a sub-directory the scan cannot read -> the scan reports
+    /// INCOMPLETE (fail-closed) instead of falsely reporting the folder clean. A secret could be hiding in the
+    /// unreadable subtree, so the scan must not conclude "no protected content".</summary>
+    [Fact]
+    public void ProtectedScan_unreadable_subdir_is_incomplete_not_clean()
+    {
+        using var tmp = new RealTempDir();
+        File.WriteAllText(Path.Combine(tmp.Path, "data.bin"), "x");
+        string secret = Path.Combine(tmp.Path, "secret-sub");
+        Directory.CreateDirectory(secret);
+        // (A .env could be hiding under secret-sub; the scan must not be able to claim otherwise.)
+
+        var validator = ValidatorWithCap(1000);
+        // Simulate an ACL-denied subtree deterministically: listing secret-sub throws as a denied dir would.
+        validator.DirectoryLister = (dir, options) =>
+            string.Equals(dir, secret, StringComparison.Ordinal)
+                ? throw new UnauthorizedAccessException("denied")
+                : new DirectoryInfo(dir).EnumerateFileSystemInfos("*", options);
+
+        var (names, complete) = validator.ProtectedContentNames(tmp.Path, default);
+
+        Assert.False(complete, "an unreadable subtree cannot be proven clean, so the scan must report incomplete");
+        Assert.Empty(names);
+    }
+
+    /// <summary>ATTACK (#199): the same fail-closed when an unreadable subtree DID hold a protected file the
+    /// scan never reaches -> still incomplete, and the folder is still refused.</summary>
+    [Fact]
+    public void ProtectedScan_unreadable_subdir_hiding_secret_is_not_clean()
+    {
+        using var tmp = new RealTempDir();
+        string secret = Path.Combine(tmp.Path, "secret-sub");
+        Directory.CreateDirectory(secret);
+        File.WriteAllText(Path.Combine(secret, ".env"), "SECRET=1"); // present, but the scan cannot read the dir
+
+        var validator = ValidatorWithCap(1000);
+        validator.DirectoryLister = (dir, options) =>
+            string.Equals(dir, secret, StringComparison.Ordinal)
+                ? throw new UnauthorizedAccessException("denied")
+                : new DirectoryInfo(dir).EnumerateFileSystemInfos("*", options);
+
+        var (names, complete) = validator.ProtectedContentNames(tmp.Path, default);
+
+        Assert.False(complete);
+        Assert.Empty(names); // the .env was behind the unreadable dir, so it was never seen
+    }
+
+    /// <summary>No regression (#199): a fully readable tree with sub-directories and no protected file is still
+    /// reported complete, so a normal Safe folder is not falsely blocked.</summary>
+    [Fact]
+    public void ProtectedScan_readable_tree_stays_complete()
+    {
+        using var tmp = new RealTempDir();
+        File.WriteAllText(Path.Combine(tmp.Path, "data.bin"), "x");
+        string sub = Path.Combine(tmp.Path, "sub");
+        Directory.CreateDirectory(sub);
+        File.WriteAllText(Path.Combine(sub, "note.txt"), "x");
+
+        var (names, complete) = ValidatorWithCap(1000).ProtectedContentNames(tmp.Path, default);
+
+        Assert.True(complete);
+        Assert.Empty(names);
+    }
+
     /// <summary>A real on-disk temp directory, cleaned up on dispose. Cross-platform (no Win32 path needed).</summary>
     private sealed class RealTempDir : IDisposable
     {
