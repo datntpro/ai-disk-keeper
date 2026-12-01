@@ -21,7 +21,7 @@ public readonly record struct TrashResult(bool Success, string? RecycledPath, st
 public static class RecycleBinPrecheck
 {
     /// <summary>Null when the path may be recycled; otherwise a <see cref="TrashResult.Refused"/> with a clear reason.</summary>
-    public static TrashResult? Evaluate(string path, Func<string, DriveType?> driveTypeOf)
+    public static TrashResult? Evaluate(string path, Func<string, DriveType?> driveTypeOf, Func<string, string?> fileSystemOf)
     {
         if (string.IsNullOrEmpty(path) || (path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith(@"\\?\", StringComparison.Ordinal)))
             return TrashResult.Refused("Network locations have no Recycle Bin, so this item was left alone instead of being deleted permanently.");
@@ -31,11 +31,32 @@ public static class RecycleBinPrecheck
         try { type = driveTypeOf(path); } catch { type = null; }
         return type switch
         {
-            DriveType.Fixed => null,
+            DriveType.Fixed => EvaluateFileSystem(path, fileSystemOf),
             DriveType.Network => TrashResult.Refused("Network drives have no Recycle Bin, so this item was left alone instead of being deleted permanently."),
             DriveType.Removable => TrashResult.Refused("Removable drives have no Recycle Bin, so this item was left alone instead of being deleted permanently."),
             _ => TrashResult.Refused("Could not confirm this drive has a Recycle Bin, so this item was left alone instead of risking a permanent delete."),
         };
+    }
+
+    /// <summary>
+    /// Only NTFS and ReFS give files a stable file ID, which the post-move identity check (#211) relies on. On
+    /// FAT/exFAT the "file index" changes when an item moves into the bin, so a correct recycle would look like a
+    /// swap. Decision: refuse up front on such volumes (documented, fail-closed) rather than weaken the check.
+    /// </summary>
+    private static TrashResult? EvaluateFileSystem(string path, Func<string, string?> fileSystemOf)
+    {
+        string? fs;
+        try { fs = fileSystemOf(path); } catch { fs = null; }
+        if (string.Equals(fs, "NTFS", StringComparison.OrdinalIgnoreCase) || string.Equals(fs, "ReFS", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return TrashResult.Refused($"This drive uses {(string.IsNullOrEmpty(fs) ? "an unknown file system" : fs)}, which cannot prove an item is the one that was planned, so it was left alone.");
+    }
+
+    public static string? FileSystemOf(string path)
+    {
+        string? root = Path.GetPathRoot(path);
+        if (string.IsNullOrEmpty(root)) return null;
+        return new DriveInfo(root).DriveFormat;
     }
 
     public static DriveType? DriveTypeOf(string path)
@@ -74,6 +95,13 @@ public sealed class RecycleDeleteTracker
         Succeeded = true;
         RecycledPath = recycledPath;
     }
+
+    /// <summary>
+    /// Result when <c>PerformOperations</c> throws. After our own cancel the shell reports ERROR_CANCELLED as an
+    /// exception; that must stay a clear refusal, not a generic failure (#214 review A).
+    /// </summary>
+    public TrashResult ToResultOnException(int hr, string message)
+        => WouldPermanentlyDelete ? ToResult(aborted: true) : TrashResult.Fail($"IFileOperation failed (hr=0x{hr:X8}): {message}");
 
     /// <summary>The final result for the item, or a failure that never claims it was recycled.</summary>
     public TrashResult ToResult(bool aborted)
@@ -116,7 +144,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
     public TrashResult TrashToRecycleBin(string path)
     {
         if (!OperatingSystem.IsWindows()) return TrashResult.NotSupported;
-        if (RecycleBinPrecheck.Evaluate(path, RecycleBinPrecheck.DriveTypeOf) is { } refused) return refused;
+        if (RecycleBinPrecheck.Evaluate(path, RecycleBinPrecheck.DriveTypeOf, RecycleBinPrecheck.FileSystemOf) is { } refused) return refused;
         return TrashWindowsOnSta(path);
     }
 
@@ -152,7 +180,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
             op = opObj as IFileOperation;
             if (op is null) return TrashResult.Fail("FileOperation does not implement IFileOperation.");
 
-            op.SetOperationFlags(FofNoUi | FofAllowUndo | FofWantNukeWarning | FofxRecycleOnDelete | FofxEarlyFailure);
+            op.SetOperationFlags(FofNoUi | FofAllowUndo | FofxRecycleOnDelete | FofxEarlyFailure);
             op.Advise(sink, out cookie);
 
             var iid = IidShellItem;
@@ -169,7 +197,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
         }
         catch (COMException ex)
         {
-            return TrashResult.Fail($"IFileOperation failed (hr=0x{ex.HResult:X8}): {ex.Message}");
+            return sink.Tracker.ToResultOnException(ex.HResult, ex.Message);
         }
         finally
         {
@@ -233,7 +261,6 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
     // FOF_* / FOFX_* operation flags.
     private const uint FofNoUi = 0x0004 /*SILENT*/ | 0x0010 /*NOCONFIRMATION*/ | 0x0400 /*NOERRORUI*/ | 0x0200 /*NOCONFIRMMKDIR*/;
     private const uint FofAllowUndo = 0x0040;
-    private const uint FofWantNukeWarning = 0x4000;
     private const uint FofxRecycleOnDelete = 0x00080000;
     private const uint FofxEarlyFailure = 0x00100000;
 
