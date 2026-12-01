@@ -3693,6 +3693,22 @@
         }
       }
     },
+    "cleanup.blocker.leftAlone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item was left alone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mục này được giữ nguyên."
+          }
+        }
+      }
+    },
     "cleanup.blocker.methodNotSupported" : {
       "localizations" : {
         "en" : {

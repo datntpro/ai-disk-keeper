@@ -286,4 +286,58 @@ public enum CleanupCopy {
         case .notApplicationMethod: loc("cleanup.blocker.app.notApplicationMethod", "App removal isn't available here.")
         }
     }
+
+    /// Neutral line for a skipped item whose stored audit code can't carry its own user sentence.
+    static var leftAlone: String { loc("cleanup.blocker.leftAlone", "This item was left alone.") }
+
+    /// Maps one stored audit reason *code* back to the user sentence `sentence(for:)` produces. The Cleanup History
+    /// keeps only the code (`CleanupBlocker.auditReason`), not the blocker's associated values, so codes whose
+    /// sentence interpolates a value the log didn't keep (an app name, a path) fall back to `leftAlone`. The
+    /// `appBundleRefused:<case>` code still resolves to its specific wording.
+    public static func historyReason(_ code: String) -> String {
+        let refusalPrefix = "appBundleRefused:"
+        if code.hasPrefix(refusalPrefix) {
+            if let refusal = AppBundleRefusal(rawValue: String(code.dropFirst(refusalPrefix.count))) {
+                return sentence(for: .appBundleRefused(refusal))
+            }
+            return leftAlone
+        }
+        guard let blocker = blocker(forCode: code) else { return leftAlone }
+        return sentence(for: blocker)
+    }
+
+    /// A representative blocker for codes whose `sentence(for:)` ignores the associated value, so a placeholder value
+    /// reads the same. `nil` for codes that interpolate a value the audit log does not store.
+    private static func blocker(forCode code: String) -> CleanupBlocker? {
+        switch code {
+        case "keepTier": return .keepTier
+        case "notActionable": return .notActionable
+        case "missing": return .missing
+        case "isSymlink": return .isSymlink
+        case "notOwnedByUser": return .notOwnedByUser(uid: 0)
+        case "identityChanged": return .identityChanged
+        case "changedSinceScan": return .changedSinceScan(ChangeDetail(scannedBytes: 0, currentBytes: 0, scannedModified: nil, currentModified: nil))
+        case "nestedInAnotherItem": return .nestedInAnotherItem(otherItemID: "")
+        case "duplicate": return .duplicate
+        case "permanentDeleteDisabled": return .permanentDeleteDisabled
+        case "wouldRemoveAllCopies": return .wouldRemoveAllCopies(groupID: "")
+        case "survivorChanged": return .survivorChanged(groupID: "")
+        case "duplicateGroupUnknown": return .duplicateGroupUnknown(groupID: "")
+        case "requiresAdmin": return .requiresAdmin(bundleID: "")
+        case "needsAppManagementPermission": return .needsAppManagementPermission(bundleID: "")
+        case "toolCommandUnavailable": return .toolCommandUnavailable
+        case "auditIntentNotWritten": return .auditIntentNotWritten
+        case "toolCommandNotAllowed": return .toolCommandNotAllowed(reason: "")
+        case "inUseUnknown": return .inUseUnknown
+        case "modifiedRecently": return .modifiedRecently
+        case "userPolicyUnavailable": return .userPolicyUnavailable
+        case "ignoredByUser": return .ignoredByUser
+        case "inUseByTool": return .inUseByTool(detail: "")
+        case "notCompressible": return .notCompressible
+        case "datalessFile": return .datalessFile
+        case "insufficientSpaceForArchive": return .insufficientSpaceForArchive
+        case "archiveVerifyFailed": return .archiveVerifyFailed
+        default: return nil
+        }
+    }
 }
