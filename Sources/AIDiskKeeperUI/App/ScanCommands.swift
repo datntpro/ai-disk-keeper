@@ -36,8 +36,11 @@ public struct ScanCommands: Commands {
 
     public init() {}
 
-    /// The Go menu's entries: the first nine enabled modules, in sidebar order (⌘1…⌘9).
-    static func goMenuModules() -> [ModuleDescriptor] { Array(ModuleRegistry.enabled().prefix(9)) }
+    /// The Go menu's entries: the first nine enabled modules get ⌘1…⌘9; the rest follow without shortcuts.
+    static func goMenuModules() -> (shortcut: [ModuleDescriptor], rest: [ModuleDescriptor]) {
+        let all = ModuleRegistry.enabled()
+        return (Array(all.prefix(9)), Array(all.dropFirst(9)))
+    }
 
     public var body: some Commands {
         CommandMenu(loc("menu.scan", "Scan")) {
@@ -50,10 +53,18 @@ public struct ScanCommands: Commands {
         }
         CommandMenu(loc("menu.go", "Go")) {
             // ⌘1…⌘9 for the first nine enabled modules.
-            ForEach(Array(Self.goMenuModules().enumerated()), id: \.element.id) { index, module in
+            let menu = Self.goMenuModules()
+            ForEach(Array(menu.shortcut.enumerated()), id: \.element.id) { index, module in
                 Button(module.title) { navigation?.go(module.id) }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                     .disabled(navigation == nil)
+            }
+            if !menu.rest.isEmpty {
+                Divider()
+                ForEach(menu.rest, id: \.id) { module in
+                    Button(module.title) { navigation?.go(module.id) }
+                        .disabled(navigation == nil)
+                }
             }
         }
     }

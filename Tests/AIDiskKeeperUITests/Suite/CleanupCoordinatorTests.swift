@@ -44,13 +44,19 @@ final class CleanupCoordinatorTests: XCTestCase {
         XCTAssertEqual(plans, 1)
     }
 
-    /// The Go menu lists only enabled modules, at most nine (⌘1…⌘9), in sidebar order.
-    func testGoMenuListsOnlyEnabledModulesInOrder() {
+    /// The Go menu lists every enabled module once, in sidebar order; only the first nine get ⌘1…⌘9.
+    func testGoMenuListsEveryEnabledModuleInOrder() {
         let menu = ScanCommands.goMenuModules()
-        XCTAssertLessThanOrEqual(menu.count, 9)
-        XCTAssertTrue(menu.allSatisfy(\.isEnabled))
-        XCTAssertEqual(menu.map(\.id), Array(ModuleRegistry.enabled().map(\.id).prefix(9)))
-        XCTAssertEqual(Set(menu.map(\.id)).count, menu.count)
+        let enabled = ModuleRegistry.enabled()
+        XCTAssertEqual(menu.shortcut.count, min(9, enabled.count))
+        XCTAssertTrue((menu.shortcut + menu.rest).allSatisfy(\.isEnabled))
+        XCTAssertEqual((menu.shortcut + menu.rest).map(\.id), enabled.map(\.id))
+        let ids = (menu.shortcut + menu.rest).map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        for id in [ModuleID.uninstaller, .startupItems, .diskActivity, .history]
+        where enabled.contains(where: { $0.id == id }) {
+            XCTAssertTrue(ids.contains(id))
+        }
     }
 
     func testReviewPassesDuplicateGroupsToTheEngine() async {
