@@ -41,7 +41,7 @@ VI = {
     "reason.rule.protectedTarget": "Một đường dẫn trỏ tới vị trí được bảo vệ nên đã bị bỏ qua.",
     "reason.rule.invalidProtect": "Một mẫu bảo vệ không hợp lệ.",
     "reason.rule.guardUnavailable": "Chốt an toàn không khả dụng nên không có quy tắc nào được nạp.",
-    "reason.rule.tierCapped": "Quy tắc của bạn không thể đặt mục là An toàn; đã chuyển sang Xem xét.",
+    "reason.rule.tierCapped": "Quy tắc của bạn không thể đặt mục là An toàn; đã chuyển sang Cần xem.",
     "err.details": "Chi tiết: %@",
     "err.settings.save": "Không lưu được cài đặt.",
     "err.rules.folder": "Không tạo được thư mục quy tắc.",
