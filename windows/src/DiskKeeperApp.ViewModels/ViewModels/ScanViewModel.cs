@@ -143,7 +143,7 @@ public sealed class ScanViewModel : ObservableObject
         if (_cleanup is null) return;
         var items = _selection.SelectedItems(_raw);
         if (items.Count == 0) return;
-        _ = _cleanup.ReviewAsync(items, _selection.IsBulk ? SelectionMode.Bulk : SelectionMode.Individual);
+        _ = _cleanup.ReviewAsync(items, _selection.IsBulk ? DiskKeeperCore.Cleanup.SelectionMode.Bulk : DiskKeeperCore.Cleanup.SelectionMode.Individual);
     }
 
     private void OnSelectionChanged()
