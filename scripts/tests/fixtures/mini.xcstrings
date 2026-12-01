@@ -1,34 +1,237 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "a.hello" : {
-      "comment" : "Greeting, shown on first launch",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hello, \"world\"\nline two" } },
-        "vi" : { "stringUnit" : { "state" : "needs_review", "value" : "Xin chào" } }
+  "sourceLanguage": "en",
+  "strings": {
+    "a.hello": {
+      "comment": "Greeting, shown on first launch",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hello, \"world\"\nline two"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Xin chào"
+          }
+        }
       }
     },
-    "a.count" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ of %lld checked" } },
-        "vi" : { "stringUnit" : { "state" : "needs_review", "value" : "%@/%lld đã kiểm tra" } }
+    "a.count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %lld checked"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@/%lld đã kiểm tra"
+          }
+        }
       }
     },
-    "a.done" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
-        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Xong" } }
+    "a.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
+          }
+        }
       }
     },
-    "a.items" : {
-      "localizations" : {
-        "en" : { "variations" : { "plural" : {
-          "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld item" } },
-          "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld items" } } } } },
-        "vi" : { "variations" : { "plural" : {
-          "other" : { "stringUnit" : { "state" : "needs_review", "value" : "%lld mục" } } } } }
+    "a.items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld mục"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "b.update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cập nhật"
+          }
+        }
+      }
+    },
+    "b.subscript": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sub"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chỉ mục"
+          }
+        }
+      }
+    },
+    "protected.why.b.why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lý do"
+          }
+        }
+      }
+    },
+    "protected.why.b.whyUp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why2"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lý do 2"
+          }
+        }
+      }
+    },
+    "b.pl.sub": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld x"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld xs"
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld mục a"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "b.pl.upd": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld x"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld xs"
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld mục b"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "c.orphan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orphan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mồ côi"
+          }
+        }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

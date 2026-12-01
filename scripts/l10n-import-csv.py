@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Applies an owner-edited review CSV (from l10n-export-csv.py) back into Localizable.xcstrings.
 
-Usage: python3 -I scripts/l10n-import-csv.py review.csv [--dry-run] [--catalog PATH] [--vi-files DIR]
+Usage: python3 -I scripts/l10n-import-csv.py review.csv [--dry-run] [--from-prereview] [--catalog PATH] [--vi-files DIR]
 
 Per row (matched by key + form; the `en` column is read-only and ignored):
   * `vi` differs from the catalog  -> the value is updated; the state becomes needs_review unless the row says translated.
@@ -11,7 +11,7 @@ Errors (exit 1, nothing written): unknown key/form, empty vi, or format specifie
 --dry-run prints the diff summary and writes nothing.
 An edited value that also lives in scripts/l10n/*.vi.py is patched there too (so `l10n-regen.sh --verify` stays green);
 pass --vi-files '' to skip. Excel may re-save with `;` or tab separators: the delimiter is auto-detected."""
-import argparse, ast, csv, glob, io, os, sys
+import argparse, csv, io, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import l10n_csv_common as c
 
@@ -25,6 +25,23 @@ def read_rows(path):
     if missing:
         sys.exit(f"error: CSV lacks column(s): {', '.join(sorted(missing))}")
     return list(r)
+
+
+def read_prereview(path):
+    """Maps the pre-review CSV onto import rows: vi = vi_suggested (else vi_current), `key/plural.X` -> key + form X,
+    state = translated only where the `approved` column says yes (y/yes/true/1/x)."""
+    text = open(path, encoding="utf-8-sig", newline="").read()
+    r = csv.DictReader(io.StringIO(text, newline=""), delimiter=max(",;\t", key=text.split("\n", 1)[0].count))
+    missing = {"key", "vi_suggested"} - set(r.fieldnames or [])
+    if missing:
+        sys.exit(f"error: pre-review CSV lacks column(s): {', '.join(sorted(missing))}")
+    out = []
+    for row in r:
+        key, _, form = row["key"].partition("/plural.")
+        yes = (row.get("approved") or "").strip().lower() in ("y", "yes", "true", "1", "x")
+        out.append({"key": key, "form": form, "vi": row["vi_suggested"] or row.get("vi_current", ""),
+                    "state": "translated" if yes else ""})
+    return out
 
 
 def target(entry, form):
@@ -65,45 +82,35 @@ def apply(cat, changes):
         unit["value"], unit["state"] = ch["new"], ch["new_state"]
 
 
-def patch_vi_files(changes, vi_dir):
-    """Rewrites edited values inside scripts/l10n/*.vi.py (VI / WHY / PLURALS[...]['vi'] literals). Returns patched keys."""
-    wanted = {(ch["key"], ch["form"]): ch["new"] for ch in changes if ch["new"] != ch["old"]}
-    done = set()
-    for path in sorted(glob.glob(os.path.join(vi_dir, "*.vi.py"))):
-        src = open(path, encoding="utf-8").read()
-        lines = src.splitlines(keepends=True)
-        offs = [0]
-        for ln in lines:
-            offs.append(offs[-1] + len(ln.encode("utf-8")))
-        raw = src.encode("utf-8")
-        edits = []
-
-        def pos(node):
-            return offs[node.lineno - 1] + node.col_offset, offs[node.end_lineno - 1] + node.end_col_offset
-        for stmt in ast.parse(src).body:
-            if not (isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Dict)):
-                continue
-            name = getattr(stmt.targets[0], "id", "")
-            for k, v in zip(stmt.value.keys, stmt.value.values):
-                if not isinstance(k, ast.Constant):
-                    continue
-                if name in ("VI", "WHY"):
-                    full = ("protected.why." if name == "WHY" else "") + k.value
-                    if (full, "") in wanted and isinstance(v, ast.Constant):
-                        edits.append((pos(v), wanted[(full, "")], (full, "")))
-                elif name == "PLURALS" and isinstance(v, ast.Dict):
-                    for lk, lv in zip(v.keys, v.values):
-                        if getattr(lk, "value", None) == "vi" and isinstance(lv, ast.Dict):
-                            for fk, fv in zip(lv.keys, lv.values):
-                                if (k.value, fk.value) in wanted and isinstance(fv, ast.Constant):
-                                    edits.append((pos(fv), wanted[(k.value, fk.value)], (k.value, fk.value)))
-        if not edits:
+def check_locatable(changes, vi_dir):
+    """Errors for edited values whose vi-file source is missing or ambiguous (we refuse rather than desync --verify)."""
+    if not vi_dir:
+        return []
+    where, owned = c.locate_all(vi_dir), c.vi_file_keys(vi_dir)
+    errs = []
+    for ch in changes:
+        if ch["new"] == ch["old"] or ch["key"] not in owned:   # keys in no vi file (pre-vi-file baseline) are catalog-only
             continue
-        for (a, b), text, ident in sorted(edits, reverse=True):
-            raw = raw[:a] + ('"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"').encode("utf-8") + raw[b:]
-            done.add(ident)
-        open(path, "w", encoding="utf-8").write(raw.decode("utf-8"))
-    return done
+        n = len(where.get((ch["key"], ch["form"]), []))
+        if n != 1:
+            errs.append(f"{ch['key']}{'#' + ch['form'] if ch['form'] else ''}: "
+                        f"{'no' if n == 0 else n} editable source location(s) in scripts/l10n/*.vi.py; refusing to update only the catalog")
+    return errs
+
+
+def patch_vi_files(changes, vi_dir):
+    """Rewrites edited values inside scripts/l10n/*.vi.py. Returns the set of patched (key, form)."""
+    wanted = {(ch["key"], ch["form"]): ch["new"] for ch in changes if ch["new"] != ch["old"]}
+    where = c.locate_all(vi_dir)
+    wanted = {i: t for i, t in wanted.items() if i in where}
+    per_file = {}
+    for ident, text in wanted.items():
+        (path, a, b), = where[ident]
+        per_file.setdefault(path, []).append((a, b, text))
+    for path, edits in per_file.items():
+        src = open(path, encoding="utf-8").read()
+        open(path, "w", encoding="utf-8").write(c.patch_text(src, edits))
+    return set(wanted)
 
 
 def main(argv):
@@ -111,17 +118,21 @@ def main(argv):
     ap.add_argument("csv")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--catalog", default=c.DEFAULT_CAT)
+    ap.add_argument("--from-prereview", action="store_true",
+                    help="CSV is reports/ADK-vi-prereview/review.csv (key,en,vi_current,vi_suggested,class,reason,approved)")
     ap.add_argument("--vi-files", default=os.path.join(c.ROOT, "scripts", "l10n"))
     a = ap.parse_args(argv)
     cat = c.load(a.catalog)
-    changes, errors = plan(cat, read_rows(a.csv))
+    rows = read_prereview(a.csv) if a.from_prereview else read_rows(a.csv)
+    changes, errors = plan(cat, rows)
+    errors += check_locatable(changes, a.vi_files)
     edited = [x for x in changes if x["new"] != x["old"]]
     marked = [x for x in changes if x["new_state"] == "translated" and x["old_state"] != "translated"]
     demoted = [x for x in changes if x["old_state"] == "translated" and x["new_state"] != "translated"]
     print(f"{'DRY RUN: ' if a.dry_run else ''}{len(edited)} value edit(s), {len(marked)} row(s) -> translated, "
           f"{len(demoted)} translated row(s) back to needs_review, {len(errors)} error(s)")
     for x in edited[:50]:
-        print(f"  ~ {x['key']}{'#' + x['form'] if x['form'] else ''}\n      - {x['old']}\n      + {x['new']}")
+        print(f"  ~ {x['key']}{'#' + x['form'] if x['form'] else ''}\n      - {x['old']!r}\n      + {x['new']!r}")
     if len(edited) > 50:
         print(f"  ... and {len(edited) - 50} more edit(s)")
     for e in errors:
