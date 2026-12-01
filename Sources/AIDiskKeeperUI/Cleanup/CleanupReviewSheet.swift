@@ -15,6 +15,9 @@ public struct CleanupReviewSheet: View {
     @Namespace private var focusNamespace
     /// False for static renders (snapshots): `ImageRenderer` draws nothing inside a `ScrollView`.
     var scrolls = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// False until the staggered row entrance has finished, so Confirm can't be used while rows are hidden (#230).
+    @State private var rowsRendered = false
 
     public init(plan: CleanupPlan, notice: CleanupFlowModel.Notice?,
                 supportsCompress: Bool = false,
@@ -150,7 +153,7 @@ public struct CleanupReviewSheet: View {
                        action: onConfirm)
                     .keyboardShortcut(CleanupSheetKeys.confirm)
                     .buttonStyle(ADKProminentButtonStyle())
-                    .disabled(executable.isEmpty)
+                    .disabled(executable.isEmpty || !(rowsRendered || reduceMotion || !scrolls))
             }
             .focusScope(focusNamespace)
         }
@@ -158,6 +161,11 @@ public struct CleanupReviewSheet: View {
         .frame(minWidth: 600, idealWidth: 680, minHeight: 460)
         .modifier(FormSizing())
         .appleSheetEntrance(active: scrolls)
+        .task {
+            guard scrolls, !reduceMotion else { return }
+            try? await Task.sleep(nanoseconds: UInt64(AppleMotion.rowEntranceTotal * 1_000_000_000))
+            rowsRendered = true
+        }
     }
 
     @ViewBuilder private var planList: some View {

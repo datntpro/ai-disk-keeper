@@ -17,6 +17,16 @@ final class AppleMotionTests: XCTestCase {
         XCTAssertEqual(AppleMotion.rowSlide, 8, accuracy: 1e-9)
     }
 
+    func testRowDelayIsCapped() {
+        XCTAssertEqual(AppleMotion.rowDelay(index: 0), 0, accuracy: 1e-9)
+        XCTAssertEqual(AppleMotion.rowDelay(index: 2), 0.15, accuracy: 1e-9)
+        for i in [4, 12, 200, 100_000] {
+            XCTAssertLessThanOrEqual(AppleMotion.rowDelay(index: i), AppleMotion.rowStaggerMax)
+        }
+        XCTAssertEqual(AppleMotion.rowDelay(index: 200), AppleMotion.rowStaggerMax, accuracy: 1e-9)
+        XCTAssertLessThan(AppleMotion.rowEntranceTotal, 1.0)
+    }
+
     func testPressableButtonStyleRenders() {
         let r = ImageRenderer(content: Button("Rescan") {}.adkPressable())
         XCTAssertNotNil(r.cgImage)
