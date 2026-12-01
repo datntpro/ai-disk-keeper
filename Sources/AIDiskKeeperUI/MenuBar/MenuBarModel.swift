@@ -114,7 +114,8 @@ final class MenuBarModel {
 
     /// The module with the most Safe bytes ("System junk · 7.4 GB Safe").
     var topSafeModule: (module: CareModule, bytes: Int64)? {
-        care.summaries.values.filter { $0.safeBytes > 0 }
+        guard (safeBytes ?? 0) > 0 else { return nil }   // never a module line under a zero total
+        return care.summaries.values.filter { $0.safeBytes > 0 }
             .max { $0.safeBytes != $1.safeBytes ? $0.safeBytes < $1.safeBytes : $0.module.rawValue > $1.module.rawValue }
             .map { (module: $0.module, bytes: $0.safeBytes) }
     }

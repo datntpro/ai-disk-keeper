@@ -261,3 +261,59 @@ final class Box<T>: @unchecked Sendable {
     var value: T
     init(_ v: T) { value = v }
 }
+
+@MainActor
+final class MenuBarAfterCleanupTests: XCTestCase {
+    private func rig() async -> (MenuBarModel, CareRig, [ScanItem]) {
+        let ai1 = ItemFixtures.item("a1", category: .aiToolData, tier: .safe, size: 500)
+        let ai2 = ItemFixtures.item("a2", category: .aiToolData, tier: .safe, size: 300)
+        let junk = ItemFixtures.item("j", category: .systemJunk, tier: .safe, size: 200)
+        let items = [ai1, ai2, junk]
+        let care = CareRig()
+        let sums: [CareModule: ModuleSummary] = [.aiTools: ModuleSummary(module: .aiTools, safeBytes: 800, itemCount: 2),
+                                                 .systemJunk: ModuleSummary(module: .systemJunk, safeBytes: 200, itemCount: 1)]
+        await care.begin()
+        await care.send(CareFix.started(), .stageStarted(.rules), .scanEvent(.rules, CareFix.ruleStarted))
+        for i in items { await care.send(.scanEvent(.rules, .itemFound(i))) }
+        await care.send(.scanEvent(.rules, .finished(ItemFixtures.result(items))), .finished(CareFix.report(safe: 1000, summaries: sums)))
+        await care.waitUntil { care.model.phase == .results && care.scan.phase == .finished }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("MBAC-\(UUID().uuidString)")
+        let s = SettingsModel(store: SettingsStore(fileURL: dir.appendingPathComponent("s.json")),
+                              environment: PathEnvironment(home: "/Users/tester", temporaryDirectory: "/tmp"), probe: { .notGranted })
+        let model = MenuBarModel(storage: StorageModel(load: { StorageFix.overview() }, minInterval: 0), care: care.model, scan: care.scan,
+                                 settings: s, notifier: FakeNotifier(), defaults: UserDefaults(suiteName: "MBAC-\(UUID().uuidString)")!,
+                                 probe: { nil })
+        return (model, care, items)
+    }
+
+    func testSuccessZeroesTotalsAndHidesTheStaleModuleLine() async {
+        let (model, care, items) = await rig()
+        let sel = SelectionModel(); items.forEach { sel.setSelected($0, true) }
+        care.model.cleanupFinished(Set(items.map(\.id)), selection: sel)
+        XCTAssertEqual(model.safeBytes, 0)
+        XCTAssertNil(model.topSafeModule, "no 'AI Tools · 135 kB Safe' under a zero total")
+        XCTAssertTrue(sel.selectedIDs.isEmpty)
+        XCTAssertTrue(care.scan.items.isEmpty)
+    }
+
+    func testPartialUpdatesTheModuleLineFromTheSurvivors() async {
+        let (model, care, items) = await rig()
+        let sel = SelectionModel(); items.forEach { sel.setSelected($0, true) }
+        care.model.cleanupFinished([items[0].id, items[2].id], selection: sel)   // a1 + junk trashed; a2 failed
+        XCTAssertEqual(model.safeBytes, 300)
+        XCTAssertEqual(model.topSafeModule?.module, .aiTools)
+        XCTAssertEqual(model.topSafeModule?.bytes, 300)
+        XCTAssertTrue(sel.selectedIDs.isEmpty, "no pre-cleanup selection count survives")
+        XCTAssertEqual(care.scan.items.map(\.id), [items[1].id])
+    }
+
+    func testFailureKeepsTotalsAndClearsTheSelection() async {
+        let (model, care, items) = await rig()
+        let sel = SelectionModel(); items.forEach { sel.setSelected($0, true) }
+        care.model.cleanupFinished([], selection: sel)
+        XCTAssertEqual(model.safeBytes, 1000)
+        XCTAssertEqual(model.topSafeModule?.bytes, 800)
+        XCTAssertTrue(sel.selectedIDs.isEmpty)
+        XCTAssertEqual(care.scan.items.count, 3)
+    }
+}

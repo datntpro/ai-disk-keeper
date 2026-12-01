@@ -306,16 +306,32 @@ final class CareScanModel {
         selection.selectAllSafe(in: safe)
         let scan = scan
         coordinator.review(selection.selectedItems(in: safe)) { [weak self] trashed in
-            self?.forget(trashed)
-            scan.removeItems(trashed)
-            selection.deselectAll()
+            self?.cleanupFinished(trashed, selection: selection)
         }
+    }
+
+    /// After any cleanup (success, partial, failure): the hero numbers, the per-module summaries and the scan's items
+    /// all drop what really moved to the Trash, and the selection never keeps an item that is gone or stale.
+    func cleanupFinished(_ trashed: Set<ScanItem.ID>, selection: SelectionModel) {
+        forget(trashed)
+        scan.removeItems(trashed)
+        selection.deselectAll()
     }
 
     /// What moved to the Trash no longer counts in the hero numbers.
     private func forget(_ trashed: Set<ScanItem.ID>) {
         guard var t = totals else { return }
         for item in scan.items where trashed.contains(item.id) {
+            let module = CareModule(category: item.category)
+            if var s = summaries[module] {
+                switch item.tier {
+                case .safe: s.safeBytes = max(0, s.safeBytes - item.sizeAllocated)
+                case .review: s.reviewBytes = max(0, s.reviewBytes - item.sizeAllocated)
+                case .keep: s.keepBytes = max(0, s.keepBytes - item.sizeAllocated)
+                }
+                s.itemCount = max(0, s.itemCount - 1)
+                summaries[module] = s
+            }
             switch item.tier {
             case .safe: t.safeBytes = max(0, t.safeBytes - item.sizeAllocated)
             case .review: t.reviewBytes = max(0, t.reviewBytes - item.sizeAllocated)
