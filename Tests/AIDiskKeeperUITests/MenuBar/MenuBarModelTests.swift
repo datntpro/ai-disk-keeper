@@ -303,7 +303,7 @@ final class MenuBarAfterCleanupTests: XCTestCase {
         XCTAssertEqual(model.safeBytes, 300)
         XCTAssertEqual(model.topSafeModule?.module, .aiTools)
         XCTAssertEqual(model.topSafeModule?.bytes, 300)
-        XCTAssertTrue(sel.selectedIDs.isEmpty, "no pre-cleanup selection count survives")
+        XCTAssertEqual(sel.selectedIDs, [items[1].id], "the failed item stays selected; only removed ones leave")
         XCTAssertEqual(care.scan.items.map(\.id), [items[1].id])
     }
 
@@ -313,7 +313,22 @@ final class MenuBarAfterCleanupTests: XCTestCase {
         care.model.cleanupFinished([], selection: sel)
         XCTAssertEqual(model.safeBytes, 1000)
         XCTAssertEqual(model.topSafeModule?.bytes, 800)
-        XCTAssertTrue(sel.selectedIDs.isEmpty)
+        XCTAssertEqual(sel.selectedIDs, Set(items.map(\.id)), "nothing was removed, so nothing is deselected")
         XCTAssertEqual(care.scan.items.count, 3)
+    }
+
+    /// Large & Old, Duplicates, Uninstaller, Startup and Worktrees all review through the coordinator; its observer keeps the
+    /// care totals fresh even for items that are not in the rule scan.
+    func testCleanupFromAnyScreenRefreshesTheCareTotals() async {
+        let (model, care, _) = await rig()
+        let coordinator = CleanupCoordinator(holder: CleanupEngineHolder(engine: FakeCleanupEngine()))
+        care.model.observeCleanups(of: coordinator)
+        let big = ItemFixtures.item("big", category: .aiToolData, tier: .safe, size: 300)   // not in scan.items (a Large & Old style item)
+        coordinator.review([big]) { _ in }
+        coordinator.finished([big.id])
+        XCTAssertEqual(model.safeBytes, 700)
+        XCTAssertEqual(model.topSafeModule?.bytes, 500)
+        coordinator.finished([big.id])   // a second report never subtracts twice
+        XCTAssertEqual(model.safeBytes, 700)
     }
 }

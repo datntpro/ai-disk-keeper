@@ -30,6 +30,9 @@ public final class SelectionModel {
 
     public func deselectAll() { selectedIDs = [] }
 
+    /// Drops only these ids (the items that were really removed); failed or skipped ones stay selected.
+    public func deselect(_ ids: Set<ScanItem.ID>) { selectedIDs.subtract(ids) }
+
     @ObservationIgnored private var generation: Int?
 
     /// Clears the selection when a new scan generation starts. Call with `scan.scanGeneration` on every change.

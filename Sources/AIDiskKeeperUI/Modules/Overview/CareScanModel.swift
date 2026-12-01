@@ -40,6 +40,8 @@ final class CareScanModel {
     private(set) var stageFailures: [CareStage: ScanWarning] = [:]
     private(set) var summaries: [CareModule: ModuleSummary] = [:]
     private(set) var totals: CareTotals?
+    /// Items already subtracted from the totals after a cleanup (reset with every new Care Scan result).
+    @ObservationIgnored private var forgotten: Set<ScanItem.ID> = []
     private(set) var growth: CareGrowth?
     /// The three biggest items across all stages, after the cross-stage dedupe.
     private(set) var biggestWins: [ScanItem] = []
@@ -198,6 +200,7 @@ final class CareScanModel {
         stageState = [:]
         stageFailures = [:]
         summaries = [:]
+        forgotten = []
         totals = nil
         growth = nil
         biggestWins = []
@@ -276,6 +279,7 @@ final class CareScanModel {
 
     private func finish(_ report: CareReport, cancelled: Bool) {
         summaries = report.summaries
+        forgotten = []
         totals = report.totals
         growth = report.growth
         warnings = report.warnings
@@ -304,24 +308,29 @@ final class CareScanModel {
         let safe = safeBulkItems
         guard !safe.isEmpty else { return }
         selection.selectAllSafe(in: safe)
-        let scan = scan
         coordinator.review(selection.selectedItems(in: safe)) { [weak self] trashed in
             self?.cleanupFinished(trashed, selection: selection)
         }
     }
 
     /// After any cleanup (success, partial, failure): the hero numbers, the per-module summaries and the scan's items
-    /// all drop what really moved to the Trash, and the selection never keeps an item that is gone or stale.
+    /// all drop what really moved to the Trash; only those items leave the selection, failed ones stay ticked.
     func cleanupFinished(_ trashed: Set<ScanItem.ID>, selection: SelectionModel) {
-        forget(trashed)
+        forget(scan.items.filter { trashed.contains($0.id) })
         scan.removeItems(trashed)
-        selection.deselectAll()
+        selection.deselect(trashed)
     }
 
-    /// What moved to the Trash no longer counts in the hero numbers.
-    private func forget(_ trashed: Set<ScanItem.ID>) {
+    /// Keeps the totals fresh after a cleanup started from ANY screen (Large & Old, Duplicates, Uninstaller, Startup,
+    /// Worktrees, Care): the coordinator reports the removed items, whether or not they are in the rule scan.
+    func observeCleanups(of coordinator: CleanupCoordinator) {
+        coordinator.removalObserver = { [weak self] items in self?.forget(items) }
+    }
+
+    /// What moved to the Trash no longer counts in the hero numbers. Each item is subtracted once.
+    func forget(_ items: [ScanItem]) {
         guard var t = totals else { return }
-        for item in scan.items where trashed.contains(item.id) {
+        for item in items where forgotten.insert(item.id).inserted {
             let module = CareModule(category: item.category)
             if var s = summaries[module] {
                 switch item.tier {
@@ -339,7 +348,8 @@ final class CareScanModel {
             }
         }
         totals = t
-        candidates.removeAll { trashed.contains($0.id) }
+        let gone = Set(items.map(\.id))
+        candidates.removeAll { gone.contains($0.id) }
         biggestWins = BiggestWins.top(candidates)
     }
 }
