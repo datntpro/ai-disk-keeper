@@ -145,8 +145,13 @@ internal sealed class ItemValidator
             outList.Add(CleanupBlocker.SizingFailed("some files inside could not be read"));
         if (isSafeDir)
         {
-            var names = ProtectedContentNames(item.Path, ct);
-            if (names.Count > 0) outList.Add(CleanupBlocker.ContainsProtectedContent(names));
+            var (names, complete) = ProtectedContentNames(item.Path, ct);
+            if (names.Count > 0)
+                outList.Add(CleanupBlocker.ContainsProtectedContent(names));
+            else if (!complete)
+                // Fail-closed: the scan hit the cap before walking the whole tree, so a protected file could be
+                // hiding past it. We must not conclude 'no protected content' — leave the folder alone.
+                outList.Add(CleanupBlocker.ProtectedContentScanIncomplete(_maxProtectedScan));
         }
 
         var detail = new ChangeDetail(item.SizeAllocated, report.AllocatedBytes, item.LastModified, report.NewestModification);
@@ -212,17 +217,20 @@ internal sealed class ItemValidator
     /// First five distinct protected basenames found below a Safe folder (<c>.git</c>, <c>.env</c>, keys, ...).
     /// Read-only, never follows reparse points, never reads content. Bounded by
     /// <see cref="CleanupOptions.MaxProtectedContentScan"/> entries.
-    /// shortcut: a tree larger than the cap stops being scanned; a protected file past the cap is not caught.
+    /// <para>Returns <c>Complete=false</c> when the cap is reached before the whole tree is walked and no
+    /// protected file was found yet: the caller must then fail closed, because a protected file could be
+    /// hiding past the cap. Finding the (up to five) protected names is itself a complete answer.</para>
     /// </summary>
-    private List<string> ProtectedContentNames(string root, CancellationToken ct)
+    internal (List<string> Names, bool Complete) ProtectedContentNames(string root, CancellationToken ct)
     {
         var found = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         int budget = _maxProtectedScan;
+        bool truncated = false;
         var stack = new Stack<string>();
         stack.Push(root);
         var options = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false };
-        while (stack.Count > 0 && budget > 0 && found.Count < 5)
+        while (stack.Count > 0 && found.Count < 5)
         {
             ct.ThrowIfCancellationRequested();
             string dir = stack.Pop();
@@ -231,7 +239,9 @@ internal sealed class ItemValidator
             catch { continue; }
             foreach (var entry in entries)
             {
-                if (budget-- <= 0 || found.Count >= 5) break;
+                if (found.Count >= 5) break;
+                if (budget <= 0) { truncated = true; break; }
+                budget--;
                 FileAttributes a;
                 try { a = entry.Attributes; } catch { continue; }
                 string name = entry.Name;
@@ -240,8 +250,12 @@ internal sealed class ItemValidator
                 if ((a & FileAttributes.Directory) != 0 && (a & FileAttributes.ReparsePoint) == 0)
                     stack.Push(entry.FullName);
             }
+            if (truncated) break;
         }
-        return found;
+        // Complete when either we found protected content (a definitive answer) or we walked the whole tree
+        // within budget. Incomplete only when the cap cut the walk short with nothing found.
+        bool complete = found.Count > 0 || (!truncated && stack.Count == 0);
+        return (found, complete);
     }
 
     private static bool MatchesProtectedBasename(string name)
