@@ -105,6 +105,10 @@ public sealed class CleanupFlowViewModel : ObservableObject
     public string ExecutingTitle => _s["cleanup.executing.title"];
 
     public string ResultTitle => _s["cleanup.result.title"];
+    /// <summary>Bytes actually freed by the finished run, for the view's count-up. 0 until a run finishes.</summary>
+    public long FreedBytes => _report?.FreedBytes ?? 0;
+    /// <summary>Short confirmation shown in the finished-state toast.</summary>
+    public string ToastText => _s["cleanup.toast"];
     public string ResultSummaryText { get => _resultSummaryText; private set => SetProperty(ref _resultSummaryText, value); }
     public string AuditFailureText { get => _auditFailureText; private set => SetProperty(ref _auditFailureText, value); }
     public bool HasAuditFailure => _auditFailureText.Length > 0;
@@ -231,6 +235,7 @@ public sealed class CleanupFlowViewModel : ObservableObject
         ResultSummaryText = _s.Format("cleanup.result.summary", trashed, Bytes.Human(report.FreedBytes), skipped, failed);
         AuditFailureText = report.AuditFailure is { } msg ? _s.Format("cleanup.result.auditFailure", msg) : string.Empty;
         OnPropertyChanged(nameof(HasAuditFailure));
+        OnPropertyChanged(nameof(FreedBytes));
         SetStage(CleanupStage.Finished);
     }
 
