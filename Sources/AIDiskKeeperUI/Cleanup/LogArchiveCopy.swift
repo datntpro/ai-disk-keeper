@@ -78,7 +78,7 @@ public enum LogArchiveCopy {
     public static var settingsRevealArchive: String { loc("logzip.settings.reveal", "Reveal archive folder") }
     public static var settingsNote: String {
         loc("logzip.settings.note",
-            "Compressed logs are verified before originals are removed. You can restore them anytime from History.")
+            "Compressed logs are verified before originals are removed. You can restore them anytime from Cleanup History.")
     }
 
     // Blockers

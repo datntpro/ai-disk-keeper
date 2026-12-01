@@ -4,7 +4,9 @@ import Foundation
 /// language's locale), so vi shows `1,23 GB` / `1.234` and en shows `1.23 GB` / `1,234` whatever the system region.
 public enum Formatting {
     public static func bytes(_ n: Int64, locale: Locale = L10n.locale) -> String {
-        n.formatted(.byteCount(style: .file).locale(locale))
+        // The system spells zero out ("Zero kB"); show the digit instead.
+        if n == 0 { return "0 KB" }
+        return n.formatted(.byteCount(style: .file).locale(locale))
     }
 
     public static func count(_ n: Int, locale: Locale = L10n.locale) -> String {

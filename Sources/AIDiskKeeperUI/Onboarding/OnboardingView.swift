@@ -18,7 +18,7 @@ public struct OnboardingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(loc("onboarding.title", "AI Disk Keeper only looks until you say so."))
-                        .font(.title2.bold()).focusable().focused($titleFocused)
+                        .font(.title2.bold()).focusable().focused($titleFocused).focusEffectDisabled()
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 6) {
                         bullet(loc("onboarding.readOnly", "Scanning is read-only."))

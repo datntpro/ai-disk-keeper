@@ -34,8 +34,9 @@ struct HistoryView: View {
                 Text(ProcessControlCopy.historyFilterProcesses).tag(HistoryModel.Filter.processes)
             }
             .pickerStyle(.segmented).fixedSize()
-            Button(HistoryCopy.revealLog) { model.revealLog() }
+            Button(HistoryCopy.revealLog) { model.revealLog() }.fixedSize()
             Button { exportCSV() } label: { Label(HistoryCopy.exportCSV, systemImage: "square.and.arrow.up") }
+                .fixedSize()
                 .disabled(model.runs.isEmpty)
         }
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.md)

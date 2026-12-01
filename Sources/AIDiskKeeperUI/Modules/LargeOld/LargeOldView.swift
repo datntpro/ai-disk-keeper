@@ -24,7 +24,7 @@ struct LargeOldView: View {
             }
             Spacer()
             TextField(LargeOldCopy.search, text: $model.filters.search)
-                .textFieldStyle(.roundedBorder).frame(width: 200)
+                .textFieldStyle(.roundedBorder).frame(minWidth: 140, idealWidth: 200, maxWidth: 200)
             IndexHeaderView(index: model.index)
         }
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.md)
@@ -65,18 +65,22 @@ struct LargeOldView: View {
                     Button(LargeOldCopy.sizeFilter(t)) { model.filters.minBytes = t }
                 }
             }
+            .fixedSize()
             Menu(LargeOldCopy.ageFilter(model.filters.age)) {
                 ForEach(AgeThreshold.allCases, id: \.self) { a in
                     Button(LargeOldCopy.ageFilter(a)) { model.filters.age = a }
                 }
             }
+            .fixedSize()
             Menu(LargeOldCopy.folderFilter(model.folderName)) {
                 ForEach(model.folderChoices, id: \.path) { c in
                     Button(c.name) { model.filters.folder = c.path == model.index.tree?.rootPath ? nil : c.path }
                 }
             }
-            Spacer()
+            .fixedSize()
+            Spacer(minLength: 0)
             Label(LargeOldCopy.filterNote, systemImage: "lock").font(.caption).foregroundStyle(.adkText2)
+                .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
             Button { showNote.toggle() } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(LargeOldCopy.filterNote)

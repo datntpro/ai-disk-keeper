@@ -9990,13 +9990,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compressed logs are verified before originals are removed. You can restore them anytime from History."
+            "value" : "Compressed logs are verified before originals are removed. You can restore them anytime from Cleanup History."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nhật ký đã nén được kiểm tra trước khi xóa bản gốc. Bạn có thể khôi phục bất cứ lúc nào từ Lịch sử."
+            "value" : "Nhật ký đã nén được kiểm tra trước khi xóa bản gốc. Bạn có thể khôi phục bất cứ lúc nào từ Lịch sử dọn dẹp."
           }
         }
       }
