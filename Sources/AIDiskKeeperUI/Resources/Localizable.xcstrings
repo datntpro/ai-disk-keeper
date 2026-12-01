@@ -21473,6 +21473,22 @@
         }
       }
     },
+    "wt.ev.stash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has stashed changes"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Có thay đổi đã cất (stash)"
+          }
+        }
+      }
+    },
     "wt.ev.submodules" : {
       "localizations" : {
         "en" : {

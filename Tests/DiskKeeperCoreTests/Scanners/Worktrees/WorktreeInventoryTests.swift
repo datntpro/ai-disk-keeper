@@ -56,6 +56,70 @@ final class WorktreeInventoryTests: XCTestCase {
         XCTAssertNil(r["proj"])
     }
 
+    // #170: PLAN invariant 4 — a stash anywhere in the repo means no worktree is Safe (stashes can't be attributed).
+    func testStashBlocksSafeAndDroppingItRestores() async throws {
+        let s = try WorktreeScenario()
+        _ = try s.ffMerged()
+        let other = try s.wt("other")
+        try s.fx.write(other, "README.md", "wip\n")
+        try s.fx.git(["stash", "push", "-q", "-m", "wip"], in: other)   // stash made from another worktree
+        var r = await rows(s, try s.inventory())
+        let ff = r["ff"]
+        XCTAssertEqual(ff?.verdict.check(.clean)?.passed, false)
+        XCTAssertEqual(ff?.verdict.check(.clean)?.evidence, .hasStash(count: 1))
+        XCTAssertFalse(ff?.verdict.eligible ?? true)
+        XCTAssertNotEqual(ff?.verdict.tier, .safe)
+
+        try s.fx.git(["stash", "drop", "-q"], in: other)
+        r = await rows(s, try s.inventory())
+        XCTAssertTrue(r["ff"]?.verdict.eligible == true, "\(String(describing: r["ff"]?.verdict.checks))")
+        XCTAssertEqual(r["ff"]?.verdict.tier, .safe)
+    }
+
+    func testStashOnOwnWorktreeBlocks() async throws {
+        let s = try WorktreeScenario()
+        let w = try s.ffMerged()
+        try s.fx.write(w, "ff.txt", "dirty\n")
+        try s.fx.git(["stash", "push", "-q"], in: w)
+        let r = await rows(s, try s.inventory())
+        XCTAssertEqual(r["ff"]?.verdict.check(.clean)?.evidence, .hasStash(count: 1))
+        XCTAssertFalse(r["ff"]?.verdict.eligible ?? true)
+    }
+
+    // Verify finding on #209: refs/stash present while its reflog is empty/missing must still block (fail closed).
+    func testStashWithoutReflogStillBlocks() async throws {
+        let cases: [(String, (WorktreeScenario, URL) throws -> Void)] = [
+            ("reflog expired", { s, _ in try s.fx.git(["reflog", "expire", "--expire=now", "--all"], in: s.repo) }),
+            ("reflog file deleted", { s, _ in
+                try FileManager.default.removeItem(at: s.repo.appendingPathComponent(".git/logs/refs/stash"))
+            }),
+            ("update-ref without reflog", { s, _ in
+                let sha = try s.fx.git(["rev-parse", "refs/stash"], in: s.repo).trimmingCharacters(in: .whitespacesAndNewlines)
+                try s.fx.git(["stash", "drop", "-q"], in: s.repo)
+                try s.fx.git(["update-ref", "refs/stash", sha], in: s.repo)
+            }),
+            ("packed refs, no reflog", { s, _ in
+                try s.fx.git(["reflog", "expire", "--expire=now", "--all"], in: s.repo)
+                try s.fx.git(["pack-refs", "--all"], in: s.repo)
+            }),
+            ("garbage ref file", { s, _ in
+                try s.fx.git(["stash", "drop", "-q"], in: s.repo)
+                try "garbage\n".write(to: s.repo.appendingPathComponent(".git/refs/stash"), atomically: true, encoding: .utf8)
+            }),
+        ]
+        for (name, mutate) in cases {
+            let s = try WorktreeScenario()
+            _ = try s.ffMerged()
+            let other = try s.wt("other")
+            try s.fx.write(other, "README.md", "wip\n")
+            try s.fx.git(["stash", "push", "-q", "-m", "wip"], in: other)
+            try mutate(s, other)
+            let r = await rows(s, try s.inventory())
+            XCTAssertFalse(r["ff"]?.verdict.eligible ?? true, "\(name): \(String(describing: r["ff"]?.verdict.checks))")
+            XCTAssertNotEqual(r["ff"]?.verdict.tier, .safe, name)
+        }
+    }
+
     func testProcessBlocksAndSiblingPrefixDoesNot() async throws {
         let s = try WorktreeScenario()
         let w = try s.ffMerged()

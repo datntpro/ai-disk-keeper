@@ -592,7 +592,34 @@ public final class GitInspector: Sendable {
         let (r, f) = try await probe(
             .stash, ["stash", "list", "-z", "--format=%gd%x1f%ct%x1f%gs"], in: path)
         guard let r, f == nil else { return .init(failure: f) }
-        return .init(value: GitPorcelain.parseStashList(r.stdout))
+        let recs = GitPorcelain.parseStashList(r.stdout)
+        if !recs.isEmpty { return .init(value: recs) }
+        // `stash list` reads the reflog, so it is empty (rc 0) when refs/stash exists without one: after
+        // `reflog expire --expire=now --all`, `update-ref`, a deleted log or a garbage ref. Look at the ref itself.
+        if try await stashRefExists(path) {
+            return .init(
+                value: [.init(ref: "refs/stash", date: nil, subject: "")],
+                failure: .init(probe: .stash, kind: .failed, message: "stash reflog missing; count is a lower bound"))
+        }
+        return .init(value: [])
+    }
+
+    /// True when refs/stash exists in any form (loose, packed, unparseable) or this can't be told: fail closed.
+    private func stashRefExists(_ path: URL) async throws -> Bool {
+        let (ref, f0) = try await probe(
+            .stash, ["for-each-ref", "--count=1", "--format=%(refname)", "refs/stash"], in: path)
+        guard let ref, f0 == nil else { return true }
+        if !ref.stdoutString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        let (v, vf) = try await probe(.stash, ["rev-parse", "-q", "--verify", "refs/stash"], in: path, okStatuses: [0, 1])
+        guard let v, vf == nil else { return true }
+        if v.exitStatus == 0 { return true }
+        // A garbage loose ref is skipped by for-each-ref and rev-parse; check the file itself.
+        let (gp, gf) = try await probe(.stash, ["rev-parse", "--git-path", "refs/stash"], in: path)
+        guard let gp, gf == nil else { return true }
+        let rel = Self.firstLine(gp)
+        let url = rel.hasPrefix("/") ? URL(fileURLWithPath: rel) : path.appendingPathComponent(rel)
+        var st = stat()
+        return lstat(url.path, &st) == 0
     }
 
     private func remotesProbe(_ path: URL) async throws -> ProbeOut<Bool> {
