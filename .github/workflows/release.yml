@@ -260,7 +260,6 @@ jobs:
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && steps.creds.outputs.mode == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ steps.creds.outputs.mode }}
         run: |
           set -euo pipefail
           FLAGS=()
