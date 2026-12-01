@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class AppleMotionTests: XCTestCase {
     func testReduceMotionRemovesAnimation() {
-        XCTAssertNil(AppleMotion.animation(.toggle, reduceMotion: true))
-        XCTAssertNotNil(AppleMotion.animation(.toggle, reduceMotion: false))
+        XCTAssertNil(AppleMotion.animation(AppleMotion.toggle, reduceMotion: true))
+        XCTAssertNotNil(AppleMotion.animation(AppleMotion.toggle, reduceMotion: false))
     }
 
     func testSpecConstantsMatchDesign() {

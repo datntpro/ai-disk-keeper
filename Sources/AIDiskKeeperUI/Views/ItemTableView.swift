@@ -32,7 +32,7 @@ struct ItemTableView: View {
                         Label(loc("filter.tierCount", "\(s.label) \(count)"), systemImage: s.symbolName).fixedSize()
                     }
                     .toggleStyle(.button)
-                    .animation(AppleMotion.animation(.toggle, reduceMotion: reduceMotion), value: query.tiers)
+                    .animation(AppleMotion.animation(AppleMotion.toggle, reduceMotion: reduceMotion), value: query.tiers)
                     .accessibilityLabel(loc("filter.tierA11y", "\(s.label) items, \(count)"))
                 }
                 if let selection {
