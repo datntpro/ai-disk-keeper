@@ -598,21 +598,32 @@ public class DeletionSafetyTests
     [Fact]
     public void CreateWithRuleProtects_blocks_rule_file_protected_path()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "adk-rules-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
+        var root = Path.Combine(Path.GetTempPath(), "adk-l4-" + Guid.NewGuid().ToString("N"));
+        var rules = Path.Combine(root, "rules");
+        var profile = Path.Combine(root, "home");
+        Directory.CreateDirectory(rules);
+        Directory.CreateDirectory(Path.Combine(profile, "keepme"));
         try
         {
-            File.WriteAllText(Path.Combine(dir, "t.json"), """
+            var secret = Path.Combine(profile, "keepme", "secret1.txt");
+            File.WriteAllText(secret, "x"); // exists, so the Missing blocker cannot be what stops it
+            File.WriteAllText(Path.Combine(rules, "t.json"), """
             {"schemaVersion":1,"tool":{"id":"t","name":"T"},
              "protect":["%USERPROFILE%\\keepme\\secret*.txt"],
              "rules":[{"id":"t.r","title":"R","category":"aiToolData","paths":["%USERPROFILE%\\cache"],
                        "match":{"kind":"self"},"tier":"safe","explanation":"e"}]}
             """);
-            var env = WindowsEnvironment.FromProfile(@"C:\Users\dat", @"C:\Users\dat\AppData\Local\Temp");
-            var engine = CleanupEngine.CreateWithRuleProtects(env, dir);
-            var plan = engine.Plan(new[] { PlainItem(@"C:\Users\dat\keepme\secret1.txt") });
-            Assert.False(plan.Entries.Single().IsExecutable);
+            var env = WindowsEnvironment.FromProfile(profile, Path.Combine(profile, "tmp"));
+            var item = PlainItem(secret);
+
+            var withProtects = CleanupEngine.CreateWithRuleProtects(env, rules).Plan(new[] { item }).Entries.Single();
+            Assert.Contains(withProtects.Blockers, b => b.Code == BlockerCode.ProtectedPath);
+            Assert.DoesNotContain(withProtects.Blockers, b => b.Code == BlockerCode.Missing);
+
+            // control: the plain default guard has no rule-file protects, so it does not raise ProtectedPath.
+            var without = CleanupEngine.CreateDefault(env).Plan(new[] { item }).Entries.Single();
+            Assert.DoesNotContain(without.Blockers, b => b.Code == BlockerCode.ProtectedPath);
         }
-        finally { Directory.Delete(dir, true); }
+        finally { Directory.Delete(root, true); }
     }
 }

@@ -171,9 +171,13 @@ public class RuleLoaderTests
     [Fact]
     public void ExpandProtect_escaped_pattern_matches_literal_path_with_brackets()
     {
+        // zz\keep.txt is NOT a built-in protect, so only the (escaped) rule pattern can deny it. Without
+        // the escape, the "[w]" component is a character class matching just "w" and the path is allowed.
         var env = WindowsEnvironment.FromProfile(@"D:\[w]", @"D:\[w]\t");
-        var pat = RulePathExpander.ExpandProtect(env, @"%USERPROFILE%\.claude\.credentials.json")!;
+        var pat = RulePathExpander.ExpandProtect(env, @"%USERPROFILE%\zz\keep.txt")!;
         var guard = new ProtectedPaths(env, new[] { pat }, IdentityPathResolver.Instance);
-        Assert.False(guard.Check(@"D:\[w]\.claude\.credentials.json").IsAllowed);
+        Assert.False(guard.Check(@"D:\[w]\zz\keep.txt").IsAllowed);
+        Assert.True(guard.Check(@"D:\[w]\zz\other.txt").IsAllowed);
+        Assert.True(guard.Check(@"D:\w\zz\keep.txt").IsAllowed);
     }
 }
