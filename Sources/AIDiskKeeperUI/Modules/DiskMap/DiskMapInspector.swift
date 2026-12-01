@@ -131,7 +131,7 @@ struct DiskMapInspectorView: View {
                 VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
                     header(info)
                     PathText(info.path)
-                    sizeBlock(info)
+                    sizeBlock(info).padding(.trailing, ADKTheme.Spacing.sm)
                     facts(info)
                     ForEach(info.notes, id: \.self) { note in
                         Label(DiskMapCopy.note(note), systemImage: "info.circle")
@@ -171,6 +171,7 @@ struct DiskMapInspectorView: View {
     private func sizeBlock(_ info: InspectorInfo) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             SizeText(info.bytes).font(.system(.title, design: .default).weight(.light))
+                .lineLimit(1).minimumScaleFactor(0.7)
             if let p = info.shareOfParent {
                 Text(DiskMapCopy.ofParent(DiskMapCopy.percent(p))).font(.caption).foregroundStyle(.adkText2)
             }
