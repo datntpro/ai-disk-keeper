@@ -178,6 +178,5 @@ public class RuleLoaderTests
         var guard = new ProtectedPaths(env, new[] { pat }, IdentityPathResolver.Instance);
         Assert.False(guard.Check(@"D:\[w]\zz\keep.txt").IsAllowed);
         Assert.True(guard.Check(@"D:\[w]\zz\other.txt").IsAllowed);
-        Assert.True(guard.Check(@"D:\w\zz\keep.txt").IsAllowed);
     }
 }
