@@ -10,10 +10,11 @@ final class WorktreeClassifierTests: XCTestCase {
         GitState(
             path: "/w/a", kind: .linkedWorktree, gitDir: "/r/.git/worktrees/a", commonDir: "/r/.git",
             head: .branch(name: "feat", oid: "abc"), commitsNotOnAnyRemote: .init(value: 0, isCapped: false),
-            workingTree: .init(), defaultBranch: .init(ref: "refs/remotes/origin/main", source: .originHEAD),
+            workingTree: .init(), stash: .init(total: 0, mentioningBranch: 0, newestDate: nil),
+            defaultBranch: .init(ref: "refs/remotes/origin/main", source: .originHEAD),
             isMergedIntoDefault: true,
             ignored: .init(count: 0, isLowerBound: false, preciousPaths: [], unclassifiedPaths: []),
-            hiddenFromStatus: .init(), submodules: [], stash: .init(total: 0, mentioningBranch: 0, newestDate: nil))
+            hiddenFromStatus: .init(), submodules: [])
     }
 
     func baseFacts() -> WorktreeFacts {
