@@ -349,10 +349,12 @@ public class DeletionSafetyTests
     public void InUse_is_probed_per_item_right_before_each_move()
     {
         using var lab = new Lab();
-        var a = lab.ItemFor(lab.CreateFile(@"p\j1.tmp"));
+        string aPath = lab.CreateFile(@"p\j1.tmp");
+        var a = lab.ItemFor(aPath);
         var b = lab.ItemFor(lab.CreateFile(@"p\j2.tmp"));
         var probe = new FakeProbe();
-        var engine = lab.Engine(new FakeTrash(), probe, new FakePinner());
+        var fp = new RecycledIdentityProbe { ForRecycled = WindowsFileProbe.Default.Identity(aPath) };
+        var engine = lab.Engine(new FakeTrash(), probe, new FakePinner(), fp);
         var plan = engine.Plan(new[] { a, b });
         probe.Calls.Clear();
         // Item b becomes held only after the plan: a per-item probe at execute must see it.
