@@ -26,15 +26,17 @@ preview first, writes an audit log, and never touches credentials, auth or confi
 
 > **Free public beta.** Some planned features are labeled **Pro — free during beta**.
 
-1. Download `AI-Disk-Keeper-<version>.dmg` from the [Releases](https://github.com/datntpro/ai-disk-keeper/releases) page.
+1. Download the DMG (`AI-Disk-Keeper-<version>.dmg`; this name must match `scripts/release-local.sh`) from the [Releases](https://github.com/datntpro/ai-disk-keeper/releases) page.
 2. Open the DMG and drag **AI Disk Keeper** into **Applications**. Eject the DMG.
 3. **First open (Gatekeeper):** if macOS says the app can't be verified, Control-click (right-click) the app → **Open** → **Open**.
    Or go to System Settings → Privacy & Security → **Open Anyway**. You only need to do this once.
 4. **Full Disk Access (recommended):** to measure protected folders, go to System Settings → Privacy & Security →
    **Full Disk Access**, click **+**, add AI Disk Keeper, switch it on, then relaunch the app. The app still works without it, with less coverage.
-5. **Uninstall:** quit the app, drag **AI Disk Keeper** from Applications to the Trash. Optionally remove its local data
-   (settings, cache, history, audit log) from `~/Library/Application Support/AI Disk Keeper` and
-   `~/Library/Preferences/io.github.datntpro.aidiskkeeper.plist`, and remove it from Full Disk Access.
+5. **Uninstall:** quit the app. Turn off **Open at login** in its settings (or System Settings › General › Login Items).
+   If you installed the command-line tool, delete the `~/.local/bin/adk` symlink. Drag **AI Disk Keeper** from Applications to the Trash.
+   Optionally remove its local data (settings, `audit.jsonl`, history, archives, status files) with
+   `rm -rf ~/Library/Application\ Support/AIDiskKeeper`, delete `~/Library/Preferences/io.github.datntpro.aidiskkeeper.plist`,
+   and remove it from Full Disk Access.
 
 **Windows:** preview, coming later.
 
