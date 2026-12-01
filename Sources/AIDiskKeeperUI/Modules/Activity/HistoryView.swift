@@ -127,7 +127,7 @@ struct HistoryView: View {
                     TableColumn(HistoryCopy.colPath) { r in Text(r.path).lineLimit(1).truncationMode(.middle).help(r.path) }
                     TableColumn(HistoryCopy.colSize) { r in Text(Formatting.bytes(r.bytes)).monospacedDigit() }.width(90)
                     TableColumn(HistoryCopy.colResult) { r in Text(HistoryCopy.result(r.result)) }.width(130)
-                    TableColumn(HistoryCopy.colReason) { r in Text(r.error ?? r.reasons.joined(separator: ", ")).lineLimit(1).foregroundStyle(.adkText2) }
+                    TableColumn(HistoryCopy.colReason) { r in Text(r.error ?? r.reasons.map(CleanupCopy.historyReason).joined(separator: ", ")).lineLimit(1).foregroundStyle(.adkText2) }
                     TableColumn(HistoryCopy.colActions) { r in
                         if r.trashPath != nil {
                             let ok = model.canRevealInTrash(r)
