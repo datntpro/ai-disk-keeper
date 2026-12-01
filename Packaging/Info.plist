@@ -19,6 +19,6 @@
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key><false/>
-	<key>NSHumanReadableCopyright</key><string>© 2026 AI Disk Keeper contributors</string>
+	<key>NSHumanReadableCopyright</key><string>© 2026 Ngô Tiến Đạt. All rights reserved.</string>
 </dict>
 </plist>
