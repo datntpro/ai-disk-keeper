@@ -74,7 +74,7 @@ public sealed class WindowsParentPinner : IParentPinner
         }
         ulong index = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
         return new ParentPin(new ItemFingerprint(ItemKind.Directory, info.VolumeSerialNumber, index, true), h,
-            () => FinalPath(h));
+            () => OperatingSystem.IsWindows() ? FinalPath(h) : null);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
