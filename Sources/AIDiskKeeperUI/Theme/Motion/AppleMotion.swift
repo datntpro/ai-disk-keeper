@@ -19,6 +19,12 @@ enum AppleMotion {
     // MARK: Result list rows — each row 75 ms after the previous, slide up + fade in.
     static let rowStagger: TimeInterval = 0.075
     static let rowSlide: CGFloat = 8
+    /// Upper bound on the entrance delay of any row, so long lists never leave rows hidden for seconds (#230).
+    static let rowStaggerMax: TimeInterval = 0.3
+    /// Delay before row `index` starts its entrance: `index * 75 ms`, capped at `rowStaggerMax`.
+    static func rowDelay(index: Int) -> TimeInterval { min(Double(max(index, 0)) * rowStagger, rowStaggerMax) }
+    /// Time after which every row's entrance has finished (longest delay + spring settle margin).
+    static let rowEntranceTotal: TimeInterval = rowStaggerMax + 0.5
     static let rowAppear = Animation.spring(response: 0.4, dampingFraction: 0.86)
 
     // MARK: Selection tick — 60% → 100%, decelerating (~0.35 s spring).
@@ -77,7 +83,7 @@ struct AppleStaggeredAppear: ViewModifier {
             .offset(y: visible ? 0 : AppleMotion.rowSlide)
             .onAppear {
                 guard animate, !shown else { return }
-                withAnimation(AppleMotion.rowAppear.delay(Double(index) * AppleMotion.rowStagger)) { shown = true }
+                withAnimation(AppleMotion.rowAppear.delay(AppleMotion.rowDelay(index: index))) { shown = true }
             }
     }
 }
