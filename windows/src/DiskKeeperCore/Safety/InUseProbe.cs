@@ -15,10 +15,18 @@ public sealed class InUseSnapshot
     /// <summary>Item path (exactly as supplied) to the process holding it. Only held paths appear.</summary>
     public IReadOnlyDictionary<string, ProcessHold> Holders { get; }
 
-    public InUseSnapshot(bool readable, IReadOnlyDictionary<string, ProcessHold> holders)
+    /// <summary>
+    /// Paths the probe could not check (a Restart Manager error, an unreadable directory). A path listed here
+    /// is "unknown", never "not in use": cleanup blocks it (fail closed, #212).
+    /// </summary>
+    public IReadOnlySet<string> Unknown { get; }
+
+    public InUseSnapshot(bool readable, IReadOnlyDictionary<string, ProcessHold> holders,
+        IReadOnlySet<string>? unknown = null)
     {
         Readable = readable;
         Holders = holders;
+        Unknown = unknown ?? new HashSet<string>(StringComparer.Ordinal);
     }
 
     public static readonly InUseSnapshot Unreadable =
@@ -26,6 +34,9 @@ public sealed class InUseSnapshot
 
     public static InUseSnapshot FromHolders(IReadOnlyDictionary<string, ProcessHold> holders)
         => new(true, holders);
+
+    public static InUseSnapshot FromHolders(IReadOnlyDictionary<string, ProcessHold> holders, IReadOnlySet<string> unknown)
+        => new(true, holders, unknown);
 }
 
 /// <summary>

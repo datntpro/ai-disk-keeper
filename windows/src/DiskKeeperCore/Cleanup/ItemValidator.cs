@@ -185,6 +185,8 @@ internal sealed class ItemValidator
         if (!snapshot.Readable) { outList.Add(CleanupBlocker.InUseUnknown); return outList; }
         if (snapshot.Holders.TryGetValue(item.Path, out var holder))
             outList.Add(CleanupBlocker.InUse(holder.Name, holder.Pid));
+        else if (snapshot.Unknown.Contains(item.Path))
+            outList.Add(CleanupBlocker.InUseUnknown); // the probe could not check this item: never "not in use"
         return outList;
     }
 
@@ -206,7 +208,7 @@ internal sealed class ItemValidator
         return true;
     }
 
-    private static string ParentOf(string path)
+    internal static string ParentOf(string path)
     {
         var comps = WindowsPath.Components(path);
         if (comps.Count <= 1) return string.Empty;

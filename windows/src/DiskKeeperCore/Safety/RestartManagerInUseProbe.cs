@@ -17,76 +17,115 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
     /// <summary>At most this many files are sampled inside a directory item before asking the Restart Manager.</summary>
     public const int MaxFilesPerDirectory = 64;
 
+    /// <summary>Files to register for one item. <see cref="Failed"/> = they could not be listed (unknown, not "free").</summary>
+    public readonly record struct ResourceSet(IReadOnlyList<string> Files, bool Failed);
+
+    /// <summary>Outcome of one Restart Manager query. <see cref="Ok"/> false = the API errored (unknown, not "free").</summary>
+    public readonly record struct RmResult(bool Ok, ProcessHold? Holder);
+
+    public delegate RmResult RmQuery(IReadOnlyList<string> resources, int selfPid);
+
     public static readonly RestartManagerInUseProbe Instance = new();
+
+    private readonly Func<string, ResourceSet> _resources;
+    private readonly RmQuery _query;
+    private readonly bool _supported;
+
+    public RestartManagerInUseProbe() : this(ResourceFilesFor, QueryRestartManager, OperatingSystem.IsWindows()) { }
+
+    /// <summary>Seam for tests: a fake resource lister and Restart Manager query.</summary>
+    public RestartManagerInUseProbe(Func<string, ResourceSet> resources, RmQuery query, bool supported = true)
+    {
+        _resources = resources;
+        _query = query;
+        _supported = supported;
+    }
 
     public InUseSnapshot Probe(IReadOnlyList<string> paths, CancellationToken ct)
     {
-        if (!OperatingSystem.IsWindows()) return InUseSnapshot.Unreadable;
+        if (!_supported) return InUseSnapshot.Unreadable;
 
         var holders = new Dictionary<string, ProcessHold>(StringComparer.Ordinal);
+        var unknown = new HashSet<string>(StringComparer.Ordinal);
         int self = Environment.ProcessId;
         foreach (var path in paths)
         {
             ct.ThrowIfCancellationRequested();
-            var resources = ResourceFilesFor(path);
-            if (resources.Count == 0) continue;
-            if (HolderOf(resources, self) is ProcessHold holder)
-                holders[path] = holder;
+            RmResult r;
+            try
+            {
+                var set = _resources(path);
+                if (set.Failed) { unknown.Add(path); continue; }
+                if (set.Files.Count == 0) continue; // the item does not exist: the Missing blocker owns that
+                r = _query(set.Files, self);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { unknown.Add(path); continue; }
+
+            // Fail closed (#212): an RM error is "unknown", never "nothing holds it".
+            if (!r.Ok) unknown.Add(path);
+            else if (r.Holder is { } holder) holders[path] = holder;
         }
-        return InUseSnapshot.FromHolders(holders);
+        return InUseSnapshot.FromHolders(holders, unknown);
     }
 
-    private static IReadOnlyList<string> ResourceFilesFor(string path)
+    private static ResourceSet ResourceFilesFor(string path)
     {
         try
         {
-            if (File.Exists(path)) return new[] { path };
-            if (!Directory.Exists(path)) return Array.Empty<string>();
+            if (File.Exists(path)) return new ResourceSet(new[] { path }, false);
+            if (!Directory.Exists(path)) return new ResourceSet(Array.Empty<string>(), false);
         }
-        catch { return Array.Empty<string>(); }
+        catch { return new ResourceSet(Array.Empty<string>(), true); }
 
         var files = new List<string> { path }; // the directory handle itself, plus a bounded sample inside it
         try
         {
-            var options = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false };
+            var options = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = false };
             foreach (var f in Directory.EnumerateFiles(path, "*", options))
             {
                 files.Add(f);
                 if (files.Count >= MaxFilesPerDirectory + 1) break;
             }
         }
-        catch { /* best effort: the directory handle alone is still registered */ }
-        return files;
+        catch { return new ResourceSet(files, true); } // could not list the directory: unknown, not "free"
+        return new ResourceSet(files, false);
+    }
+
+    private static RmResult QueryRestartManager(IReadOnlyList<string> resources, int self)
+    {
+        if (!OperatingSystem.IsWindows()) return new RmResult(false, null);
+        return QueryWindows(resources, self);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static ProcessHold? HolderOf(IReadOnlyList<string> resources, int self)
+    private static RmResult QueryWindows(IReadOnlyList<string> resources, int self)
     {
         string sessionKey = Guid.NewGuid().ToString();
         int rc = RmStartSession(out uint session, 0, sessionKey);
-        if (rc != 0) return null;
+        if (rc != 0) return new RmResult(false, null);
         try
         {
             rc = RmRegisterResources(session, (uint)resources.Count, resources.ToArray(), 0, null, 0, null);
-            if (rc != 0) return null;
+            if (rc != 0) return new RmResult(false, null);
 
             uint needed = 0, have = 0, rebootReasons = 0;
             rc = RmGetList(session, out needed, ref have, null, ref rebootReasons);
-            if (needed == 0) return null;                       // nothing holds it
-            if (rc != 0 && rc != ERROR_MORE_DATA) return null;
+            if (rc == 0 && needed == 0) return new RmResult(true, null);   // nothing holds it
+            if (rc != 0 && rc != ERROR_MORE_DATA) return new RmResult(false, null);
 
             var info = new RM_PROCESS_INFO[needed];
             have = needed;
             rc = RmGetList(session, out needed, ref have, info, ref rebootReasons);
-            if (rc != 0) return null;
+            if (rc != 0) return new RmResult(false, null);
 
             for (uint i = 0; i < have; i++)
             {
                 int pid = info[i].Process.dwProcessId;
                 if (pid == self || pid <= 0) continue;
-                return new ProcessHold(pid, info[i].strAppName ?? string.Empty);
+                return new RmResult(true, new ProcessHold(pid, info[i].strAppName ?? string.Empty));
             }
-            return null;
+            return new RmResult(true, null);
         }
         finally
         {

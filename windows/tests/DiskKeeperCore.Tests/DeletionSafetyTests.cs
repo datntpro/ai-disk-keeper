@@ -1,0 +1,530 @@
+using DiskKeeperCore.Cleanup;
+using DiskKeeperCore.FS;
+using DiskKeeperCore.Model;
+using DiskKeeperCore.Safety;
+using Xunit;
+
+namespace DiskKeeperCore.Tests;
+
+/// <summary>W-SEC1: Recycle Bin confirmation (#214), parent pin + post-move identity (#211), in-use fail-closed (#212).</summary>
+public class DeletionSafetyTests
+{
+    // MARK: #214 delete-sink + precheck (portable, no COM)
+
+    [Fact]
+    public void Sink_without_recycle_flag_cancels_and_refuses()
+    {
+        var t = new RecycleDeleteTracker();
+        Assert.Equal(RecycleDeleteTracker.HrErrorCancelled, t.PreDelete(0));
+        t.PostDelete(0, @"C:\$Recycle.Bin\x"); // even if the shell then reports success
+        var r = t.ToResult(aborted: false);
+        Assert.False(r.Success);
+        Assert.True(r.Unsupported);
+        Assert.Contains("left alone", r.Error);
+    }
+
+    [Fact]
+    public void Sink_with_recycle_flag_and_path_succeeds()
+    {
+        var t = new RecycleDeleteTracker();
+        Assert.Equal(0, t.PreDelete(RecycleDeleteTracker.TsfDeleteRecycleIfPossible));
+        t.PostDelete(0, @"C:\$Recycle.Bin\S-1\$R123");
+        var r = t.ToResult(false);
+        Assert.True(r.Success);
+        Assert.Equal(@"C:\$Recycle.Bin\S-1\$R123", r.RecycledPath);
+    }
+
+    [Fact]
+    public void Sink_success_without_recycled_path_is_not_success()
+    {
+        var t = new RecycleDeleteTracker();
+        t.PreDelete(RecycleDeleteTracker.TsfDeleteRecycleIfPossible);
+        t.PostDelete(0, null);
+        Assert.False(t.ToResult(false).Success);
+    }
+
+    [Fact]
+    public void Sink_failed_hresult_or_aborted_is_failure()
+    {
+        var t = new RecycleDeleteTracker();
+        t.PreDelete(RecycleDeleteTracker.TsfDeleteRecycleIfPossible);
+        t.PostDelete(unchecked((int)0x80004005), @"C:\x");
+        Assert.False(t.ToResult(false).Success);
+
+        var t2 = new RecycleDeleteTracker();
+        t2.PreDelete(RecycleDeleteTracker.TsfDeleteRecycleIfPossible);
+        t2.PostDelete(0, @"C:\x");
+        Assert.False(t2.ToResult(aborted: true).Success);
+    }
+
+    [Theory]
+    [InlineData(DriveType.Removable)]
+    [InlineData(DriveType.Network)]
+    [InlineData(DriveType.Unknown)]
+    [InlineData(DriveType.NoRootDirectory)]
+    public void Precheck_refuses_volumes_without_a_bin(DriveType type)
+    {
+        var r = RecycleBinPrecheck.Evaluate(@"E:\data\x", _ => type, _ => "NTFS");
+        Assert.NotNull(r);
+        Assert.True(r!.Value.Unsupported);
+        Assert.False(string.IsNullOrEmpty(r.Value.Error));
+    }
+
+    [Fact]
+    public void Precheck_refuses_unc_and_lookup_failures_but_allows_fixed()
+    {
+        Assert.NotNull(RecycleBinPrecheck.Evaluate(@"\\server\share\x", _ => DriveType.Fixed, _ => "NTFS"));
+        Assert.NotNull(RecycleBinPrecheck.Evaluate(@"\\?\UNC\server\share\x", _ => DriveType.Fixed, _ => "NTFS"));
+        Assert.NotNull(RecycleBinPrecheck.Evaluate(@"C:\x", _ => null, _ => "NTFS"));
+        Assert.NotNull(RecycleBinPrecheck.Evaluate(@"C:\x", _ => throw new IOException(), _ => "NTFS"));
+        Assert.Null(RecycleBinPrecheck.Evaluate(@"C:\x", _ => DriveType.Fixed, _ => "NTFS"));
+    }
+
+    [Fact]
+    public void Exception_after_cancel_stays_a_refusal_not_a_failure()
+    {
+        var t = new RecycleDeleteTracker();
+        t.PreDelete(0); // over quota: no recycle flag -> cancelled
+        var r = t.ToResultOnException(RecycleDeleteTracker.HrErrorCancelled, "cancelled");
+        Assert.True(r.Unsupported);
+        Assert.Contains("left alone", r.Error);
+
+        var other = new RecycleDeleteTracker();
+        other.PreDelete(RecycleDeleteTracker.TsfDeleteRecycleIfPossible);
+        var f = other.ToResultOnException(unchecked((int)0x80004005), "boom");
+        Assert.False(f.Unsupported);
+        Assert.False(f.Success);
+    }
+
+    [Theory]
+    [InlineData("FAT32")]
+    [InlineData("exFAT")]
+    [InlineData("FAT")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Precheck_refuses_fixed_volumes_without_stable_file_ids(string? fs)
+    {
+        var r = RecycleBinPrecheck.Evaluate(@"D:\x", _ => DriveType.Fixed, _ => fs);
+        Assert.NotNull(r);
+        Assert.True(r!.Value.Unsupported);
+        Assert.Contains("left alone", r.Value.Error);
+    }
+
+    [Theory]
+    [InlineData("NTFS")]
+    [InlineData("ntfs")]
+    [InlineData("ReFS")]
+    public void Precheck_allows_ntfs_and_refs(string fs)
+        => Assert.Null(RecycleBinPrecheck.Evaluate(@"D:\x", _ => DriveType.Fixed, _ => fs));
+
+    [Fact]
+    public void Precheck_refuses_when_file_system_lookup_throws()
+        => Assert.NotNull(RecycleBinPrecheck.Evaluate(@"D:\x", _ => DriveType.Fixed, _ => throw new IOException()));
+
+    // MARK: #212 Restart Manager probe (portable, fake RM)
+
+    private static RestartManagerInUseProbe Rm(Func<string, RestartManagerInUseProbe.ResourceSet>? res,
+        RestartManagerInUseProbe.RmQuery query)
+        => new(res ?? (p => new RestartManagerInUseProbe.ResourceSet(new[] { p }, false)), query, supported: true);
+
+    [Fact]
+    public void RmError_marks_path_unknown_not_free()
+    {
+        var snap = Rm(null, (_, _) => new(false, null)).Probe(new[] { @"C:\a" }, default);
+        Assert.True(snap.Readable);
+        Assert.Contains(@"C:\a", snap.Unknown);
+        Assert.Empty(snap.Holders);
+    }
+
+    [Fact]
+    public void RmThrow_and_unlistable_directory_are_unknown()
+    {
+        var snap = Rm(p => p.EndsWith("dir") ? new(Array.Empty<string>(), true) : new(new[] { p }, false),
+            (_, _) => throw new InvalidOperationException()).Probe(new[] { @"C:\dir", @"C:\f" }, default);
+        Assert.Contains(@"C:\dir", snap.Unknown);
+        Assert.Contains(@"C:\f", snap.Unknown);
+    }
+
+    [Fact]
+    public void Rm_holder_and_clean_results_are_reported_without_unknown()
+    {
+        var snap = Rm(null, (r, _) => r[0] == @"C:\held" ? new(true, new ProcessHold(7, "a.exe")) : new(true, null))
+            .Probe(new[] { @"C:\held", @"C:\free" }, default);
+        Assert.Equal(7, snap.Holders[@"C:\held"].Pid);
+        Assert.DoesNotContain(@"C:\free", snap.Holders.Keys);
+        Assert.Empty(snap.Unknown);
+    }
+
+    [Fact]
+    public void InUseBlockers_blocks_unknown_path()
+    {
+        var snap = InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold>(),
+            new HashSet<string>(StringComparer.Ordinal) { @"C:\a" });
+        Assert.Contains(NewValidator().InUseBlockers(PlainItem(@"C:\a"), snap), b => b.Code == BlockerCode.InUseUnknown);
+        Assert.Empty(NewValidator().InUseBlockers(PlainItem(@"C:\b"), snap));
+    }
+
+    private static ItemValidator NewValidator()
+    {
+        var guard = new ProtectedPaths(WindowsEnvironment.FromProfile(@"C:\Users\dat", @"C:\Users\dat\AppData\Local\Temp"),
+            null, IdentityPathResolver.Instance);
+        return new ItemValidator(guard, IdentityPathResolver.Instance, NullFileProbe.Instance, ChangeTolerance.Default, 100);
+    }
+
+    private static ScanItem PlainItem(string path) => ScanItem.Create(
+        path: path, displayName: "x", tool: new ToolId("test"), category: ItemCategory.BuildArtifact,
+        sizeAllocated: 1, sizeLogical: 1, fileCount: 1, lastModified: DateTimeOffset.UnixEpoch.AddYears(50),
+        tier: RiskTier.Safe, explanation: "", ruleId: "rule.t", cleanup: CleanupMethod.Trash);
+
+    // MARK: Engine tests on the real filesystem (Windows CI)
+
+    private sealed class FakeTrash : ITrashAdapter
+    {
+        public Func<string, TrashResult> Behavior = p => TrashResult.Ok(p + @"\$recycled");
+        public readonly List<string> Calls = new();
+        public Action? OnCall;
+        public TrashResult TrashToRecycleBin(string path)
+        {
+            Calls.Add(path);
+            OnCall?.Invoke();
+            return Behavior(path);
+        }
+    }
+
+    private sealed class FakeProbe : IInUseProbe
+    {
+        public Func<IReadOnlyList<string>, InUseSnapshot> Behavior =
+            _ => InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold>());
+        public readonly List<IReadOnlyList<string>> Calls = new();
+        public InUseSnapshot Probe(IReadOnlyList<string> paths, CancellationToken ct) { Calls.Add(paths); return Behavior(paths); }
+    }
+
+    private sealed class FakePinner : IParentPinner
+    {
+        public Func<string, ParentPin?> Behavior = _ => new ParentPin(ItemFingerprint.OfKind(ItemKind.Directory));
+        public int Open;
+        public ParentPin? Pin(string parentPath)
+        {
+            var p = Behavior(parentPath);
+            if (p is null) return null;
+            Open++;
+            return new ParentPin(p.Fingerprint, new Releaser(this), p.CanVerifyPath ? () => p.CurrentPath() : null);
+        }
+        private sealed class Releaser : IDisposable
+        {
+            private readonly FakePinner _o;
+            public Releaser(FakePinner o) => _o = o;
+            public void Dispose() => _o.Open--;
+        }
+    }
+
+    private sealed class RecycledIdentityProbe : IFileProbe
+    {
+        public FileIdentity? ForRecycled;
+        public long? AllocatedSize(string path) => WindowsFileProbe.Default.AllocatedSize(path);
+        public FileIdentity? Identity(string path)
+            => path.EndsWith("$recycled", StringComparison.Ordinal) ? ForRecycled : WindowsFileProbe.Default.Identity(path);
+    }
+
+    private sealed class Lab : IDisposable
+    {
+        public string Base = Path.Combine(Path.GetTempPath(), "adk-sec1-" + Guid.NewGuid().ToString("N"));
+        public string Home => Path.Combine(Base, "home");
+        public string TempDir => Path.Combine(Home, "AppData", "Local", "Temp");
+        public Lab() => Directory.CreateDirectory(TempDir);
+
+        public string CreateFile(string rel)
+        {
+            string p = Path.Combine(Home, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+            File.WriteAllText(p, "x");
+            return p;
+        }
+
+        public ScanItem ItemFor(string path)
+        {
+            var r = new FileSizer(WindowsFileProbe.Default).Size(path);
+            return ScanItem.Create(path: path, displayName: Path.GetFileName(path), tool: new ToolId("test"),
+                category: ItemCategory.BuildArtifact, sizeAllocated: r.AllocatedBytes, sizeLogical: r.LogicalBytes,
+                fileCount: r.FileCount, lastModified: r.NewestModification, tier: RiskTier.Safe, explanation: "",
+                ruleId: "rule." + Path.GetFileName(path), cleanup: CleanupMethod.Trash);
+        }
+
+        public CleanupEngine Engine(ITrashAdapter trash, IInUseProbe probe, IParentPinner pinner, IFileProbe? fp = null)
+        {
+            var env = WindowsEnvironment.FromProfile(Home, TempDir);
+            var guard = new ProtectedPaths(env, null, Win32PathResolver.Instance);
+            return new CleanupEngine(guard, Win32PathResolver.Instance, new AuditLog(Path.Combine(Base, "audit.jsonl")),
+                trash, probe, fp ?? WindowsFileProbe.Default, null, null, pinner);
+        }
+
+        public void Dispose() { try { Directory.Delete(Base, true); } catch { } }
+    }
+
+    private static CleanupOutcome RunOne(CleanupEngine e, ScanItem item)
+    {
+        var plan = e.Plan(new[] { item });
+        Assert.True(plan.Entries.Single().IsExecutable,
+            string.Join(",", plan.Entries.Single().Blockers.Select(b => b.AuditReason)));
+        return e.Execute(plan).Results.Single().Outcome;
+    }
+
+    [WindowsOnlyFact]
+    public void Trash_success_without_recycled_path_is_failed_not_trashed()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\a.tmp"));
+        var trash = new FakeTrash { Behavior = _ => TrashResult.Ok(null) };
+        var outcome = RunOne(lab.Engine(trash, new FakeProbe(), new FakePinner()), item);
+        Assert.IsType<CleanupOutcome.Failed>(outcome);
+    }
+
+    [WindowsOnlyFact]
+    public void Non_recyclable_target_is_skipped_with_reason()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\b.tmp"));
+        var trash = new FakeTrash { Behavior = _ => TrashResult.Refused("USB drives have no Recycle Bin") };
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(RunOne(lab.Engine(trash, new FakeProbe(), new FakePinner()), item));
+        var b = Assert.Single(outcome.Blockers);
+        Assert.Equal(BlockerCode.TrashUnsupported, b.Code);
+        Assert.Contains("USB", b.Message);
+    }
+
+    [WindowsOnlyFact]
+    public void Parent_swapped_between_plan_and_execute_is_skipped()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\c.tmp"));
+        var pinner = new FakePinner { Behavior = _ => new ParentPin(new ItemFingerprint(ItemKind.Directory, 1, 100, true)) };
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), pinner);
+        var plan = engine.Plan(new[] { item });
+        pinner.Behavior = _ => new ParentPin(new ItemFingerprint(ItemKind.Directory, 1, 999, true)); // swapped
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain);
+        Assert.Empty(trash.Calls);
+    }
+
+    [WindowsOnlyFact]
+    public void Unpinnable_parent_at_execute_is_skipped()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\d.tmp"));
+        var pinner = new FakePinner();
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), pinner);
+        var plan = engine.Plan(new[] { item });
+        pinner.Behavior = _ => null;
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain);
+        Assert.Empty(trash.Calls);
+    }
+
+    [WindowsOnlyFact]
+    public void Parent_is_pinned_during_the_move_and_released_after()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\e.tmp"));
+        var pinner = new FakePinner();
+        int openDuringTrash = -1;
+        var trash = new FakeTrash();
+        trash.OnCall = () => openDuringTrash = pinner.Open;
+        RunOne(lab.Engine(trash, new FakeProbe(), pinner), item);
+        Assert.Equal(1, openDuringTrash);
+        Assert.Equal(0, pinner.Open);
+    }
+
+    [WindowsOnlyFact]
+    public void Moved_item_with_different_identity_is_failed_not_trashed()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\f.tmp"));
+        var fp = new RecycledIdentityProbe { ForRecycled = new FileIdentity(1, 2, 1) };
+        var outcome = Assert.IsType<CleanupOutcome.Failed>(
+            RunOne(lab.Engine(new FakeTrash(), new FakeProbe(), new FakePinner(), fp), item));
+        Assert.Contains("not the one that was planned", outcome.Error);
+    }
+
+    [WindowsOnlyFact]
+    public void Moved_item_with_matching_identity_is_trashed()
+    {
+        using var lab = new Lab();
+        string path = lab.CreateFile(@"p\g.tmp");
+        var item = lab.ItemFor(path);
+        var fp = new RecycledIdentityProbe { ForRecycled = WindowsFileProbe.Default.Identity(path) };
+        Assert.IsType<CleanupOutcome.Trashed>(
+            RunOne(lab.Engine(new FakeTrash(), new FakeProbe(), new FakePinner(), fp), item));
+    }
+
+    [WindowsOnlyFact]
+    public void InUse_probe_unknown_at_execute_blocks()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\h.tmp"));
+        var probe = new FakeProbe();
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, probe, new FakePinner());
+        var plan = engine.Plan(new[] { item });
+        probe.Behavior = ps => InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold>(),
+            new HashSet<string>(ps, StringComparer.Ordinal)); // RM errored for this item
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.InUseUnknown);
+        Assert.Empty(trash.Calls);
+    }
+
+    [WindowsOnlyFact]
+    public void InUse_probe_throwing_at_execute_blocks()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\i.tmp"));
+        var probe = new FakeProbe();
+        var engine = lab.Engine(new FakeTrash(), probe, new FakePinner());
+        var plan = engine.Plan(new[] { item });
+        probe.Behavior = _ => throw new InvalidOperationException("rm");
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.InUseUnknown);
+    }
+
+    [WindowsOnlyFact]
+    public void InUse_is_probed_per_item_right_before_each_move()
+    {
+        using var lab = new Lab();
+        string aPath = lab.CreateFile(@"p\j1.tmp");
+        var a = lab.ItemFor(aPath);
+        var b = lab.ItemFor(lab.CreateFile(@"p\j2.tmp"));
+        var probe = new FakeProbe();
+        var fp = new RecycledIdentityProbe { ForRecycled = WindowsFileProbe.Default.Identity(aPath) };
+        var engine = lab.Engine(new FakeTrash(), probe, new FakePinner(), fp);
+        var plan = engine.Plan(new[] { a, b });
+        probe.Calls.Clear();
+        // Item b becomes held only after the plan: a per-item probe at execute must see it.
+        probe.Behavior = ps => ps[0] == b.Path
+            ? InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold> { [b.Path] = new ProcessHold(9, "x.exe") })
+            : InUseSnapshot.FromHolders(new Dictionary<string, ProcessHold>());
+        var report = engine.Execute(plan);
+        Assert.All(probe.Calls, c => Assert.Single(c));
+        Assert.IsType<CleanupOutcome.Trashed>(report.Results[0].Outcome);
+        var skipped = Assert.IsType<CleanupOutcome.Skipped>(report.Results[1].Outcome);
+        Assert.Contains(skipped.Blockers, x => x.Code == BlockerCode.InUse);
+    }
+
+    // MARK: Real pinner + real IFileOperation (Windows CI)
+
+    private static void Junction(string link, string target)
+    {
+        var r = DiskKeeperCore.Git.DefaultProcessRunner.Instance.Run(
+            "cmd.exe", new[] { "/c", "mklink", "/J", link, target }, null, null, TimeSpan.FromSeconds(30), default);
+        Assert.True(r.Succeeded, $"mklink /J failed: {r.Stderr}{r.Stdout}");
+    }
+
+    [WindowsOnlyFact]
+    public void Real_pinner_and_real_recycle_bin_end_to_end_is_trashed()
+    {
+        using var lab = new Lab();
+        string path = lab.CreateFile(@"p\real.tmp");
+        var item = lab.ItemFor(path);
+        var engine = lab.Engine(RecycleBinTrashAdapter.Instance, new FakeProbe(), new WindowsParentPinner(), WindowsFileProbe.Default);
+        var plan = engine.Plan(new[] { item });
+        Assert.True(plan.Entries.Single().IsExecutable, string.Join(",", plan.Entries.Single().Blockers.Select(b => b.AuditReason)));
+        Assert.True(plan.Entries.Single().ParentFingerprint is { HasIdentity: true });
+        var trashed = Assert.IsType<CleanupOutcome.Trashed>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.False(File.Exists(path));
+        Assert.True(File.Exists(trashed.RecycledPath!), "recycled copy must exist in the bin");
+        try { File.Delete(trashed.RecycledPath!); } catch { }
+    }
+
+    [WindowsOnlyFact]
+    public void Real_pinner_refuses_a_junction_parent_at_plan_time()
+    {
+        using var lab = new Lab();
+        string real = Path.Combine(lab.Home, "realdir");
+        Directory.CreateDirectory(real);
+        File.WriteAllText(Path.Combine(real, "f.tmp"), "x");
+        string link = Path.Combine(lab.Home, "linkdir");
+        Junction(link, real);
+        var item = lab.ItemFor(Path.Combine(link, "f.tmp"));
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), new WindowsParentPinner());
+        var plan = engine.Plan(new[] { item });
+        Assert.False(plan.Entries.Single().IsExecutable);
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain);
+        Assert.Empty(trash.Calls);
+        Assert.True(File.Exists(Path.Combine(real, "f.tmp")));
+    }
+
+    [WindowsOnlyFact]
+    public void Real_pinner_refuses_parent_replaced_by_junction_between_plan_and_execute()
+    {
+        using var lab = new Lab();
+        string path = lab.CreateFile(@"swap\f.tmp");
+        string parent = Path.GetDirectoryName(path)!;
+        var item = lab.ItemFor(path);
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), new WindowsParentPinner());
+        var plan = engine.Plan(new[] { item });
+        Assert.True(plan.Entries.Single().IsExecutable);
+
+        string moved = parent + "_old";
+        Directory.Move(parent, moved);
+        Junction(parent, moved); // same path, now a junction
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(plan).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain);
+        Assert.Empty(trash.Calls);
+    }
+
+    // A sharing violation surfaces as IOException or (access denied) UnauthorizedAccessException.
+    private static void AssertRenameBlocked(Action rename)
+    {
+        var ex = Record.Exception(rename);
+        Assert.True(ex is IOException or UnauthorizedAccessException, "rename should be blocked, got: " + (ex?.ToString() ?? "no exception"));
+    }
+
+    [WindowsOnlyFact]
+    public void Held_pin_blocks_parent_rename_and_grandparent_rename_is_blocked_or_visible()
+    {
+        using var lab = new Lab();
+        string path = lab.CreateFile(@"gp\parent\f.tmp");
+        string parent = Path.GetDirectoryName(path)!;
+        string grand = Path.GetDirectoryName(parent)!;
+        using (var pin = new WindowsParentPinner().Pin(parent))
+        {
+            Assert.NotNull(pin);
+            AssertRenameBlocked(() => Directory.Move(parent, parent + "_x"));
+            // An ancestor rename is normally refused by NTFS while a handle is open below it. If it is ever
+            // allowed, the pinned handle's final path must reveal it (the engine checks this before the move).
+            string before = pin!.CurrentPath()!;
+            Assert.NotNull(before);
+            var ex = Record.Exception(() => Directory.Move(grand, grand + "_x"));
+            if (ex is null)
+                Assert.Contains("gp_x", pin.CurrentPath()!, StringComparison.OrdinalIgnoreCase);
+            else
+                Assert.True(ex is IOException or UnauthorizedAccessException, ex.ToString());
+        }
+
+        // During a real engine move the parent is pinned (rename attempted from inside the trash call).
+        string path2 = lab.CreateFile(@"gp2\parent\g.tmp");
+        string parent2 = Path.GetDirectoryName(path2)!;
+        var item = lab.ItemFor(path2);
+        Exception? renameError = null;
+        var trash = new FakeTrash();
+        trash.OnCall = () => { try { Directory.Move(parent2, parent2 + "_x"); } catch (Exception ex) { renameError = ex; } };
+        var engine = lab.Engine(trash, new FakeProbe(), new WindowsParentPinner());
+        engine.Execute(engine.Plan(new[] { item }));
+        Assert.True(renameError is IOException or UnauthorizedAccessException, "parent rename must be blocked while pinned: " + renameError);
+    }
+
+    [WindowsOnlyFact]
+    public void Unverifiable_pinned_path_refuses_the_move()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\unv.tmp"));
+        var pinner = new FakePinner { Behavior = _ => new ParentPin(ItemFingerprint.OfKind(ItemKind.Directory), null, () => null) };
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), pinner);
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(engine.Plan(new[] { item })).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain && b.Message.Contains("unverifiable"));
+        Assert.Empty(trash.Calls);
+    }
+}
