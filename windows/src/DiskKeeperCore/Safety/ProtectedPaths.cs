@@ -40,7 +40,7 @@ public sealed class ProtectedPaths
         RejectBadRoot(env.Temp, tempKey);
         _roots = new List<IReadOnlyList<string>> { homeKey, tempKey };
 
-        _anchored = BuiltInAnchored.SelectMany(p => Compile(env, p.Template, p.Why)).ToList();
+        _anchored = BuiltInAnchored.SelectMany(p => CompileAnchored(env, p.Template, p.Why)).ToList();
         if (additionalPatterns is not null)
             foreach (var pat in additionalPatterns)
                 _anchored.Add(CompileAdditional(pat));
@@ -189,7 +189,11 @@ public sealed class ProtectedPaths
         }
     }
 
-    /// <summary>Expands a Windows template root token, escaping glob metacharacters in the machine-supplied base.</summary>
+    /// <summary>
+    /// Compiles an exact-only template. These are matched by literal component equality (never
+    /// <see cref="GlobMatcher"/>), so the machine-supplied base dir already matches literally and no
+    /// glob escaping is needed.
+    /// </summary>
     private static IEnumerable<Compiled> Compile(WindowsEnvironment env, string template, string why)
     {
         string? expanded = ExpandTemplate(env, template);
@@ -197,7 +201,41 @@ public sealed class ProtectedPaths
         yield return new Compiled(template, why, WindowsPath.KeyComponents(expanded));
     }
 
+    /// <summary>
+    /// Compiles an anchored template. Anchored templates are matched component-by-component with
+    /// <see cref="GlobMatcher"/>, so glob metacharacters in the machine-supplied base dir (home / AppData /
+    /// ...) are escaped per component; the template's own suffix keeps its glob meaning. This fixes
+    /// issue #176: a profile path containing '[', ']', '*' or '?' used to be read as a glob (e.g. the
+    /// component <c>da[t]</c> as the class <c>[t]</c>), so an anchored rule like <c>~/.aws</c> failed to
+    /// match and the secret was left unprotected. Escaping is fail-closed: it can only make the gate match
+    /// the literal path, never less.
+    /// </summary>
+    private static IEnumerable<Compiled> CompileAnchored(WindowsEnvironment env, string template, string why)
+    {
+        var components = ExpandAnchoredComponents(env, template);
+        if (components is null) yield break;
+        yield return new Compiled(template, why, components);
+    }
+
     private static string? ExpandTemplate(WindowsEnvironment env, string template)
+    {
+        if (SplitTemplate(env, template) is not { } split) return null;
+        return split.BaseDir + split.Suffix;
+    }
+
+    /// <summary>Key components for an anchored template: the literal base dir glob-escaped per component,
+    /// followed by the template suffix (which keeps its glob metacharacters).</summary>
+    private static IReadOnlyList<string>? ExpandAnchoredComponents(WindowsEnvironment env, string template)
+    {
+        if (SplitTemplate(env, template) is not { } split) return null;
+        var comps = WindowsPath.KeyComponents(split.BaseDir).Select(EscapeGlob).ToList();
+        comps.AddRange(WindowsPath.KeyComponents(split.Suffix));
+        return comps;
+    }
+
+    /// <summary>Splits a template into its machine-supplied base dir and the literal suffix after the root
+    /// token. Returns null when the root token is unavailable on this machine.</summary>
+    private static (string BaseDir, string Suffix)? SplitTemplate(WindowsEnvironment env, string template)
     {
         (string token, string baseDir)[] roots =
         {
@@ -209,20 +247,16 @@ public sealed class ProtectedPaths
             ("%TEMP%", env.Temp),
             ("%TMP%", env.Temp),
         };
-        // shortcut: the base dir is substituted literally. Backslash is the Windows separator, so the
-        // macOS trick of backslash-escaping glob metacharacters in the base cannot be used here; a user
-        // profile containing '[' or ']' would be read as a glob class. Real Windows usernames do not, so
-        // this is accepted for v1; revisit if a profile path can carry those characters.
         foreach (var (token, baseDir) in roots)
         {
             if (template == token)
-                return baseDir;
+                return (baseDir, "");
             if (template.StartsWith(token + "\\", StringComparison.Ordinal)
                 || template.StartsWith(token + "/", StringComparison.Ordinal))
-                return baseDir + template.Substring(token.Length);
+                return (baseDir, template.Substring(token.Length));
         }
         // An absolute literal template (already a real path).
-        if (WindowsPath.IsAbsolute(template)) return template;
+        if (WindowsPath.IsAbsolute(template)) return (template, "");
         return null; // unknown token: unavailable on this machine
     }
 
