@@ -251,6 +251,9 @@ public final class SettingsModel {
         archiveSettings.set(minAgeDays: copy.archiveMinAgeDays, keepNewest: copy.archiveKeepNewestPerProject)
         do {
             try store.save(copy)
+            // What the app just wrote came from placeholders, not from the user's rules: it must never be re-read
+            // later as a recovered file. Trust returns only via "Continue with empty rules" or a real reload.
+            inMemoryIsPlaceholder = false
             lastError = nil
             userPolicySaveFailed = false
         } catch {

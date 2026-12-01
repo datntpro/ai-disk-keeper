@@ -162,4 +162,19 @@ final class RulesPolicyFailClosedTests: XCTestCase {
         XCTAssertEqual(onDisk.excludedPaths, ["~/handfixed"])
         XCTAssertEqual(onDisk.showMenuBarItem, !real.showMenuBarItem)
     }
+
+    /// #217 N1: undecodable + moved aside → first save writes defaults → second change must not restore trust.
+    func testMovedAsideThenTwoChangesStaysUntrustedUntilAcknowledged() throws {
+        let file = dir.appendingPathComponent("settings.json")
+        try Data(#"{"schemaVersion":99,"tierOverrides":{"a":"keep"}}"#.utf8).write(to: file)
+        let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
+        XCTAssertTrue(m.userPolicyUnreadable)
+        m.setShowMenuBarItem(!m.settings.showMenuBarItem)
+        m.setUseScanCache(!m.settings.useScanCache)
+        XCTAssertTrue(m.userPolicyUnreadable)
+        XCTAssertFalse(m.userPolicyProvider.isTrusted)
+        XCTAssertNotNil(m.loadWarning)
+        m.acknowledgeUnreadablePolicy()
+        XCTAssertTrue(m.userPolicyProvider.isTrusted)
+    }
 }
