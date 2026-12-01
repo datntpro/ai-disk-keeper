@@ -69,3 +69,8 @@ DerivedData/
 dist/
 *.app
 *.dmg
+
+# Signing material: never commit
+*.p12
+*.p8
+AuthKey_*
