@@ -14664,13 +14664,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings were not saved because the existing file “%@” can't be read. Fix its permissions or move it, then try again."
+            "value" : "Settings were not saved because the existing file “%@” can't be read. Fix its permissions, then choose Reload settings."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập hoặc di chuyển tệp rồi thử lại."
+            "value" : "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập rồi chọn Tải lại cài đặt."
           }
         }
       }
@@ -14703,6 +14703,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Thư mục dự án phải nằm trong thư mục chính của bạn: “%@”."
+          }
+        }
+      }
+    },
+    "settings.error.reloadAction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload settings"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tải lại cài đặt"
           }
         }
       }

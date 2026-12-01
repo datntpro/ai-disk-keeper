@@ -98,4 +98,68 @@ final class RulesPolicyFailClosedTests: XCTestCase {
         XCTAssertTrue(UserPolicy(disabledRuleIDs: ["large.other"]).filtered(report).files.isEmpty)
         XCTAssertEqual(UserPolicy.empty.filtered(report).files.count, 2)
     }
+
+    /// #217 F1: unreadable at launch, user fixes permissions, then changes a setting: their real rules survive.
+    func testFixedPermissionsThenChangeKeepsRealRulesAndMergesChange() throws {
+        let file = dir.appendingPathComponent("settings.json")
+        var real = AppSettings.defaults
+        real.excludedPaths = ["~/keepme"]
+        real.tierOverrides["t.r:x"] = .keep
+        try SettingsStore(fileURL: file).save(real)
+        chmod(file.path, 0)
+        addTeardownBlock { _ = chmod(file.path, 0o600) }
+        guard (try? Data(contentsOf: file)) == nil else { throw XCTSkip("running as root") }
+
+        let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
+        XCTAssertFalse(m.userPolicyProvider.isTrusted)
+        m.setUseScanCache(false)                       // refused while unreadable
+        XCTAssertTrue(m.userPolicySaveFailed)
+        chmod(file.path, 0o600)                        // user fixes it
+        m.setShowMenuBarItem(!m.settings.showMenuBarItem)
+
+        let onDisk = try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: file))
+        XCTAssertEqual(onDisk.excludedPaths, ["~/keepme"])
+        XCTAssertEqual(onDisk.tierOverrides, real.tierOverrides)
+        XCTAssertEqual(onDisk.showMenuBarItem, !real.showMenuBarItem)
+        XCTAssertTrue(m.userPolicyProvider.isTrusted)
+        XCTAssertFalse(m.userPolicyUnreadable)
+    }
+
+    func testReloadSettingsAdoptsFixedFileAndStaysClosedWhileUnreadable() throws {
+        let file = dir.appendingPathComponent("settings.json")
+        var real = AppSettings.defaults
+        real.excludedPaths = ["~/keepme"]
+        try SettingsStore(fileURL: file).save(real)
+        chmod(file.path, 0)
+        addTeardownBlock { _ = chmod(file.path, 0o600) }
+        guard (try? Data(contentsOf: file)) == nil else { throw XCTSkip("running as root") }
+        let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
+        XCTAssertFalse(m.reloadSettings())
+        XCTAssertFalse(m.userPolicyProvider.isTrusted)
+        chmod(file.path, 0o600)
+        XCTAssertTrue(m.reloadSettings())
+        XCTAssertEqual(m.settings.excludedPaths, ["~/keepme"])
+        XCTAssertTrue(m.userPolicyProvider.isTrusted)
+    }
+
+    /// Same, for a file that was undecodable and could not be moved aside (a directory at the path stands in for it).
+    func testUndecodableFixedByHandThenChangeKeepsRealRules() throws {
+        let sub = dir.appendingPathComponent("ud")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        let file = sub.appendingPathComponent("settings.json")
+        try Data("{not json".utf8).write(to: file)
+        chmod(sub.path, 0o500)   // can't move it aside
+        addTeardownBlock { _ = chmod(sub.path, 0o700) }
+        guard access(sub.path, W_OK) != 0 else { throw XCTSkip("running as root") }
+        let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
+        XCTAssertTrue(m.userPolicyUnreadable)
+        chmod(sub.path, 0o700)
+        var real = AppSettings.defaults
+        real.excludedPaths = ["~/handfixed"]
+        try DiskKeeperJSON.makeEncoder(pretty: true).encode(real).write(to: file)   // user repairs it by hand
+        m.setShowMenuBarItem(!m.settings.showMenuBarItem)
+        let onDisk = try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: file))
+        XCTAssertEqual(onDisk.excludedPaths, ["~/handfixed"])
+        XCTAssertEqual(onDisk.showMenuBarItem, !real.showMenuBarItem)
+    }
 }

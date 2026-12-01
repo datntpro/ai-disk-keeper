@@ -54,6 +54,14 @@ public struct SettingsStore: Sendable {
         return errno == ENOENT || errno == ENOTDIR
     }
 
+    /// The settings in the file when it is now readable and valid (the user fixed it), else nil. Never moves or writes anything.
+    public func readIfRecovered() -> AppSettings? {
+        guard let data = try? Data(contentsOf: fileURL),
+              let s = try? JSONDecoder().decode(AppSettings.self, from: data),
+              s.schemaVersion >= 1, s.schemaVersion <= AppSettings.currentSchemaVersion else { return nil }
+        return s
+    }
+
     /// Saving never replaces an existing file that can't be read back as valid settings: that file may hold the user's
     /// only copy of their rules.
     func guardExistingFile() throws {

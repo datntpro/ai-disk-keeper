@@ -2,5 +2,6 @@
 PREFIXES = ("settings.error.",)
 
 VI = {
-    "settings.error.existingUnreadable": "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập hoặc di chuyển tệp rồi thử lại.",
+    "settings.error.existingUnreadable": "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập rồi chọn Tải lại cài đặt.",
+    "settings.error.reloadAction": "Tải lại cài đặt",
 }

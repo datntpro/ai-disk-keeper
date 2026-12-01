@@ -73,6 +73,9 @@ public final class SettingsModel {
     /// Set after "Clear scan cache" finishes; the view shows a confirmation.
     public private(set) var scanCacheCleared = false
     @ObservationIgnored private let store: SettingsStore
+    /// The in-memory settings are defaults standing in for a file that couldn't be read at launch. Until the real file
+    /// is re-read, a save must never write them over it.
+    @ObservationIgnored private var inMemoryIsPlaceholder = false
     @ObservationIgnored let environment: PathEnvironment
     @ObservationIgnored private let probe: @Sendable () -> FullDiskAccessStatus
 
@@ -95,6 +98,7 @@ public final class SettingsModel {
         var unreadable = false
         if case .settingsUnreadable? = warning?.code { unreadable = true }
         self.userPolicyUnreadable = unreadable
+        self.inMemoryIsPlaceholder = unreadable
         self.userPolicyProvider = UserPolicyProvider(policy: loaded.userPolicy, trusted: !unreadable)
         self.settingsSnapshot = SettingsSnapshotProvider(loaded)
         self.scopeProvider = ScopeProvider(loaded.scanScope(environment: environment))
@@ -200,10 +204,34 @@ public final class SettingsModel {
         userPolicyProvider.set(trusted: true)
     }
 
+    /// Re-reads settings.json. If the user has fixed it, their real settings replace the placeholder defaults (and
+    /// cleanup trust is restored); if it is still unreadable, nothing changes.
+    @discardableResult
+    public func reloadSettings() -> Bool {
+        guard inMemoryIsPlaceholder, let real = store.readIfRecovered() else { return false }
+        var adopted = real
+        _ = adopted.dropInvalidProjectRoots(environment: environment)
+        settings = adopted
+        scopeProvider.set(adopted.scanScope(environment: environment))
+        scanCache.set(enabled: adopted.useScanCache)
+        userPolicyProvider.set(policy: adopted.userPolicy)
+        userPolicyProvider.set(trusted: true)
+        settingsSnapshot.set(adopted)
+        archiveSettings.set(minAgeDays: adopted.archiveMinAgeDays, keepNewest: adopted.archiveKeepNewestPerProject)
+        userPolicyUnreadable = false
+        userPolicySaveFailed = false
+        inMemoryIsPlaceholder = false
+        loadWarning = nil
+        lastError = nil
+        return true
+    }
+
     public func setOnboardingCompleted(_ done: Bool) { mutate { $0.hasCompletedOnboarding = done } }
 
     /// Applies `change` to a copy; on failure the settings stay unchanged and `lastError` explains why.
     private func mutate(_ change: (inout AppSettings) throws -> Void) {
+        // If the real file has become readable since launch, merge this change into it instead of the defaults.
+        reloadSettings()
         var copy = settings
         do {
             try change(&copy)
@@ -229,7 +257,7 @@ public final class SettingsModel {
             userPolicySaveFailed = true
             if case SettingsStoreError.existingFileUnreadable(let p) = error {
                 lastError = loc("settings.error.existingUnreadable",
-                                "Settings were not saved because the existing file “\(p)” can't be read. Fix its permissions or move it, then try again.")
+                                "Settings were not saved because the existing file “\(p)” can't be read. Fix its permissions, then choose Reload settings.")
             } else {
                 lastError = loc("settings.error.save", "Couldn't save settings: \(error.localizedDescription)")
             }
