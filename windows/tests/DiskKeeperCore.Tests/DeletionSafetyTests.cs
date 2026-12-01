@@ -482,7 +482,7 @@ public class DeletionSafetyTests
     }
 
     [WindowsOnlyFact]
-    public void Held_pin_blocks_parent_rename_and_reveals_grandparent_rename()
+    public void Held_pin_blocks_parent_rename_and_grandparent_rename_is_blocked_or_visible()
     {
         using var lab = new Lab();
         string path = lab.CreateFile(@"gp\parent\f.tmp");
@@ -492,14 +492,15 @@ public class DeletionSafetyTests
         {
             Assert.NotNull(pin);
             AssertRenameBlocked(() => Directory.Move(parent, parent + "_x"));
-            // NTFS lets an ANCESTOR be renamed under an open child handle, so the pin alone does not cover it:
-            // the engine re-reads the pinned handle's final path right before the move to catch this.
+            // An ancestor rename is normally refused by NTFS while a handle is open below it. If it is ever
+            // allowed, the pinned handle's final path must reveal it (the engine checks this before the move).
             string before = pin!.CurrentPath()!;
             Assert.NotNull(before);
-            Directory.Move(grand, grand + "_x");
-            string after = pin.CurrentPath()!;
-            Assert.NotEqual(before, after, StringComparer.OrdinalIgnoreCase);
-            Assert.Contains("gp_x", after, StringComparison.OrdinalIgnoreCase);
+            var ex = Record.Exception(() => Directory.Move(grand, grand + "_x"));
+            if (ex is null)
+                Assert.Contains("gp_x", pin.CurrentPath()!, StringComparison.OrdinalIgnoreCase);
+            else
+                Assert.True(ex is IOException or UnauthorizedAccessException, ex.ToString());
         }
 
         // During a real engine move the parent is pinned (rename attempted from inside the trash call).

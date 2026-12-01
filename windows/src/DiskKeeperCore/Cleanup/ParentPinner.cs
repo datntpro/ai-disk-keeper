@@ -59,7 +59,7 @@ public sealed class WindowsParentPinner : IParentPinner
         SafeFileHandle h;
         try
         {
-            h = CreateFileW(parentPath, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero,
+            h = CreateFileW(parentPath, FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero,
                 OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
         }
         catch { return null; }
@@ -92,6 +92,9 @@ public sealed class WindowsParentPinner : IParentPinner
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFinalPathNameByHandleW(SafeFileHandle hFile, System.Text.StringBuilder lpszFilePath, uint cchFilePath, uint dwFlags);
 
+    // Data access (list) is required: a handle opened with attribute-only access does not take part in
+    // share-mode checks, so it would not stop the parent being renamed or deleted.
+    private const uint FILE_LIST_DIRECTORY = 0x0001;
     private const uint FILE_READ_ATTRIBUTES = 0x0080;
     private const uint FILE_SHARE_READ = 0x1;
     private const uint FILE_SHARE_WRITE = 0x2;
