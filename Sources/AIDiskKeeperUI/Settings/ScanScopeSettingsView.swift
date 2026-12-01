@@ -59,27 +59,23 @@ struct WorktreeSettingsSection: View {
     @State private var consent: GitHubConsentModel?
 
     var body: some View {
+        // Rows are direct Section children (like HostStatusSettingsSection), so they align with the section
+        // header and the other sections. Wrapping them in a VStack or a label-less LabeledContent pushed the
+        // whole block into the Form's leading label column, left of everything else (#158).
         Section {
-            // LabeledContent with an empty label puts the rows in the same column as the section header and the
-            // other sections' lists (bare rows land in the Form's label column, left of the header).
-            LabeledContent {
-              VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(WorktreeCopy.settingsIdle).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(WorktreeCopy.hours(model.settings.worktreeIdleHours)).monospacedDigit().foregroundStyle(.secondary)
-                    Stepper(value: Binding(get: { model.settings.worktreeIdleHours }, set: { model.setWorktreeIdleHours($0) }),
-                            in: AppSettings.worktreeIdleHoursRange) { EmptyView() }
-                        .labelsHidden()
-                }
-                Text(WorktreeCopy.settingsIdleHelp).font(.caption).foregroundStyle(.secondary)
-                if let consent {
-                    GitHubCLIToggle(consent: consent)
-                    Text(WorktreeCopy.ghToggleHelp).font(.caption).foregroundStyle(.secondary)
-                        .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
-                }
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-            } label: { EmptyView() }
+            HStack(alignment: .firstTextBaseline) {
+                Text(WorktreeCopy.settingsIdle).frame(maxWidth: .infinity, alignment: .leading)
+                Text(WorktreeCopy.hours(model.settings.worktreeIdleHours)).monospacedDigit().foregroundStyle(.secondary)
+                Stepper(value: Binding(get: { model.settings.worktreeIdleHours }, set: { model.setWorktreeIdleHours($0) }),
+                        in: AppSettings.worktreeIdleHoursRange) { EmptyView() }
+                    .labelsHidden()
+            }
+            Text(WorktreeCopy.settingsIdleHelp).font(.caption).foregroundStyle(.secondary)
+            if let consent {
+                GitHubCLIToggle(consent: consent)
+                Text(WorktreeCopy.ghToggleHelp).font(.caption).foregroundStyle(.secondary)
+                    .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
+            }
         } header: { Text(WorktreeCopy.settingsTitle).font(.headline) }
         .onAppear {
             guard consent == nil else { return }

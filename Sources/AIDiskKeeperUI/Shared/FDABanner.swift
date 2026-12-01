@@ -20,7 +20,7 @@ struct FDABanner: View {
                 Spacer(minLength: ADKTheme.Spacing.md)
                 Button(StateCopy.fdaNotNow) { dismissed = true; Self.dismissedThisLaunch = true }.buttonStyle(.bordered)
                 Button(StateCopy.fdaOpen) { NSWorkspace.shared.open(SystemSettingsLinks.fullDiskAccess) }
-                    .adkProminentButton()
+                    .adkProminentButton(defaultAction: true)
             }
             .padding(ADKTheme.Spacing.md)
             .background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))

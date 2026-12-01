@@ -26,4 +26,14 @@ final class CleanupSheetKeysTests: XCTestCase {
             XCTAssertFalse(text.contains(".defaultAction"), "\(f.lastPathComponent) must not use .defaultAction")
         }
     }
+
+    /// The selection bar's primary button runs the cleanup/trash flow, so it must never claim Return (#137).
+    func testSelectionActionBarDoesNotClaimReturn() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/AIDiskKeeperUI/Theme/Components/SelectionActionBar.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertFalse(text.contains(".defaultAction"), "SelectionActionBar must not use .defaultAction")
+        XCTAssertFalse(text.contains("defaultAction: true"), "SelectionActionBar must not opt into the Return shortcut")
+    }
 }
