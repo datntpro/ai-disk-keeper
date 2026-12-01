@@ -15,6 +15,7 @@ extension View {
 struct ADKProminentButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controlSize) private var controlSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: ADKTheme.Radius.sm, style: .continuous)
@@ -26,5 +27,9 @@ struct ADKProminentButtonStyle: ButtonStyle {
             .background(shape.fill(configuration.isPressed ? Color.adkAccentHover : Color.adkAccent))
             .contentShape(shape)
             .opacity(isEnabled ? 1 : 0.4)
+            // Apple-style touch feedback: push to 0.97 on press (ease-out ~100 ms), spring back on release.
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? AppleMotion.pressScale : 1))
+            .animation(reduceMotion ? nil : (configuration.isPressed ? AppleMotion.pressIn : AppleMotion.pressOut),
+                       value: configuration.isPressed)
     }
 }

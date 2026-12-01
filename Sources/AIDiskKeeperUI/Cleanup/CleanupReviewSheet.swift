@@ -64,6 +64,17 @@ public struct CleanupReviewSheet: View {
         executable.contains { ReclaimEstimate.goesToTrash($0.action, $0.item) }
     }
 
+    /// Row order for the staggered entrance: executable entries first (as grouped below), then blocked.
+    private var staggerIndex: [ScanItem.ID: Int] {
+        var map: [ScanItem.ID: Int] = [:]
+        var i = 0
+        for tool in tools {
+            for e in executable where e.item.tool == tool { map[e.id] = i; i += 1 }
+        }
+        for e in blocked { map[e.id] = i; i += 1 }
+        return map
+    }
+
     private var toolEntries: [CleanupPlanEntry] { executable.filter(\.isToolCommand) }
     private var hasTools: Bool { !toolEntries.isEmpty }
     private var hasWorktrees: Bool { executable.contains { $0.item.category == .worktree } }
@@ -146,19 +157,24 @@ public struct CleanupReviewSheet: View {
         .padding(ADKTheme.Spacing.xl)
         .frame(minWidth: 600, idealWidth: 680, minHeight: 460)
         .modifier(FormSizing())
+        .appleSheetEntrance(active: scrolls)
     }
 
     @ViewBuilder private var planList: some View {
+        let order = staggerIndex
         let list = VStack(alignment: .leading, spacing: 0) {
             ForEach(tools, id: \.self) { tool in
                 Text(tool.uiName).font(.subheadline.weight(.semibold)).foregroundStyle(.adkText2)
                     .padding(.top, 8).padding(.bottom, 2)
-                ForEach(executable.filter { $0.item.tool == tool }) { CleanupPlanRow(entry: $0) }
+                ForEach(executable.filter { $0.item.tool == tool }) {
+                    CleanupPlanRow(entry: $0).appleStaggeredAppear(index: order[$0.id] ?? 0, active: scrolls)
+                }
             }
             if !blocked.isEmpty {
                 Divider().padding(.vertical, 8)
                 ForEach(blocked) { e in
                     CleanupPlanRow(entry: e, onRecheck: recheckRowIDs.contains(e.id) ? onRecheck : nil)
+                        .appleStaggeredAppear(index: order[e.id] ?? 0, active: scrolls)
                 }
             }
         }

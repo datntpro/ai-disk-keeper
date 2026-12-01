@@ -13,6 +13,7 @@ struct ItemTableView: View {
     var filteredEmpty: FilteredEmpty? = nil
     /// nil = no item menu.
     var settings: SettingsModel? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var sortOrder: Binding<[ItemSortComparator]> {
         Binding(
@@ -31,6 +32,7 @@ struct ItemTableView: View {
                         Label(loc("filter.tierCount", "\(s.label) \(count)"), systemImage: s.symbolName).fixedSize()
                     }
                     .toggleStyle(.button)
+                    .animation(AppleMotion.animation(AppleMotion.toggle, reduceMotion: reduceMotion), value: query.tiers)
                     .accessibilityLabel(loc("filter.tierA11y", "\(s.label) items, \(count)"))
                 }
                 if let selection {
