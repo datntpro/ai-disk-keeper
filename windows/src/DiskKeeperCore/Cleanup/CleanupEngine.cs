@@ -24,6 +24,8 @@ public sealed class CleanupEngine
     private readonly AuditLog _auditLog;
     private readonly ITrashAdapter _trash;
     private readonly IInUseProbe _inUseProbe;
+    private readonly IFileProbe _fileProbe;
+    private readonly IParentPinner _pinner;
     private readonly CleanupOptions _options;
     private readonly Func<DateTimeOffset> _now;
 
@@ -36,9 +38,11 @@ public sealed class CleanupEngine
 
     public CleanupEngine(ProtectedPaths guard, IPathResolver resolver, AuditLog auditLog,
         ITrashAdapter trash, IInUseProbe inUseProbe, IFileProbe? fileProbe = null,
-        CleanupOptions? options = null, Func<DateTimeOffset>? now = null)
+        CleanupOptions? options = null, Func<DateTimeOffset>? now = null, IParentPinner? parentPinner = null)
     {
         _options = options ?? new CleanupOptions();
+        _fileProbe = fileProbe ?? NullFileProbe.Instance;
+        _pinner = parentPinner ?? NullParentPinner.Instance;
         _validator = new ItemValidator(guard, resolver, fileProbe ?? NullFileProbe.Instance,
             _options.Tolerance, _options.MaxProtectedContentScan);
         _auditLog = auditLog;
@@ -55,7 +59,7 @@ public sealed class CleanupEngine
         var guard = new ProtectedPaths(env, extraProtects, resolver);
         var auditLog = new AuditLog(AuditLog.DefaultPath(env));
         return new CleanupEngine(guard, resolver, auditLog, RecycleBinTrashAdapter.Instance,
-            RestartManagerInUseProbe.Instance, WindowsFileProbe.Default, options);
+            RestartManagerInUseProbe.Instance, WindowsFileProbe.Default, options, null, WindowsParentPinner.Default);
     }
 
     // MARK: Plan (dry run)
@@ -86,8 +90,16 @@ public sealed class CleanupEngine
             if (_validator.BulkBlocker(item, mode) is { } bulk) blockers.Add(bulk);
 
             ItemFingerprint? fingerprint = null;
+            ItemFingerprint? parentFingerprint = null;
             if (!item.IsVirtual)
             {
+                string parentPath = ItemValidator.ParentOf(item.Path);
+                if (parentPath.Length > 0)
+                {
+                    using var pin = _pinner.Pin(parentPath);
+                    if (pin is null) blockers.Add(CleanupBlocker.ParentChanged("unpinnable"));
+                    else parentFingerprint = pin.Fingerprint;
+                }
                 var (fast, fp) = _validator.FastChecks(item, expected: null);
                 fingerprint = fp;
                 blockers.AddRange(fast);
@@ -105,7 +117,7 @@ public sealed class CleanupEngine
                 else accepted.Add((key, item.Id));
             }
 
-            entries.Add(new CleanupPlanEntry(item, CleanupAction.Trash, blockers, fingerprint));
+            entries.Add(new CleanupPlanEntry(item, CleanupAction.Trash, blockers, fingerprint, parentFingerprint));
         }
 
         var plan = new CleanupPlan(Guid.NewGuid(), _now(), entries);
@@ -160,10 +172,6 @@ public sealed class CleanupEngine
         string? auditFailure = null;
         int total = plan.Entries.Count;
 
-        // One fresh in-use reading for the executable file items, taken right before the moves begin.
-        var executableItems = plan.Entries.Where(e => e.IsExecutable).Select(e => e.Item).ToList();
-        var runInUse = TakeInUseSnapshot(executableItems, ct);
-
         for (int i = 0; i < plan.Entries.Count; i++)
         {
             var entry = plan.Entries[i];
@@ -179,7 +187,7 @@ public sealed class CleanupEngine
             }
             else
             {
-                outcome = RunEntry(entry, runInUse, ct);
+                outcome = RunEntry(entry, ct);
             }
 
             results.Add(new CleanupItemResult(entry.Item.Id, entry.Item.Path, entry.Item.SizeAllocated,
@@ -197,30 +205,91 @@ public sealed class CleanupEngine
         return new CleanupReport(plan.Id, startedAt, _now(), results, wasCancelled, auditFailure);
     }
 
-    /// <summary>Re-validates one executable entry, then moves it to the Recycle Bin. A blocked entry is skipped as-is.</summary>
-    private CleanupOutcome RunEntry(CleanupPlanEntry entry, InUseSnapshot runInUse, CancellationToken ct)
+    /// <summary>
+    /// Re-validates one executable entry, then moves it to the Recycle Bin. A blocked entry is skipped as-is.
+    /// The parent directory is pinned (held open, no delete-sharing) for the whole validate-and-move, its
+    /// identity is checked against the plan, the in-use probe runs for this item alone right before the move
+    /// (#212), and the moved item's identity is verified afterwards (#211).
+    /// </summary>
+    private CleanupOutcome RunEntry(CleanupPlanEntry entry, CancellationToken ct)
     {
         if (!entry.IsExecutable) return new CleanupOutcome.Skipped(entry.Blockers);
 
         var item = entry.Item;
-        // Re-validate immediately before the move: tier/method, then protected/exists/reparse/identity/parent,
-        // then changed-since-scan, then in-use. Any blocker means this item is skipped (never aborts the batch).
-        var blockers = new List<CleanupBlocker>();
-        blockers.AddRange(_validator.PolicyBlockers(item));
-        if (!item.IsVirtual)
+        ParentPin? pin = null;
+        try
         {
-            var (fast, _) = _validator.FastChecks(item, expected: entry.Fingerprint);
-            blockers.AddRange(fast);
-            blockers.AddRange(_validator.ChangeCheck(item, ct));
-            blockers.AddRange(_validator.InUseBlockers(item, runInUse));
-        }
-        blockers = Dedupe(blockers);
-        if (blockers.Count > 0) return new CleanupOutcome.Skipped(blockers);
+            var blockers = new List<CleanupBlocker>();
+            if (!item.IsVirtual)
+            {
+                string parentPath = ItemValidator.ParentOf(item.Path);
+                if (parentPath.Length > 0)
+                {
+                    pin = _pinner.Pin(parentPath);
+                    if (pin is null) return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("unpinnable") });
+                    if (ParentIdentityDiffers(entry.ParentFingerprint, pin.Fingerprint))
+                        return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("identity changed") });
+                }
+            }
 
-        var result = _trash.TrashToRecycleBin(item.Path);
-        if (result.Success) return new CleanupOutcome.Trashed(result.RecycledPath);
-        if (result.Unsupported) return new CleanupOutcome.Skipped(new[] { CleanupBlocker.TrashUnsupported });
-        return new CleanupOutcome.Failed(result.Error ?? "unknown error");
+            // Re-validate immediately before the move: tier/method, then protected/exists/reparse/identity/parent,
+            // then changed-since-scan, then in-use. Any blocker means this item is skipped (never aborts the batch).
+            blockers.AddRange(_validator.PolicyBlockers(item));
+            if (!item.IsVirtual)
+            {
+                var (fast, _) = _validator.FastChecks(item, expected: entry.Fingerprint);
+                blockers.AddRange(fast);
+                blockers.AddRange(_validator.ChangeCheck(item, ct));
+                if (blockers.Count == 0)
+                {
+                    // Last gate: probe this item alone, right before its move. Unknown is blocked.
+                    blockers.AddRange(_validator.InUseBlockers(item, ProbeOne(item.Path, ct)));
+                    // The slow checks above took time: confirm the parent is still the pinned one.
+                    if (blockers.Count == 0 && pin is not null && ItemValidator.ParentOf(item.Path).Length > 0)
+                    {
+                        var (again, _) = _validator.FastChecks(item, expected: entry.Fingerprint);
+                        blockers.AddRange(again);
+                    }
+                }
+            }
+            blockers = Dedupe(blockers);
+            if (blockers.Count > 0) return new CleanupOutcome.Skipped(blockers);
+
+            var result = _trash.TrashToRecycleBin(item.Path);
+            if (result.Unsupported)
+                return new CleanupOutcome.Skipped(new[] { result.Error is { Length: > 0 } why
+                    ? CleanupBlocker.TrashUnsupportedBecause(why) : CleanupBlocker.TrashUnsupported });
+            if (!result.Success) return new CleanupOutcome.Failed(result.Error ?? "unknown error");
+
+            // Never record "trashed" unless the item is confirmed in the bin (#214).
+            if (string.IsNullOrEmpty(result.RecycledPath))
+                return new CleanupOutcome.Failed("The Recycle Bin did not confirm where the item went, so it is not recorded as moved to the Recycle Bin.");
+
+            // Post-move identity (#211): what landed in the bin must be the item that was planned.
+            if (entry.Fingerprint is { HasIdentity: true } expected)
+            {
+                var landed = _fileProbe.Identity(result.RecycledPath);
+                if (landed is not { } l || l.VolumeSerial != expected.VolumeSerial || l.FileIndex != expected.FileIndex)
+                    return new CleanupOutcome.Failed(
+                        $"The item in the Recycle Bin ({result.RecycledPath}) is not the one that was planned; restore it from the Recycle Bin and rescan.");
+            }
+            return new CleanupOutcome.Trashed(result.RecycledPath);
+        }
+        finally { pin?.Dispose(); }
+    }
+
+    private static bool ParentIdentityDiffers(ItemFingerprint? planned, ItemFingerprint now)
+    {
+        if (planned is not { HasIdentity: true } p) return false; // nothing recorded to compare against
+        return !now.HasIdentity || p.VolumeSerial != now.VolumeSerial || p.FileIndex != now.FileIndex;
+    }
+
+    /// <summary>One item's own in-use reading. A probe that throws is "unknown", never "free".</summary>
+    private InUseSnapshot ProbeOne(string path, CancellationToken ct)
+    {
+        try { return _inUseProbe.Probe(new[] { path }, ct); }
+        catch (OperationCanceledException) { throw; }
+        catch { return InUseSnapshot.Unreadable; }
     }
 
     private AuditRecord BuildRecord(Guid runId, CleanupPlanEntry entry, CleanupOutcome outcome)

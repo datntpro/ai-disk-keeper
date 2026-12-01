@@ -9,6 +9,81 @@ public readonly record struct TrashResult(bool Success, string? RecycledPath, st
     public static TrashResult Ok(string? recycledPath) => new(true, recycledPath, null, false);
     public static TrashResult Fail(string error) => new(false, null, error, false);
     public static readonly TrashResult NotSupported = new(false, null, "Recycle Bin is not available on this platform/volume.", true);
+    /// <summary>The item cannot be recycled (removable/network volume, over quota); it is refused, never permanently deleted.</summary>
+    public static TrashResult Refused(string reason) => new(false, null, reason, true);
+}
+
+/// <summary>
+/// Pre-flight for the Recycle Bin (#214): only a fixed local drive has a bin that reliably accepts the item;
+/// USB/removable, network and unknown volumes make the shell delete permanently, so they are refused up front.
+/// The drive-type lookup is a seam so tests need no Windows.
+/// </summary>
+public static class RecycleBinPrecheck
+{
+    /// <summary>Null when the path may be recycled; otherwise a <see cref="TrashResult.Refused"/> with a clear reason.</summary>
+    public static TrashResult? Evaluate(string path, Func<string, DriveType?> driveTypeOf)
+    {
+        if (string.IsNullOrEmpty(path) || (path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith(@"\\?\", StringComparison.Ordinal)))
+            return TrashResult.Refused("Network locations have no Recycle Bin, so this item was left alone instead of being deleted permanently.");
+        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+            return TrashResult.Refused("Network locations have no Recycle Bin, so this item was left alone instead of being deleted permanently.");
+        DriveType? type;
+        try { type = driveTypeOf(path); } catch { type = null; }
+        return type switch
+        {
+            DriveType.Fixed => null,
+            DriveType.Network => TrashResult.Refused("Network drives have no Recycle Bin, so this item was left alone instead of being deleted permanently."),
+            DriveType.Removable => TrashResult.Refused("Removable drives have no Recycle Bin, so this item was left alone instead of being deleted permanently."),
+            _ => TrashResult.Refused("Could not confirm this drive has a Recycle Bin, so this item was left alone instead of risking a permanent delete."),
+        };
+    }
+
+    public static DriveType? DriveTypeOf(string path)
+    {
+        string? root = Path.GetPathRoot(path);
+        if (string.IsNullOrEmpty(root)) return null;
+        return new DriveInfo(root).DriveType;
+    }
+}
+
+/// <summary>
+/// The decision logic of the delete sink, free of COM so it is unit-testable (#214). <c>PreDelete</c> cancels
+/// the shell's delete unless the shell says it will recycle (<c>TSF_DELETE_RECYCLE_IF_POSSIBLE</c>): that flag
+/// is absent exactly when the item would be permanently deleted (over quota, no bin). <c>PostDelete</c> only
+/// reports success when the shell succeeded <b>and</b> returned the recycled item's path.
+/// </summary>
+public sealed class RecycleDeleteTracker
+{
+    public const uint TsfDeleteRecycleIfPossible = 0x80;
+    public const int HrErrorCancelled = unchecked((int)0x800704C7);
+
+    public bool WouldPermanentlyDelete { get; private set; }
+    public bool Succeeded { get; private set; }
+    public string? RecycledPath { get; private set; }
+
+    public int PreDelete(uint flags)
+    {
+        if ((flags & TsfDeleteRecycleIfPossible) != 0) return 0;
+        WouldPermanentlyDelete = true;
+        return HrErrorCancelled; // cancel: never let the shell delete permanently
+    }
+
+    public void PostDelete(int hrDelete, string? recycledPath)
+    {
+        if (hrDelete < 0 || WouldPermanentlyDelete || string.IsNullOrEmpty(recycledPath)) return;
+        Succeeded = true;
+        RecycledPath = recycledPath;
+    }
+
+    /// <summary>The final result for the item, or a failure that never claims it was recycled.</summary>
+    public TrashResult ToResult(bool aborted)
+    {
+        if (WouldPermanentlyDelete)
+            return TrashResult.Refused("The Recycle Bin cannot hold this item (too large for its limit or no bin on this drive), so it was left alone instead of being deleted permanently.");
+        if (aborted || !Succeeded)
+            return TrashResult.Fail("the Recycle Bin operation did not confirm the item is in the bin.");
+        return TrashResult.Ok(RecycledPath);
+    }
 }
 
 /// <summary>
@@ -29,10 +104,10 @@ public interface ITrashAdapter
 /// a dedicated STA thread (the Shell wants single-threaded apartment). The recycled location is captured from
 /// the <c>PostDeleteItem</c> callback's newly-created item.
 ///
-/// shortcut: a volume with no Recycle Bin (some network/removable volumes) is not probed here; the forced
-/// recycle flags make such a delete fail rather than become permanent, and the engine reports it as failed.
-/// A volume-support precheck with a second confirmation belongs with the Settings/UI work (PLAN §7). Off
-/// Windows the adapter reports <see cref="TrashResult.NotSupported"/>.
+/// Safety (#214): before the call, <see cref="RecycleBinPrecheck"/> refuses removable, network and unknown
+/// volumes; during the call, <see cref="RecycleDeleteTracker"/> cancels any item the shell would delete
+/// permanently (no <c>TSF_DELETE_RECYCLE_IF_POSSIBLE</c>, e.g. over the bin's quota); afterwards success needs
+/// the recycled item's path from the shell. Off Windows the adapter reports <see cref="TrashResult.NotSupported"/>.
 /// </summary>
 public sealed class RecycleBinTrashAdapter : ITrashAdapter
 {
@@ -41,6 +116,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
     public TrashResult TrashToRecycleBin(string path)
     {
         if (!OperatingSystem.IsWindows()) return TrashResult.NotSupported;
+        if (RecycleBinPrecheck.Evaluate(path, RecycleBinPrecheck.DriveTypeOf) is { } refused) return refused;
         return TrashWindowsOnSta(path);
     }
 
@@ -76,7 +152,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
             op = opObj as IFileOperation;
             if (op is null) return TrashResult.Fail("FileOperation does not implement IFileOperation.");
 
-            op.SetOperationFlags(FofNoUi | FofAllowUndo | FofxRecycleOnDelete | FofxEarlyFailure);
+            op.SetOperationFlags(FofNoUi | FofAllowUndo | FofWantNukeWarning | FofxRecycleOnDelete | FofxEarlyFailure);
             op.Advise(sink, out cookie);
 
             var iid = IidShellItem;
@@ -89,9 +165,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
             op.GetAnyOperationsAborted(out bool aborted);
             Marshal.ReleaseComObject(item);
 
-            if (aborted || !sink.Succeeded)
-                return TrashResult.Fail("the Recycle Bin operation was aborted or failed.");
-            return TrashResult.Ok(sink.RecycledPath);
+            return sink.Tracker.ToResult(aborted);
         }
         catch (COMException ex)
         {
@@ -109,8 +183,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
     [SupportedOSPlatform("windows")]
     private sealed class DeleteSink : IFileOperationProgressSink
     {
-        public string? RecycledPath { get; private set; }
-        public bool Succeeded { get; private set; }
+        public RecycleDeleteTracker Tracker { get; } = new();
 
         public int StartOperations() => 0;
         public int FinishOperations(int hrResult) => 0;
@@ -120,27 +193,25 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
         public int PostMoveItem(uint f, IShellItem i, IShellItem d, string n, int hr, IShellItem? c) => 0;
         public int PreCopyItem(uint f, IShellItem i, IShellItem d, string n) => 0;
         public int PostCopyItem(uint f, IShellItem i, IShellItem d, string n, int hr, IShellItem? c) => 0;
-        public int PreDeleteItem(uint f, IShellItem i) => 0;
+        public int PreDeleteItem(uint f, IShellItem i) => Tracker.PreDelete(f);
 
         public int PostDeleteItem(uint flags, IShellItem item, int hrDelete, IShellItem? newlyCreated)
         {
-            if (hrDelete >= 0)
+            string? path = null;
+            if (hrDelete >= 0 && newlyCreated is not null)
             {
-                Succeeded = true;
-                if (newlyCreated is not null)
+                try
                 {
-                    try
+                    newlyCreated.GetDisplayName(SigdnFilesyspath, out IntPtr p);
+                    if (p != IntPtr.Zero)
                     {
-                        newlyCreated.GetDisplayName(SigdnFilesyspath, out IntPtr p);
-                        if (p != IntPtr.Zero)
-                        {
-                            RecycledPath = Marshal.PtrToStringUni(p);
-                            Marshal.FreeCoTaskMem(p);
-                        }
+                        path = Marshal.PtrToStringUni(p);
+                        Marshal.FreeCoTaskMem(p);
                     }
-                    catch { /* path is best effort: success does not depend on it */ }
                 }
+                catch { /* no path means no confirmation: PostDelete then reports failure */ }
             }
+            Tracker.PostDelete(hrDelete, path);
             return 0;
         }
 
@@ -162,6 +233,7 @@ public sealed class RecycleBinTrashAdapter : ITrashAdapter
     // FOF_* / FOFX_* operation flags.
     private const uint FofNoUi = 0x0004 /*SILENT*/ | 0x0010 /*NOCONFIRMATION*/ | 0x0400 /*NOERRORUI*/ | 0x0200 /*NOCONFIRMMKDIR*/;
     private const uint FofAllowUndo = 0x0040;
+    private const uint FofWantNukeWarning = 0x4000;
     private const uint FofxRecycleOnDelete = 0x00080000;
     private const uint FofxEarlyFailure = 0x00100000;
 

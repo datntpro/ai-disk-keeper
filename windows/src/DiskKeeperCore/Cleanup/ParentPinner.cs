@@ -1,0 +1,99 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+namespace DiskKeeperCore.Cleanup;
+
+/// <summary>
+/// A held handle on an item's parent directory. While it is open the parent cannot be renamed, deleted or
+/// replaced by a junction (it is opened without <c>FILE_SHARE_DELETE</c>), which closes the parent-swap TOCTOU
+/// between validation and the move (#211; port of the macOS M1 / #162 parent pin). <see cref="Identity"/> is the
+/// parent's <c>(VolumeSerial, FileIndex)</c>, or null when the volume does not report one.
+/// </summary>
+public sealed class ParentPin : IDisposable
+{
+    private readonly IDisposable? _handle;
+    public ItemFingerprint Fingerprint { get; }
+
+    public ParentPin(ItemFingerprint fingerprint, IDisposable? handle = null)
+    {
+        Fingerprint = fingerprint;
+        _handle = handle;
+    }
+
+    public void Dispose() => _handle?.Dispose();
+}
+
+/// <summary>Pins a parent directory. Returns null when it cannot be pinned (missing, a reparse point, access denied): the caller fails closed.</summary>
+public interface IParentPinner
+{
+    ParentPin? Pin(string parentPath);
+}
+
+/// <summary>Off-Windows / portable fallback: pins nothing and reports no identity (so no identity comparison is possible).</summary>
+public sealed class NullParentPinner : IParentPinner
+{
+    public static readonly NullParentPinner Instance = new();
+    public ParentPin? Pin(string parentPath) => new(ItemFingerprint.OfKind(ItemKind.Directory));
+}
+
+/// <summary>Win32 pinner: <c>CreateFileW(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)</c>, share read+write only.</summary>
+public sealed class WindowsParentPinner : IParentPinner
+{
+    public static IParentPinner Default => OperatingSystem.IsWindows() ? new WindowsParentPinner() : NullParentPinner.Instance;
+
+    public ParentPin? Pin(string parentPath)
+    {
+        if (!OperatingSystem.IsWindows()) return NullParentPinner.Instance.Pin(parentPath);
+        SafeFileHandle h;
+        try
+        {
+            h = CreateFileW(parentPath, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero,
+                OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+        }
+        catch { return null; }
+        if (h.IsInvalid) { h.Dispose(); return null; }
+
+        if (!GetFileInformationByHandle(h, out var info)
+            || (info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+            || (info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        {
+            h.Dispose();
+            return null; // a link/placeholder or non-directory is never an acceptable parent
+        }
+        ulong index = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
+        return new ParentPin(new ItemFingerprint(ItemKind.Directory, info.VolumeSerialNumber, index, true), h);
+    }
+
+    private const uint FILE_READ_ATTRIBUTES = 0x0080;
+    private const uint FILE_SHARE_READ = 0x1;
+    private const uint FILE_SHARE_WRITE = 0x2;
+    private const uint OPEN_EXISTING = 3;
+    private const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+    private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+    private const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
+    private const uint FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(
+        string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes,
+        uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(SafeFileHandle hFile, out BY_HANDLE_FILE_INFORMATION info);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BY_HANDLE_FILE_INFORMATION
+    {
+        public uint FileAttributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastAccessTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastWriteTime;
+        public uint VolumeSerialNumber;
+        public uint FileSizeHigh;
+        public uint FileSizeLow;
+        public uint NumberOfLinks;
+        public uint FileIndexHigh;
+        public uint FileIndexLow;
+    }
+}

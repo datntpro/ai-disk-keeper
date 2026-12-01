@@ -174,6 +174,13 @@ public sealed record CleanupBlocker
     public static CleanupBlocker TrashFailed(string error) =>
         new(BlockerCode.TrashFailed, $"Could not move to the Recycle Bin: {error}", error);
 
+    /// <summary>The bin cannot take this item (#214): carries the clear reason; never a silent permanent delete.</summary>
+    public static CleanupBlocker TrashUnsupportedBecause(string reason) =>
+        new(BlockerCode.TrashUnsupported, reason);
+
+    public static CleanupBlocker ParentChanged(string why) =>
+        new(BlockerCode.SymlinkInParentChain, $"The parent folder changed or could not be pinned ({why}), so it was left alone.", why);
+
     public static readonly CleanupBlocker TrashUnsupported =
         new(BlockerCode.TrashUnsupported, "The Recycle Bin is not available on this volume or platform.");
 }

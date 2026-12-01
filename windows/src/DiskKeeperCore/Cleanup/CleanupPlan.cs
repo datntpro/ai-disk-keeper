@@ -20,12 +20,16 @@ public sealed class CleanupPlanEntry
     public IReadOnlyList<CleanupBlocker> Blockers { get; }
     /// <summary>null when blocked before the identity could be read.</summary>
     public ItemFingerprint? Fingerprint { get; }
+    /// <summary>Identity of the item's parent directory at plan time; re-checked under a held pin right before the move (#211).</summary>
+    public ItemFingerprint? ParentFingerprint { get; }
 
     public string Id => Item.Id;
     public bool IsExecutable => Blockers.Count == 0;
 
-    public CleanupPlanEntry(ScanItem item, CleanupAction action, IReadOnlyList<CleanupBlocker> blockers, ItemFingerprint? fingerprint)
+    public CleanupPlanEntry(ScanItem item, CleanupAction action, IReadOnlyList<CleanupBlocker> blockers, ItemFingerprint? fingerprint,
+        ItemFingerprint? parentFingerprint = null)
     {
+        ParentFingerprint = parentFingerprint;
         Item = item;
         Action = action;
         Blockers = blockers;
@@ -38,8 +42,11 @@ public sealed class CleanupPlanEntry
         var fp = Fingerprint is { } f
             ? $"{(int)f.Kind}/{f.VolumeSerial}/{f.FileIndex}/{(f.HasIdentity ? 1 : 0)}"
             : "-";
+        var pf = ParentFingerprint is { } p
+            ? $"{(int)p.Kind}/{p.VolumeSerial}/{p.FileIndex}/{(p.HasIdentity ? 1 : 0)}"
+            : "-";
         var reasons = string.Join(",", Blockers.Select(b => b.AuditReason));
-        return $"{Id}\u0001{(int)Action}\u0001{fp}\u0001{reasons}";
+        return $"{Id}\u0001{(int)Action}\u0001{fp}\u0001{pf}\u0001{reasons}";
     }
 }
 
