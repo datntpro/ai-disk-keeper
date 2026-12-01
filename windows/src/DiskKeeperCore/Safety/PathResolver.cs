@@ -48,11 +48,13 @@ public sealed class IdentityPathResolver : IPathResolver
 ///
 /// Three safety choices:
 /// <list type="bullet">
-/// <item>A path that does not exist (or whose attributes cannot be read) resolves to its lexical form: there
-/// is no real target to masquerade as a protected path, and the scanner only ever feeds existing paths.</item>
+/// <item>A path that does not exist (file/path not found) resolves to its lexical form: there is no real
+/// target to masquerade as a protected path. Attributes that cannot be read for any other reason (access
+/// denied, ...) fail closed.</item>
 /// <item>A cloud placeholder (<c>FILE_ATTRIBUTE_RECALL_ON_OPEN</c> / <c>RECALL_ON_DATA_ACCESS</c> /
 /// <c>OFFLINE</c>, e.g. OneDrive Files On-Demand) is NEVER opened, so scanning cannot pull its contents down
-/// (PLAN Windows invariant 14). Its real location is itself, so the lexical form is returned.</item>
+/// (PLAN Windows invariant 14). Its real location cannot be read without opening it, so it is
+/// <see cref="PathResolution.Unresolvable"/> (fail closed, #213 L6).</item>
 /// <item>A path that exists but cannot be opened or whose final path cannot be read fails closed
 /// (<see cref="PathResolution.Unresolvable"/>): an unreadable reparse point must not be assumed safe.</item>
 /// </list>
@@ -77,10 +79,15 @@ public sealed class Win32PathResolver : IPathResolver
     {
         uint attrs = GetFileAttributesW(path);
         if (attrs == INVALID_FILE_ATTRIBUTES)
-            return PathResolution.Of(lexical); // not found / attributes unreadable: nothing to resolve
+        {
+            // Only a genuinely absent path has nothing to resolve; any other error (access denied, ...)
+            // means it may exist behind an unreadable reparse point: fail closed (#213 L6).
+            int err = Marshal.GetLastWin32Error();
+            return ClassifyMissing(err) ? PathResolution.Of(lexical) : PathResolution.Unresolvable(lexical);
+        }
 
-        if ((attrs & (FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_OFFLINE)) != 0)
-            return PathResolution.Of(lexical); // cloud placeholder: never open (would materialise it)
+        if (IsCloudPlaceholder(attrs))
+            return PathResolution.Unresolvable(lexical); // never open (would materialise it), and its target is unknown
 
         using SafeFileHandle handle = CreateFileW(
             path,
@@ -107,6 +114,14 @@ public sealed class Win32PathResolver : IPathResolver
         return PathResolution.Of(WindowsPath.Lexical(real));
     }
 
+    /// <summary>True when a failed <c>GetFileAttributes</c> error code means the path simply does not exist.</summary>
+    public static bool ClassifyMissing(int win32Error)
+        => win32Error is ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND or ERROR_INVALID_NAME;
+
+    /// <summary>True for a cloud placeholder (OneDrive Files On-Demand etc.): RECALL_ON_OPEN / RECALL_ON_DATA_ACCESS / OFFLINE.</summary>
+    public static bool IsCloudPlaceholder(uint attrs)
+        => (attrs & (FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_OFFLINE)) != 0;
+
     /// <summary><c>\\?\C:\x</c> → <c>C:\x</c>; <c>\\?\UNC\server\share</c> → <c>\\server\share</c>.</summary>
     public static string StripExtendedLengthPrefix(string path)
     {
@@ -117,6 +132,9 @@ public sealed class Win32PathResolver : IPathResolver
 
     // MARK: Win32 interop
 
+    private const int ERROR_FILE_NOT_FOUND = 2;
+    private const int ERROR_PATH_NOT_FOUND = 3;
+    private const int ERROR_INVALID_NAME = 123;
     private const uint INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF;
     private const uint FILE_ATTRIBUTE_OFFLINE = 0x00001000;
     private const uint FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000;

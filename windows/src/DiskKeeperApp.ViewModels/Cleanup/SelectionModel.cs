@@ -17,6 +17,12 @@ public sealed class SelectionModel
     /// <summary>Raised whenever the set of selected ids changes (single toggle or bulk).</summary>
     public event Action? Changed;
 
+    /// <summary>
+    /// True when the current selection came from <see cref="SelectAllSafe"/> and has not been edited one item at
+    /// a time since: the engine must then plan it in <see cref="SelectionMode.Bulk"/> so its bulk gate runs.
+    /// </summary>
+    public bool IsBulk { get; private set; }
+
     public int Count => _selected.Count;
     public bool IsEmpty => _selected.Count == 0;
 
@@ -35,6 +41,7 @@ public sealed class SelectionModel
     public void SetSelected(ScanItem item, bool on)
     {
         if (!item.IsSelectable) return;
+        IsBulk = false; // a hand-ticked item makes the selection an Individual one
         bool changed = on ? _selected.Add(item.Id) : _selected.Remove(item.Id);
         if (changed) Changed?.Invoke();
     }
@@ -45,6 +52,7 @@ public sealed class SelectionModel
     {
         bool changed = false;
         int added = 0;
+        if (_selected.Count == 0) IsBulk = true; // only a pure bulk selection is Bulk; mixing in ticks stays Individual
         foreach (var item in items)
         {
             if (!item.IsBulkSelectable) continue;
@@ -56,6 +64,7 @@ public sealed class SelectionModel
 
     public void DeselectAll()
     {
+        IsBulk = false;
         if (_selected.Count == 0) return;
         _selected.Clear();
         Changed?.Invoke();

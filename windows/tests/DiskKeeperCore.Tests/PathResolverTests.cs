@@ -140,4 +140,22 @@ public class PathResolverTests
             "cmd.exe", new[] { "/c", "mklink", link, target }, null, null, TimeSpan.FromSeconds(30), default);
         return r.Succeeded && File.Exists(link);
     }
+
+    // #213 L6
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    [InlineData(123, true)]
+    [InlineData(5, false)]   // access denied: not "missing"
+    [InlineData(32, false)]
+    public void Only_not_found_errors_count_as_missing(int err, bool missing)
+        => Assert.Equal(missing, Win32PathResolver.ClassifyMissing(err));
+
+    [Theory]
+    [InlineData(0x00040000u, true)]  // RECALL_ON_OPEN
+    [InlineData(0x00400000u, true)]  // RECALL_ON_DATA_ACCESS
+    [InlineData(0x00001000u, true)]  // OFFLINE
+    [InlineData(0x00000010u, false)] // plain directory
+    public void Cloud_placeholder_attributes_are_detected(uint attrs, bool placeholder)
+        => Assert.Equal(placeholder, Win32PathResolver.IsCloudPlaceholder(attrs));
 }

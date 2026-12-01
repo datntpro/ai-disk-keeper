@@ -153,4 +153,27 @@ public class RuleLoaderTests
             Directory.Delete(tmp, recursive: true);
         }
     }
+
+    // #213 L3: machine-supplied base is glob-escaped in protect patterns (not in rule paths).
+    [Fact]
+    public void ExpandProtect_escapes_glob_chars_in_profile_and_env_base()
+    {
+        var env = WindowsEnvironment.FromProfile(@"D:\[w]\u", @"D:\[w]\t",
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["CLAUDE_CONFIG_DIR"] = @"D:\[c]\cfg?" });
+        Assert.Equal(@"D:\[[]w[]]\u\.credentials.json",
+            RulePathExpander.ExpandProtect(env, @"%USERPROFILE%\.credentials.json"));
+        Assert.Equal(@"D:\[[]c[]]\cfg[?]\auth*.json",
+            RulePathExpander.ExpandProtect(env, @"${CLAUDE_CONFIG_DIR:-%USERPROFILE%\.claude}\auth*.json"));
+        // rule paths stay literal
+        Assert.Equal(@"D:\[w]\u\x", RulePathExpander.ExpandPath(env, @"%USERPROFILE%\x"));
+    }
+
+    [Fact]
+    public void ExpandProtect_escaped_pattern_matches_literal_path_with_brackets()
+    {
+        var env = WindowsEnvironment.FromProfile(@"D:\[w]", @"D:\[w]\t");
+        var pat = RulePathExpander.ExpandProtect(env, @"%USERPROFILE%\.claude\.credentials.json")!;
+        var guard = new ProtectedPaths(env, new[] { pat }, IdentityPathResolver.Instance);
+        Assert.False(guard.Check(@"D:\[w]\.claude\.credentials.json").IsAllowed);
+    }
 }

@@ -4,18 +4,21 @@ namespace DiskKeeperCore.Safety;
 
 /// <summary>
 /// Live <see cref="IInUseProbe"/> built on the Windows Restart Manager (<c>rstrtmgr.dll</c>). For each item
-/// it opens a short session, registers the item's file (and, for a directory, a bounded set of files inside
-/// it), and asks which processes hold those files. Read-only: it never restarts or shuts down anything, runs
+/// it opens a short session, registers the item's file (and, for a directory, EVERY file under it up to a
+/// bounded budget), and asks which processes hold those files. Read-only: it never restarts or shuts down anything, runs
 /// no child process and needs no elevation to see the current user's own processes (PLAN §2.4, invariant 5).
 /// Off Windows the probe reports "unreadable" so nothing is marked in use.
-/// shortcut: Restart Manager reports open file handles and running images, not a process's working directory,
-/// and a directory is probed only to a bounded top-level file count; widen with full handle enumeration if a
-/// cwd-only hold needs catching. Limit: <see cref="MaxFilesPerDirectory"/> files sampled per directory item.
+/// shortcut: Restart Manager reports open file handles and running images, not a process's working directory;
+/// widen with full handle enumeration if a cwd-only hold needs catching. A directory with more than
+/// <see cref="MaxFilesPerItem"/> files exceeds the budget and is reported "unknown" (blocked), never "free" (#216).
 /// </summary>
 public sealed class RestartManagerInUseProbe : IInUseProbe
 {
-    /// <summary>At most this many files are sampled inside a directory item before asking the Restart Manager.</summary>
-    public const int MaxFilesPerDirectory = 64;
+    /// <summary>A directory item is probed file-by-file up to this many files (recursive). More = unknown, so blocked.</summary>
+    public const int MaxFilesPerItem = 4096;
+
+    /// <summary>Files registered per Restart Manager session; a large item is queried in several sessions.</summary>
+    public const int FilesPerQuery = 256;
 
     /// <summary>Files to register for one item. <see cref="Failed"/> = they could not be listed (unknown, not "free").</summary>
     public readonly record struct ResourceSet(IReadOnlyList<string> Files, bool Failed);
@@ -57,7 +60,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
                 var set = _resources(path);
                 if (set.Failed) { unknown.Add(path); continue; }
                 if (set.Files.Count == 0) continue; // the item does not exist: the Missing blocker owns that
-                r = _query(set.Files, self);
+                r = QueryChunked(set.Files, self);
             }
             catch (OperationCanceledException) { throw; }
             catch { unknown.Add(path); continue; }
@@ -69,7 +72,28 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         return InUseSnapshot.FromHolders(holders, unknown);
     }
 
-    private static ResourceSet ResourceFilesFor(string path)
+    /// <summary>Queries in chunks; any errored chunk makes the whole item unknown, the first holder found wins.</summary>
+    private RmResult QueryChunked(IReadOnlyList<string> files, int self)
+    {
+        ProcessHold? holder = null;
+        for (int i = 0; i < files.Count; i += FilesPerQuery)
+        {
+            var chunk = files.Skip(i).Take(FilesPerQuery).ToList();
+            var r = _query(chunk, self);
+            if (!r.Ok) return new RmResult(false, null);
+            holder ??= r.Holder;
+        }
+        return new RmResult(true, holder);
+    }
+
+    private static ResourceSet ResourceFilesFor(string path) => ResourceFilesFor(path, MaxFilesPerItem);
+
+    /// <summary>
+    /// The files to register for <paramref name="path"/>: the file itself, or for a directory the directory plus
+    /// every file beneath it (reparse points are not followed). Over <paramref name="budget"/> files, or any
+    /// listing error, is <see cref="ResourceSet.Failed"/> = unknown, never "free".
+    /// </summary>
+    public static ResourceSet ResourceFilesFor(string path, int budget)
     {
         try
         {
@@ -78,14 +102,20 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         }
         catch { return new ResourceSet(Array.Empty<string>(), true); }
 
-        var files = new List<string> { path }; // the directory handle itself, plus a bounded sample inside it
+        var files = new List<string> { path }; // the directory handle itself, plus every file inside it
         try
         {
-            var options = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = false };
+            var options = new EnumerationOptions
+            {
+                IgnoreInaccessible = false,
+                RecurseSubdirectories = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+            };
+            int count = 0;
             foreach (var f in Directory.EnumerateFiles(path, "*", options))
             {
+                if (++count > budget) return new ResourceSet(files, true); // budget exceeded: unknown, not "free"
                 files.Add(f);
-                if (files.Count >= MaxFilesPerDirectory + 1) break;
             }
         }
         catch { return new ResourceSet(files, true); } // could not list the directory: unknown, not "free"

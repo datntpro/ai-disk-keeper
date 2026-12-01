@@ -78,4 +78,21 @@ public class SelectionModelTests
 
         Assert.Equal(2, fired);
     }
+
+    [Fact]
+    public void IsBulk_only_for_pure_select_all_safe()
+    {
+        var safe = Item(@"C:\u\a", RiskTier.Safe);
+        var review = Item(@"C:\u\b", RiskTier.Review);
+        var model = new SelectionModel();
+        Assert.False(model.IsBulk);
+        model.SelectAllSafe(new[] { safe, review });
+        Assert.True(model.IsBulk);
+        model.Toggle(review);          // a hand-ticked item makes it Individual
+        Assert.False(model.IsBulk);
+        model.DeselectAll();
+        model.Toggle(review);
+        model.SelectAllSafe(new[] { safe });
+        Assert.False(model.IsBulk);    // mixed with an earlier tick stays Individual
+    }
 }
