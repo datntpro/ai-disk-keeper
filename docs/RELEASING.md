@@ -72,13 +72,33 @@ A dry run builds, signs and notarizes but creates no release; artifacts are atta
 
 ## 5. Running locally
 
+The owner's Mac does the real signed release with one script. Non-secret settings (bundle id, team id,
+signing identity, notary keychain profile name) live in `Packaging/release.env`; credentials stay in the
+keychain (`xcrun notarytool store-credentials aidk-notary ...`, once). Never commit `.p12`, `.p8`, app-specific
+passwords or Key ID/Issuer (`.gitignore` blocks `*.p12`, `*.p8`, `AuthKey_*`).
+
 ```sh
-export SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
+git checkout v1.0.0-rc.1 && ./scripts/release-local.sh 1.0.0-rc.1
+```
+
+The script refuses to run unless: the tree is clean and HEAD is the `v<version>` tag, the tag matches
+`DiskKeeperCore.version`, CI is green on that commit, the catalog has **0 `needs_review`** strings
+(`--allow-unreviewed` is accepted for `-rc` versions only and prints a loud warning), and the signing identity is
+in the keychain. Then it runs make-app (release, universal), sign-app, zip, notarize, staple, make-dmg (signed),
+notarize and staple the DMG, and the same Verify as `release.yml` (hardened runtime, `Authority=Developer ID
+Application`, `TeamIdentifier`, `spctl` app/DMG, `stapler validate`, `--verify-resources` from the mounted DMG),
+plus a check that the entitlements are exactly an empty dict. It writes `dist/SHA256SUMS.txt`.
+Test the DMG on a clean machine, then publish: `gh release create v1.0.0 dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --draft`.
+
+On a tag push, CI in unsigned mode (no Apple secrets) only uploads artifacts and does **not** create a GitHub
+release, so it cannot race the local release for the same tag.
+
+Manual steps (what the script automates):
+
+```sh
+set -a; source Packaging/release.env; set +a
 ./scripts/make-app.sh --config release --universal --output dist
 ./scripts/sign-app.sh "dist/AI Disk Keeper.app"
-# notarization auth: either NOTARY_KEY_PATH/NOTARY_KEY_ID/NOTARY_ISSUER, or
-# NOTARY_APPLE_ID/NOTARY_APP_PASSWORD/NOTARY_TEAM_ID, or a stored profile:
-#   xcrun notarytool store-credentials aidk && export NOTARY_KEYCHAIN_PROFILE=aidk
 ditto -c -k --sequesterRsrc --keepParent "dist/AI Disk Keeper.app" dist/app.zip
 ./scripts/notarize.sh dist/app.zip && xcrun stapler staple "dist/AI Disk Keeper.app"
 ./scripts/make-dmg.sh "dist/AI Disk Keeper.app" dist/AI-Disk-Keeper.dmg
