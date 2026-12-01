@@ -22,6 +22,28 @@ preview first, writes an audit log, and never touches credentials, auth or confi
 > Releases are ad-hoc signed; Developer ID signing and notarization are set up in CI but still pending
 > owner credentials. See [docs/PLAN.md](docs/PLAN.md) for the plan, architecture and milestones.
 
+## Install (macOS 14+)
+
+> **Free public beta.** Some planned features are labeled **Pro — free during beta**.
+
+1. Download the DMG (`AI-Disk-Keeper-<version>.dmg`; this name must match `scripts/release-local.sh`) from the [Releases](https://github.com/datntpro/ai-disk-keeper/releases) page.
+2. Open the DMG and drag **AI Disk Keeper** into **Applications**. Eject the DMG.
+3. **First open (Gatekeeper):** if macOS says the app can't be verified, Control-click (right-click) the app → **Open** → **Open**.
+   Or go to System Settings → Privacy & Security → **Open Anyway**. You only need to do this once.
+4. **Full Disk Access (recommended):** to measure protected folders, go to System Settings → Privacy & Security →
+   **Full Disk Access**, click **+**, add AI Disk Keeper, switch it on, then relaunch the app. The app still works without it, with less coverage.
+5. **Uninstall:** quit the app. Turn off **Open at login** in its settings (or System Settings › General › Login Items).
+   If you installed the command-line tool, delete the `~/.local/bin/adk` symlink. Drag **AI Disk Keeper** from Applications to the Trash.
+   Optionally remove its local data (settings, `audit.jsonl`, history, archives, status files) with
+   `rm -rf ~/Library/Application\ Support/AIDiskKeeper`, delete `~/Library/Preferences/io.github.datntpro.aidiskkeeper.plist`,
+   and remove it from Full Disk Access.
+
+**Windows:** preview, coming later.
+
+## Privacy & license
+
+The app is offline and has no telemetry. See [PRIVACY.md](PRIVACY.md) (English + Tiếng Việt). Licensed under the terms in [LICENSE](LICENSE).
+
 ## Build & test
 
 Requires macOS 14+ and **Xcode 16+** (full Xcode is needed for `swift test`; Command Line Tools alone
