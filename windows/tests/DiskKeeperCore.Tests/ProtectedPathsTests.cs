@@ -199,6 +199,44 @@ public class ProtectedPathsTests
         }
     }
 
+    /// <summary>
+    /// Same catch as the junction case but through a real file symlink into <c>.ssh</c>: the lexical name
+    /// <c>linkfile</c> is not protected, only resolving the symlink to <c>&lt;home&gt;\.ssh\config</c> reveals it.
+    /// File symlinks need SeCreateSymbolicLinkPrivilege (admin) or Developer Mode, which the CI runner may lack,
+    /// so a creation failure skips gracefully instead of failing the build.
+    /// </summary>
+    [WindowsOnlyFact]
+    public void Real_symlink_into_dotssh_is_denied_via_resolved_path()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "adk-sym-" + Guid.NewGuid().ToString("N"));
+        string home = Path.Combine(baseDir, "home");
+        string temp = Path.Combine(home, "AppData", "Local", "Temp");
+        string ssh = Path.Combine(home, ".ssh");
+        string secret = Path.Combine(ssh, "config");
+        string link = Path.Combine(home, "linkfile");
+        try
+        {
+            Directory.CreateDirectory(temp);
+            Directory.CreateDirectory(ssh);
+            File.WriteAllText(secret, "Host example");
+
+            var mk = DiskKeeperCore.Git.DefaultProcessRunner.Instance.Run(
+                "cmd.exe", new[] { "/c", "mklink", link, secret }, null, null, TimeSpan.FromSeconds(30), default);
+            if (!mk.Succeeded || !File.Exists(link)) return; // no privilege: skip, do not fail CI
+
+            var g = new ProtectedPaths(WindowsEnvironment.FromProfile(home, temp), resolver: Win32PathResolver.Instance);
+
+            // The symlink's real path is <home>\.ssh\config -> protected; only the resolver catches it.
+            var viaSymlink = g.Check(link);
+            Assert.False(viaSymlink.IsAllowed);
+            Assert.True(viaSymlink.Denial!.ViaSymlink);
+        }
+        finally
+        {
+            try { Directory.Delete(baseDir, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
     private static void MakeJunction(string link, string target)
     {
         // Junctions need no privilege (unlike symlinks), so this works on the unelevated CI runner.
