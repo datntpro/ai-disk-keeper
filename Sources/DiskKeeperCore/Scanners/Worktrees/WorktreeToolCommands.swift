@@ -19,8 +19,12 @@ public enum WorktreeToolCommands {
         GitInspector.locateGit().map { [$0.path] } ?? []
     }
 
-    public static func specs(prSource: (any PRStatusSource)? = nil) -> [ToolCommandSpec] {
-        makeSpecs(prSource: prSource ?? DisabledPRStatusSource())
+    public static func specs(prSource: (any PRStatusSource)? = nil,
+                             settings: SettingsSnapshotProvider? = nil) -> [ToolCommandSpec] {
+        if let settings {
+            return makeSpecs(prSource: prSource ?? DisabledPRStatusSource(), settingsProvider: { _ in settings.settings })
+        }
+        return makeSpecs(prSource: prSource ?? DisabledPRStatusSource())
     }
 
     static func makeSpecs(

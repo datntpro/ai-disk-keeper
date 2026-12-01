@@ -459,6 +459,10 @@ public final class LogArchiver: @unchecked Sendable {
 
         let destPath = try resolveRestoreDestination(rawDest, conflictPolicy: conflictPolicy)
         let parentDir = URL(fileURLWithPath: destPath).deletingLastPathComponent()
+        // Check the part that already exists BEFORE creating anything: a symlinked ancestor must not steer mkdir.
+        if verifyExistingAncestors(of: parentDir.path) != nil {
+            throw RestoreError.unsafeDestination(destPath)
+        }
         try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         if verifyParentChain(of: destPath) != nil {
@@ -645,6 +649,17 @@ public final class LogArchiver: @unchecked Sendable {
         let sr = statFile(path)
         guard sr.errno == 0, (sr.stat.st_mode & S_IFMT) == S_IFREG else { return false }
         return Self.sameFileFingerprint(sr.stat, expected)
+    }
+
+    /// Same check as `verifyParentChain`, applied to the deepest ancestor of `dir` that exists (the rest is still to be created).
+    func verifyExistingAncestors(of dir: String) -> CleanupBlocker? {
+        var probe = (dir as NSString).standardizingPath
+        var st = Darwin.stat()
+        while probe != "/" && lstat(probe, &st) != 0 {
+            guard errno == ENOENT else { return .symlinkInParentChain(resolvedParent: "(unresolvable)") }
+            probe = (probe as NSString).deletingLastPathComponent
+        }
+        return verifyParentChain(of: probe + "/x")
     }
 
     private func verifyParentChain(of path: String) -> CleanupBlocker? {

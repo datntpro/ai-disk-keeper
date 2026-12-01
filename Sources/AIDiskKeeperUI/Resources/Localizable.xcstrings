@@ -14659,6 +14659,22 @@
         }
       }
     },
+    "settings.error.existingUnreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings were not saved because the existing file “%@” can't be read. Fix its permissions or move it, then try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chưa lưu cài đặt vì không đọc được tệp hiện có “%@”. Hãy sửa quyền truy cập hoặc di chuyển tệp rồi thử lại."
+          }
+        }
+      }
+    },
     "settings.error.notAbsolute" : {
       "localizations" : {
         "en" : {

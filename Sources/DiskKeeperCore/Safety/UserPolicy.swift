@@ -82,6 +82,15 @@ public final class UserPolicyProvider: @unchecked Sendable {
     public func set(trusted: Bool) { lock.lock(); _trusted = trusted; lock.unlock() }
 }
 
+/// The live `AppSettings` from the settings model's memory, for gates that would otherwise re-read settings.json.
+public final class SettingsSnapshotProvider: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _settings: AppSettings
+    public init(_ settings: AppSettings = .defaults) { _settings = settings }
+    public var settings: AppSettings { lock.lock(); defer { lock.unlock() }; return _settings }
+    public func set(_ settings: AppSettings) { lock.lock(); _settings = settings; lock.unlock() }
+}
+
 /// Where user rule files live and whether they are read at all.
 public enum UserRulesDirectory {
     public static func defaultURL(environment: PathEnvironment) -> URL { environment.userRulesDirectory }

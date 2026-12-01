@@ -62,6 +62,8 @@ public final class SettingsModel {
     @ObservationIgnored public let scanCache: ScanCacheProvider
     /// What the engines enforce: the policy in memory (the truth even when saving fails), never a re-read of the file.
     @ObservationIgnored public let userPolicyProvider: UserPolicyProvider
+    /// The settings in memory, for engine gates that must not re-read settings.json (an unreadable file would fail open).
+    @ObservationIgnored public let settingsSnapshot: SettingsSnapshotProvider
     /// settings.json existed but couldn't be read at launch, so the user's Keep/ignore choices are unknown: cleanup is
     /// blocked until the user acknowledges the reset in Settings → Rules.
     public private(set) var userPolicyUnreadable: Bool
@@ -94,6 +96,7 @@ public final class SettingsModel {
         if case .settingsUnreadable? = warning?.code { unreadable = true }
         self.userPolicyUnreadable = unreadable
         self.userPolicyProvider = UserPolicyProvider(policy: loaded.userPolicy, trusted: !unreadable)
+        self.settingsSnapshot = SettingsSnapshotProvider(loaded)
         self.scopeProvider = ScopeProvider(loaded.scanScope(environment: environment))
         self.scanCache = ScanCacheProvider(
             cache: SizeCache(fileURL: SizeCache.defaultFileURL(environment: environment)), enabled: loaded.useScanCache)
@@ -216,6 +219,7 @@ public final class SettingsModel {
         scopeProvider.set(copy.scanScope(environment: environment))
         scanCache.set(enabled: copy.useScanCache)
         userPolicyProvider.set(policy: copy.userPolicy)
+        settingsSnapshot.set(copy)
         archiveSettings.set(minAgeDays: copy.archiveMinAgeDays, keepNewest: copy.archiveKeepNewestPerProject)
         do {
             try store.save(copy)
@@ -223,7 +227,12 @@ public final class SettingsModel {
             userPolicySaveFailed = false
         } catch {
             userPolicySaveFailed = true
-            lastError = loc("settings.error.save", "Couldn't save settings: \(error.localizedDescription)")
+            if case SettingsStoreError.existingFileUnreadable(let p) = error {
+                lastError = loc("settings.error.existingUnreadable",
+                                "Settings were not saved because the existing file “\(p)” can't be read. Fix its permissions or move it, then try again.")
+            } else {
+                lastError = loc("settings.error.save", "Couldn't save settings: \(error.localizedDescription)")
+            }
         }
     }
 
