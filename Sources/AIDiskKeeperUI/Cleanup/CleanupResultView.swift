@@ -47,9 +47,15 @@ public struct CleanupResultView: View {
     }
     private var announcement: String { "\(title). \(Formatting.bytes(report.freedBytes)) \(summary)" }
 
+    /// A clean, non-cancelled run with no failures: the done state shows the success ring → tick.
+    private var succeeded: Bool {
+        !report.wasCancelled && failedCount == 0 && report.auditFailure == nil
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
             HStack {
+                if succeeded { AppleSuccessMark(active: scrolls) }
                 Text(title).font(.title2.bold())
                 Spacer()
                 if isCompressRun {
@@ -90,7 +96,9 @@ public struct CleanupResultView: View {
 
     @ViewBuilder private var rows: some View {
         let list = VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(report.results.enumerated()), id: \.offset) { _, r in resultRow(r) }
+            ForEach(Array(report.results.enumerated()), id: \.offset) { index, r in
+                resultRow(r).appleStaggeredAppear(index: index, active: scrolls)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if scrolls { ScrollView { list } } else { list; Spacer(minLength: 0) }
@@ -160,7 +168,7 @@ public struct CleanupResultView: View {
         if let text = step.text {
             Text(text).font(.caption).foregroundStyle(.adkText2)
         } else if let title = step.buttonTitle {
-            Button(title) { perform(step, path: path) }.buttonStyle(.plain).font(.caption.weight(.semibold)).foregroundStyle(.adkAccent)
+            Button(title) { perform(step, path: path) }.adkPressable().font(.caption.weight(.semibold)).foregroundStyle(.adkAccent)
         }
     }
 
