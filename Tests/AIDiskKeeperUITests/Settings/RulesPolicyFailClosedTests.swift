@@ -27,9 +27,14 @@ final class RulesPolicyFailClosedTests: XCTestCase {
 
     /// F1 case 1: the save fails (full disk). The Keep still holds in memory and the engine provider sees it.
     func testFailedSaveStillEnforcesTheChange() throws {
-        // A directory where settings.json should be makes every save fail.
-        let file = dir.appendingPathComponent("settings.json")
-        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        // A read-only folder (no settings.json yet) makes every save fail. (A directory AT the path is now an
+        // unreadable-settings case: see testDirectoryAtSettingsPathIsUntrusted.)
+        let sub = dir.appendingPathComponent("ro")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        let file = sub.appendingPathComponent("AIDiskKeeper/settings.json")
+        chmod(sub.path, 0o500)
+        addTeardownBlock { _ = chmod(sub.path, 0o700) }
+        guard access(sub.path, W_OK) != 0 else { throw XCTSkip("running as root") }
         let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
         let it = item()
         m.overrideTier(of: it, to: .keep)
@@ -38,6 +43,17 @@ final class RulesPolicyFailClosedTests: XCTestCase {
         XCTAssertTrue(m.userPolicyProvider.isTrusted)
         m.ignoreItem(it.id)
         XCTAssertTrue(m.userPolicyProvider.policy.hides(it))
+    }
+
+    /// #210: a directory (or any unreadable thing) at the settings path is untrusted, not an empty policy.
+    func testDirectoryAtSettingsPathIsUntrusted() throws {
+        let file = dir.appendingPathComponent("settings.json")
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        let m = SettingsModel(store: SettingsStore(fileURL: file), environment: env, probe: { .unknown })
+        XCTAssertTrue(m.userPolicyUnreadable)
+        XCTAssertFalse(m.userPolicyProvider.isTrusted)
+        m.overrideTier(of: item(), to: .keep)
+        XCTAssertTrue(m.userPolicySaveFailed, "the existing path must not be overwritten")
     }
 
     /// F1 case 2: settings.json exists but can't be decoded (newer schema). Cleanup is blocked until acknowledged.
