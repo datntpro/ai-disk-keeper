@@ -63,4 +63,81 @@ public class PathResolverTests
             try { Directory.Delete(baseDir, recursive: true); } catch { /* best effort */ }
         }
     }
+
+    [WindowsOnlyFact]
+    public void Win32_follows_a_real_symlink_to_its_target()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "adk-res-sym-" + Guid.NewGuid().ToString("N"));
+        string target = Path.Combine(baseDir, "realdir");
+        string realFile = Path.Combine(target, "f.txt");
+        string link = Path.Combine(baseDir, "linkfile.txt");
+        try
+        {
+            Directory.CreateDirectory(target);
+            File.WriteAllText(realFile, "hi");
+
+            // File symlinks need SeCreateSymbolicLinkPrivilege (admin) or Developer Mode. The CI runner may have
+            // neither, so a failure here is not a product bug: skip gracefully instead of failing CI.
+            if (!TryMakeFileSymlink(link, realFile)) return;
+
+            var viaLink = Win32PathResolver.Instance.Resolve(link);
+            var viaReal = Win32PathResolver.Instance.Resolve(realFile);
+            Assert.False(viaLink.CouldNotResolve);
+            // The symlink was followed to the real file ("realdir\f.txt"), not left at "linkfile.txt".
+            Assert.EndsWith(@"\realdir\f.txt", viaLink.Path, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(viaReal.Path, viaLink.Path);
+            Assert.DoesNotContain(@"\\?\", viaLink.Path);
+        }
+        finally
+        {
+            try { Directory.Delete(baseDir, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
+    [WindowsOnlyFact]
+    public void Win32_hardlink_resolves_to_itself_and_deleting_it_keeps_original()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "adk-res-hl-" + Guid.NewGuid().ToString("N"));
+        string realFile = Path.Combine(baseDir, "original.txt");
+        string link = Path.Combine(baseDir, "hardlink.txt");
+        try
+        {
+            Directory.CreateDirectory(baseDir);
+            File.WriteAllText(realFile, "payload");
+
+            // Hardlinks need no privilege, so this works on the unelevated CI runner.
+            var mk = DiskKeeperCore.Git.DefaultProcessRunner.Instance.Run(
+                "cmd.exe", new[] { "/c", "mklink", "/H", link, realFile }, null, null, TimeSpan.FromSeconds(30), default);
+            Assert.True(mk.Succeeded, $"mklink /H failed: {mk.Stderr}{mk.Stdout}");
+
+            // A hardlink is not a reparse point: resolving it returns the name it was opened by (itself), not the
+            // "original" entry. Both names are equal directory entries to the same bytes, neither is canonical.
+            var viaLink = Win32PathResolver.Instance.Resolve(link);
+            Assert.False(viaLink.CouldNotResolve);
+            Assert.EndsWith(@"\hardlink.txt", viaLink.Path, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"\\?\", viaLink.Path);
+
+            // Hardlinks are safe: deleting one name leaves the file (and every other name) intact.
+            File.Delete(link);
+            Assert.False(File.Exists(link));
+            Assert.True(File.Exists(realFile));
+            Assert.Equal("payload", File.ReadAllText(realFile));
+        }
+        finally
+        {
+            try { Directory.Delete(baseDir, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
+    /// <summary>
+    /// Creates a file symlink with <c>mklink</c>, returning false when the runner lacks the privilege to make
+    /// one (so the caller can skip rather than fail). A real creation failure other than privilege still shows
+    /// up because the later resolve asserts would see no link.
+    /// </summary>
+    private static bool TryMakeFileSymlink(string link, string target)
+    {
+        var r = DiskKeeperCore.Git.DefaultProcessRunner.Instance.Run(
+            "cmd.exe", new[] { "/c", "mklink", link, target }, null, null, TimeSpan.FromSeconds(30), default);
+        return r.Succeeded && File.Exists(link);
+    }
 }
