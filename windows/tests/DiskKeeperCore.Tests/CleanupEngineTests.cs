@@ -343,6 +343,116 @@ public class CleanupEngineTests
         Assert.Contains(plan.Entries.Single().Blockers, b => b.Code == BlockerCode.ContainsProtectedContent);
     }
 
+    // MARK: #184 protected-content scan cap -> fail-closed
+    //
+    // The validator's protected-content scan is capped at MaxProtectedContentScan entries. The bug (#184) was
+    // that once the cap was hit, an empty result was treated as "no protected content" (fail-OPEN): a .env
+    // buried past the cap would let the Safe folder be trashed. These exercise the scan directly on a real
+    // on-disk tree, so they run on every platform (ScanItem needs a Win32 path, so the engine-level end-to-end
+    // check is the Windows-only test below).
+
+    private static ItemValidator ValidatorWithCap(int cap)
+    {
+        var guard = new ProtectedPaths(WindowsEnvironment.FromProfile(Home, Temp), null, IdentityPathResolver.Instance);
+        return new ItemValidator(guard, IdentityPathResolver.Instance, NullFileProbe.Instance,
+            ChangeTolerance.Default, cap);
+    }
+
+    /// <summary>ATTACK (#184): a .env buried past the scan cap -> the scan reports INCOMPLETE (fail-closed),
+    /// and does not falsely report the folder as clean. The old code returned an empty, "complete" result.</summary>
+    [Fact]
+    public void ProtectedScan_file_past_cap_is_incomplete_not_clean()
+    {
+        using var tmp = new RealTempDir();
+        // Root holds (cap + 50) plain entries, so the walk runs out of budget inside the root alone; the .env
+        // lives in a subfolder the capped walk can never reach.
+        const int cap = 40;
+        for (int i = 0; i < cap + 50; i++)
+            File.WriteAllText(Path.Combine(tmp.Path, $"junk{i:0000}.bin"), "x");
+        string secret = Path.Combine(tmp.Path, "secret-sub");
+        Directory.CreateDirectory(secret);
+        File.WriteAllText(Path.Combine(secret, ".env"), "SECRET=1");
+
+        var (names, complete) = ValidatorWithCap(cap).ProtectedContentNames(tmp.Path, default);
+
+        Assert.False(complete, "an over-cap scan must report incomplete so the caller fails closed");
+        Assert.Empty(names); // the .env was past the cap, so it was never seen
+    }
+
+    /// <summary>No regression: a tree smaller than the cap is walked completely (scan reports complete).</summary>
+    [Fact]
+    public void ProtectedScan_under_cap_is_complete()
+    {
+        using var tmp = new RealTempDir();
+        for (int i = 0; i < 5; i++)
+            File.WriteAllText(Path.Combine(tmp.Path, $"junk{i}.bin"), "x");
+        string sub = Path.Combine(tmp.Path, "sub");
+        Directory.CreateDirectory(sub);
+        File.WriteAllText(Path.Combine(sub, "note.txt"), "x");
+
+        var (names, complete) = ValidatorWithCap(1000).ProtectedContentNames(tmp.Path, default);
+
+        Assert.True(complete);
+        Assert.Empty(names);
+    }
+
+    /// <summary>No regression: a protected file within the cap is still found (and that counts as a complete answer).
+    /// Uses a non-dotfile protected name (id_rsa) so the file is not treated as hidden and skipped on Linux.</summary>
+    [Fact]
+    public void ProtectedScan_file_within_cap_is_found()
+    {
+        using var tmp = new RealTempDir();
+        File.WriteAllText(Path.Combine(tmp.Path, "data.bin"), "x");
+        File.WriteAllText(Path.Combine(tmp.Path, "id_rsa"), "PRIVATE KEY");
+
+        var (names, complete) = ValidatorWithCap(1000).ProtectedContentNames(tmp.Path, default);
+
+        Assert.Contains("id_rsa", names);
+        Assert.True(complete);
+    }
+
+    /// <summary>
+    /// End-to-end ATTACK (#184): planning a Safe folder whose protected content sits past the scan cap must
+    /// block the folder with an auditable fail-closed reason, never mark it executable. Windows-only because
+    /// <see cref="ScanItem"/> needs a Win32 absolute path and the real guard needs NTFS roots.
+    /// </summary>
+    [WindowsOnlyFact]
+    public void Attack_safe_folder_with_protected_content_past_cap_is_failed_closed()
+    {
+        using var lab = new Lab();
+        const int cap = 40;
+        string dir = lab.CreateDir(@"proj\cache");
+        for (int i = 0; i < cap + 50; i++)
+            File.WriteAllText(Path.Combine(dir, $"junk{i:0000}.bin"), "x");
+        string secret = Path.Combine(dir, "secret-sub");
+        Directory.CreateDirectory(secret);
+        File.WriteAllText(Path.Combine(secret, ".env"), "SECRET=1");
+
+        var item = lab.ItemFor(dir, RiskTier.Safe);
+        var engine = lab.RealEngine(new FakeInUseProbe(), new CleanupOptions { MaxProtectedContentScan = cap });
+        var entry = engine.Plan(new[] { item }).Entries.Single();
+
+        Assert.False(entry.IsExecutable, string.Join("; ", entry.Blockers.Select(b => b.AuditReason)));
+        Assert.Contains(entry.Blockers,
+            b => b.Code == BlockerCode.ProtectedContentScanIncomplete && b.AuditReason == $"protectedContentScanIncomplete:{cap}");
+        Assert.DoesNotContain(entry.Blockers, b => b.Code == BlockerCode.ContainsProtectedContent);
+    }
+
+    /// <summary>A real on-disk temp directory, cleaned up on dispose. Cross-platform (no Win32 path needed).</summary>
+    private sealed class RealTempDir : IDisposable
+    {
+        public string Path { get; }
+        public RealTempDir()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "adk-184-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+        public void Dispose()
+        {
+            try { Directory.Delete(Path, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
     private static string Reasons(CleanupPlan plan) =>
         string.Join("; ", plan.Entries.SelectMany(e => e.Blockers).Select(b => b.AuditReason));
 
@@ -387,13 +497,13 @@ public class CleanupEngineTests
                 ruleId: "rule.lab", cleanup: CleanupMethod.Trash);
         }
 
-        public CleanupEngine RealEngine(IInUseProbe inUse)
+        public CleanupEngine RealEngine(IInUseProbe inUse, CleanupOptions? options = null)
         {
             var env = WindowsEnvironment.FromProfile(Home, TempDir);
             var guard = new ProtectedPaths(env, null, Win32PathResolver.Instance);
             var audit = new AuditLog(Path.Combine(Base, "audit.jsonl"));
             return new CleanupEngine(guard, Win32PathResolver.Instance, audit,
-                RecycleBinTrashAdapter.Instance, inUse, WindowsFileProbe.Default);
+                RecycleBinTrashAdapter.Instance, inUse, WindowsFileProbe.Default, options);
         }
 
         public static void MakeJunction(string link, string target)

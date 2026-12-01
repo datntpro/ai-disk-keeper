@@ -64,6 +64,7 @@ public enum BlockerCode
     NestedInAnotherItem,
     SizingFailed,
     ContainsProtectedContent,
+    ProtectedContentScanIncomplete,
     TrashFailed,
     TrashUnsupported,
 }
@@ -109,6 +110,7 @@ public sealed record CleanupBlocker
         BlockerCode.NestedInAnotherItem => "nestedInAnotherItem",
         BlockerCode.SizingFailed => "sizingFailed",
         BlockerCode.ContainsProtectedContent => "containsProtectedContent",
+        BlockerCode.ProtectedContentScanIncomplete => "protectedContentScanIncomplete",
         BlockerCode.TrashFailed => "trashFailed",
         BlockerCode.TrashUnsupported => "trashUnsupported",
         _ => Code.ToString(),
@@ -163,6 +165,11 @@ public sealed record CleanupBlocker
         new(BlockerCode.ContainsProtectedContent,
             $"Contains protected files ({string.Join(", ", names)}), so it was left alone.",
             string.Join("|", names));
+
+    public static CleanupBlocker ProtectedContentScanIncomplete(int scanned) =>
+        new(BlockerCode.ProtectedContentScanIncomplete,
+            $"Could not finish checking this folder for protected files (it has more than {scanned} items), so it was left alone.",
+            scanned.ToString());
 
     public static CleanupBlocker TrashFailed(string error) =>
         new(BlockerCode.TrashFailed, $"Could not move to the Recycle Bin: {error}", error);

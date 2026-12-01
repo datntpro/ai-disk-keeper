@@ -7,6 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The test project exercises internal validator logic (e.g. the protected-content scan) directly. -->
+    <InternalsVisibleTo Include="DiskKeeperCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Bundled rules ship next to the assembly so RuleLoader.BundledRulesDirectory finds them. -->
     <Content Include="Resources\Rules\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
