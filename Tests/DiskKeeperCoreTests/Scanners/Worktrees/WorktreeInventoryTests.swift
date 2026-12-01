@@ -185,8 +185,8 @@ final class WorktreeInventoryTests: XCTestCase {
     func testOrcaMissingOnlyWarns() async throws {
         let s = try WorktreeScenario()
         _ = try s.ffMerged()
-        let result = try await s.inventory(orca: OrcaListResult(warning: "Orca is not installed")).refresh(settings: AppSettings())
-        XCTAssertEqual(result.warnings, [.orcaUnavailable("Orca is not installed")])
+        let result = try await s.inventory(orca: OrcaListResult(warning: .notInstalled(.orca))).refresh(settings: AppSettings())
+        XCTAssertEqual(result.warnings, [.orcaUnavailable(.notInstalled(.orca))])
         XCTAssertEqual(result.rows.count, 1)
     }
 
@@ -217,7 +217,7 @@ final class WorktreeInventoryTests: XCTestCase {
         XCTAssertEqual(r.rows.first?.verdict.check(.workDone)?.passed, false)
 
         // gh unavailable -> unknown + warning
-        r = try await s.inventory(pr: FakePRSource(lookupResult: .unavailable("not signed in"))).refresh(settings: settings)
+        r = try await s.inventory(pr: FakePRSource(lookupResult: .unavailable(.couldNotRun(.gh)))).refresh(settings: settings)
         XCTAssertNil(r.rows.first?.verdict.check(.workDone)?.passed)
         XCTAssertTrue(r.warnings.contains { if case .prLookupFailed = $0 { return true } else { return false } })
     }

@@ -114,7 +114,7 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
     /// The user's rules/overrides could not be read, so Keep/ignore can't be confirmed: nothing is cleaned (fail closed).
     case userPolicyUnavailable
     /// Fresh worktree re-validation failed before removal.
-    case worktreeNotSafe(reason: String)
+    case worktreeNotSafe(reason: WorktreeBlockReason)
     /// The tool refused to remove the item (e.g. git refused a dirty/untracked worktree).
     case toolRefused(tool: String, reason: String)
     /// The item is not on the compiled-in allowlist for log compression (or not a compressible file/dir).
@@ -221,7 +221,7 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         case .containsProtectedContent(let n): "Contains protected files (\(n.joined(separator: ", "))), so it was left alone."
         case .ignoredByUser: "You chose to hide this item, so it was left alone."
         case .userPolicyUnavailable: "Your rules couldn't be read, so nothing is cleaned until they are checked."
-        case .worktreeNotSafe(let reason): "Worktree is no longer safe to clean: \(reason)"
+        case .worktreeNotSafe(let reason): "Worktree is no longer safe to clean: \(reason.englishText)"
         case .toolRefused(let tool, let reason): "\(tool) refused: \(reason)"
         case .notCompressible: "Only older AI agent session logs can be compressed."
         case .tooRecentToArchive(let days): "Only sessions older than \(days) days can be compressed."

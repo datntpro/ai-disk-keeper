@@ -164,6 +164,6 @@ final class HostStatusSettingsModel {
     private static func message(_ error: Error) -> String {
         if case CLIInstaller.InstallError.occupied(let p) = error { return loc("hoststatus.error.occupied", "\(p) already exists and is not ours.") }
         if case CLIInstaller.InstallError.binaryMissing = error { return loc("hoststatus.error.noBinary", "This build has no command-line tool.") }
-        return error.localizedDescription
+        return ErrorCopy.message(loc("err.hoststatus", "Couldn't finish setting up the command-line tool."), error)
     }
 }

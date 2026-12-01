@@ -156,7 +156,7 @@ struct HistoryView: View {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = HistoryCopy.exportFailed
-            alert.informativeText = error.localizedDescription
+            alert.informativeText = ErrorCopy.message(loc("err.history.export", "The file wasn't saved."), error)
             alert.runModal()
         }
     }

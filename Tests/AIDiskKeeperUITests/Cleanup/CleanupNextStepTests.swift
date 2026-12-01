@@ -33,7 +33,7 @@ final class CleanupNextStepTests: XCTestCase {
             (.toolUnavailable(tool: "docker"), .tryLater),
             (.toolNotRunning(tool: "docker", target: "orbstack"), .tryLater),
             (.inUseByTool(detail: "d"), .rescan),
-            (.worktreeNotSafe(reason: "dirty"), .rescan),
+            (.worktreeNotSafe(reason: .notEligible), .rescan),
             (.toolRefused(tool: "git", reason: "untracked"), .rescan),
             (.notCompressible, .protected),
             (.tooRecentToArchive(minAgeDays: 30), .protected),

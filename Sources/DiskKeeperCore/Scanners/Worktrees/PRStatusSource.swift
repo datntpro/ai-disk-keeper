@@ -24,7 +24,7 @@ public struct PRRecord: Sendable, Hashable {
 
 public enum PRLookup: Sendable, Hashable {
     case records([PRRecord])
-    case unavailable(String)
+    case unavailable(SourceUnavailableReason)
 }
 
 /// Where pull request state comes from. The only implementation that touches the network is `GHCLIPRStatusSource`,
@@ -44,7 +44,7 @@ public extension PRStatusSource {
 
 public struct DisabledPRStatusSource: PRStatusSource {
     public init() {}
-    public func lookup(repository: String, remoteURL: String?) async -> PRLookup { .unavailable("disabled") }
+    public func lookup(repository: String, remoteURL: String?) async -> PRLookup { .unavailable(.disabled) }
 }
 
 public enum PRMatcher {
@@ -58,7 +58,7 @@ public enum PRMatcher {
         let merged = mine.filter { $0.state.uppercased() == "MERGED" }
             .max { ($0.mergedAt ?? .distantPast, $0.number) < ($1.mergedAt ?? .distantPast, $1.number) }
         if let merged {
-            guard let oid = merged.headRefOid, !oid.isEmpty else { return .unknown(reason: "merged PR has no head commit") }
+            guard let oid = merged.headRefOid, !oid.isEmpty else { return .unknown(reason: .mergedPRHasNoHead) }
             return .merged(number: merged.number, headOID: oid, url: merged.url)
         }
         if let closed = mine.filter({ $0.state.uppercased() == "CLOSED" })
@@ -115,10 +115,10 @@ public actor GHCLIPRStatusSource: PRStatusSource {
     }
 
     public func lookup(repository: String, remoteURL: String?) async -> PRLookup {
-        guard let slug = PRMatcher.githubRepository(fromRemote: remoteURL) else { return .unavailable("origin is not a GitHub repository") }
+        guard let slug = PRMatcher.githubRepository(fromRemote: remoteURL) else { return .unavailable(.notGitHubRemote) }
         if let hit = cache[slug], now().timeIntervalSince(hit.at) < cacheLifetime { return hit.lookup }
         guard let gh = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-            return .unavailable("GitHub CLI (gh) is not installed")
+            return .unavailable(.notInstalled(.gh))
         }
         let result: PRLookup
         do {
@@ -130,16 +130,16 @@ public actor GHCLIPRStatusSource: PRStatusSource {
                               "NO_COLOR": "1", "LC_ALL": "C"],
                 currentDirectory: URL(fileURLWithPath: "/"), timeout: timeout)
             if r.exitStatus != 0 {
-                result = .unavailable("gh exited with status \(r.exitStatus)")
+                result = .unavailable(.exitedWithStatus(.gh, r.exitStatus))
             } else if let records = Self.parse(r.stdout) {
                 result = .records(records)
             } else {
-                result = .unavailable("gh output could not be read")
+                result = .unavailable(.outputUnreadable(.gh))
             }
         } catch is CancellationError {
-            return .unavailable("cancelled")
+            return .unavailable(.cancelled)
         } catch {
-            result = .unavailable("gh could not run")
+            result = .unavailable(.couldNotRun(.gh))
         }
         if case .records = result { cache[slug] = (now(), result) }
         return result

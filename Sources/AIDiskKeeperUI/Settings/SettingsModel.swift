@@ -262,7 +262,7 @@ public final class SettingsModel {
                 lastError = loc("settings.error.existingUnreadable",
                                 "Settings were not saved because the existing file “\(p)” can't be read. Fix its permissions, then choose Reload settings.")
             } else {
-                lastError = loc("settings.error.save", "Couldn't save settings: \(error.localizedDescription)")
+                lastError = ErrorCopy.message(loc("err.settings.save", "Couldn't save settings."), error)
             }
         }
     }

@@ -16,7 +16,6 @@ VI = {
     "settings.rules.capNote": "Quy tắc của bạn chỉ có thể thêm mục ở mức Cần xem lại; mức An toàn chỉ dành cho quy tắc có sẵn, và các thư mục được bảo vệ vẫn được bảo vệ.",
     "settings.rules.enabled": "Đọc các tệp quy tắc của tôi",
     "settings.rules.files": "Tệp quy tắc",
-    "settings.rules.folderError": "Không thể tạo thư mục quy tắc: %@",
     "settings.rules.ignored": "Mục đã ẩn",
     "settings.rules.ignored.none": "Không có mục nào bị ẩn.",
     "settings.rules.none": "Chưa tải tệp quy tắc nào. Nhấn Tải lại quy tắc.",

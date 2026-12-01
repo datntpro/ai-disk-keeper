@@ -178,7 +178,7 @@ public actor WorktreeInventory {
         if case .detached = state.head { facts.commitsNotOnAnyRef = (try? await git.commitsNotOnAnyRef(in: url)) ?? nil }
 
         guard settings.useGitHubCLIForPRs else { facts.pr = .disabled; return }
-        guard let repo = facts.worktree.repoPath, let lookup = prs[repo] else { facts.pr = .unknown(reason: "no lookup"); return }
+        guard let repo = facts.worktree.repoPath, let lookup = prs[repo] else { facts.pr = .unknown(reason: .noLookup); return }
         switch lookup {
         case .unavailable(let why): facts.pr = .unknown(reason: why)
         case .records(let records):

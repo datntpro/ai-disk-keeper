@@ -64,7 +64,7 @@ final class ToolCommandSheetTests: XCTestCase {
     func testEveryNewBlockerHasASentence() {
         for b: CleanupBlocker in [.toolCommandUnavailable, .toolCommandNotAllowed(reason: "r"), .toolUnavailable(tool: "docker"),
                                   .toolNotRunning(tool: "docker", target: "t"), .inUseByTool(detail: "d"),
-                                  .worktreeNotSafe(reason: "dirty"), .toolRefused(tool: "git", reason: "dirty")] {
+                                  .worktreeNotSafe(reason: .notEligible), .toolRefused(tool: "git", reason: "dirty")] {
             XCTAssertFalse(CleanupCopy.sentence(for: b).isEmpty, "\(b)")
         }
     }

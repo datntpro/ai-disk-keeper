@@ -257,7 +257,7 @@ public enum CleanupCopy {
         case .containsProtectedContent(let names):
             loc("cleanup.blocker.protectedContent", "Contains protected files (\(names.joined(separator: ", "))), so it was left alone.")
         case .worktreeNotSafe(let reason):
-            loc("wtclean.blocker.notSafe", "Worktree is no longer safe to clean: \(reason)")
+            loc("wtclean.blocker.notSafe", "Worktree is no longer safe to clean: \(reason.uiText)")
         case .toolRefused(let tool, let reason):
             loc("wtclean.blocker.toolRefused", "\(tool) refused: \(reason)")
         case .notCompressible: LogArchiveCopy.blockerNotCompressible

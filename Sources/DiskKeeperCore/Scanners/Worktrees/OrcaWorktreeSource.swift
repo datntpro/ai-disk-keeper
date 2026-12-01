@@ -3,8 +3,8 @@ import Foundation
 public struct OrcaListResult: Sendable, Hashable {
     public var rows: [OrcaWorktreeRow]
     /// Why the source was skipped (not installed, failed, bad output); nil when the list was read.
-    public var warning: String?
-    public init(rows: [OrcaWorktreeRow] = [], warning: String? = nil) {
+    public var warning: SourceUnavailableReason?
+    public init(rows: [OrcaWorktreeRow] = [], warning: SourceUnavailableReason? = nil) {
         self.rows = rows
         self.warning = warning
     }
@@ -35,35 +35,35 @@ public struct OrcaWorktreeSource: OrcaWorktreeListing {
 
     public func list() async -> OrcaListResult {
         guard let binary = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-            return OrcaListResult(warning: "Orca is not installed")
+            return OrcaListResult(warning: .notInstalled(.orca))
         }
         do {
             let r = try await runner.run(
                 executable: URL(fileURLWithPath: binary), arguments: ["worktree", "list", "--json"],
                 environment: ["HOME": home, "PATH": "/usr/bin:/bin", "LC_ALL": "C"],
                 currentDirectory: URL(fileURLWithPath: "/"), timeout: timeout)
-            guard r.exitStatus == 0 else { return OrcaListResult(warning: "orca exited with status \(r.exitStatus)") }
-            guard !r.stdoutTruncated else { return OrcaListResult(warning: "orca output too large") }
+            guard r.exitStatus == 0 else { return OrcaListResult(warning: .exitedWithStatus(.orca, r.exitStatus)) }
+            guard !r.stdoutTruncated else { return OrcaListResult(warning: .outputTooLarge(.orca)) }
             return Self.parse(r.stdout)
         } catch is CancellationError {
-            return OrcaListResult(warning: "cancelled")
+            return OrcaListResult(warning: .cancelled)
         } catch {
-            return OrcaListResult(warning: "orca could not run: \(error)")
+            return OrcaListResult(warning: .couldNotRun(.orca))
         }
     }
 
     /// Accepts the `{ok, result: {worktrees: [...]}}` envelope (or a bare `{worktrees}` / array). Unknown keys are ignored.
     public static func parse(_ data: Data) -> OrcaListResult {
-        guard let json = try? JSONSerialization.jsonObject(with: data) else { return OrcaListResult(warning: "orca output is not JSON") }
+        guard let json = try? JSONSerialization.jsonObject(with: data) else { return OrcaListResult(warning: .outputUnreadable(.orca)) }
         var rows: [Any]?
         if let obj = json as? [String: Any] {
-            if let ok = obj["ok"] as? Bool, !ok { return OrcaListResult(warning: "orca reported an error") }
+            if let ok = obj["ok"] as? Bool, !ok { return OrcaListResult(warning: .reportedError(.orca)) }
             if let result = obj["result"] as? [String: Any] { rows = result["worktrees"] as? [Any] }
             if rows == nil { rows = obj["worktrees"] as? [Any] }
         } else if let arr = json as? [Any] {
             rows = arr
         }
-        guard let rows else { return OrcaListResult(warning: "orca output has no worktrees") }
+        guard let rows else { return OrcaListResult(warning: .noWorktreesInOutput) }
         return OrcaListResult(rows: rows.compactMap { ($0 as? [String: Any]).flatMap(row(from:)) })
     }
 

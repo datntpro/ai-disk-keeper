@@ -118,7 +118,7 @@ final class UninstallerModel {
             refreshRunning()
             phase = .ready
         case .failure(let error):
-            if error is CancellationError { phase = apps.isEmpty ? .idle : .ready } else { phase = .failed(error.localizedDescription) }
+            if error is CancellationError { phase = apps.isEmpty ? .idle : .ready } else { phase = .failed(ErrorCopy.message(loc("err.apps.load", "Couldn't list your apps."), error)) }
         }
     }
 
