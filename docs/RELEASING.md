@@ -22,7 +22,7 @@ Credential modes (decided in one preflight step of `.github/workflows/release.ym
 
 - **full**: all signing + notary secrets present. Everything above runs.
 - **unsigned**: no Apple secrets at all. Signing/notarization are skipped with a `::notice::`; artifacts
-  are still built (ad-hoc signed) and a tag run creates a **draft** release labelled UNSIGNED.
+  are still built (ad-hoc signed) and a tag run only uploads artifacts and creates no release; use `scripts/release-local.sh` (§5).
 - **partial**: some but not all secrets. The run **fails** and lists the missing secret *names*.
 
 ## 2. One-time setup (owner)
@@ -55,7 +55,7 @@ No keychain password secret is needed: a random one is generated per run.
 
 1. Bump `DiskKeeperCore.version` in a PR and merge it. The tag must match it (suffixes like `-rc.1` make a prerelease).
 2. `git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0`
-3. Review the release (a draft if the build was unsigned) and edit the Highlights before publishing.
+3. Review the release and edit the Highlights before publishing (unsigned tag runs create no release).
 
 Before tagging, check localization: `python3 -I scripts/l10n-extract.py --check` must pass and the catalog must have
 **zero `needs_review`** entries (a native speaker has signed off every Vietnamese string):
