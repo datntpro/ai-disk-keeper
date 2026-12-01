@@ -12,6 +12,10 @@ final class AppInfoTests: XCTestCase {
         }
     }
 
+    func testUpdatesLinkIsReleasesIndexNotLatest() {
+        XCTAssertEqual(AppLinks.releases.absoluteString, "https://github.com/datntpro/ai-disk-keeper/releases")
+    }
+
     func testIssueURLHasNoPersonalData() {
         let s = ReportProblem.issueURL(info: ["CFBundleShortVersionString": "9.9.9", "CFBundleVersion": "42"],
                                        osVersion: "Version 99", language: "vi").absoluteString
