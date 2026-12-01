@@ -52,6 +52,7 @@ can `swift build` but have no XCTest).
 ```sh
 swift build            # build core library + app executable (Swift 6.3+; on 6.2 add --build-system swiftbuild)
 swift test             # run XCTest suite
+# or, with the right Xcode auto-selected and clear errors: scripts/swift.sh test
 swift run AIDiskKeeper # launch the app
 ```
 
@@ -59,7 +60,7 @@ You can also open `Package.swift` in Xcode.
 
 > **Select the full Xcode toolchain.** The UI's String Catalog (`.xcstrings`) is compiled by `xcstringstool`, which
 > ships with Xcode, not the Command Line Tools. If `swift build` fails with `xcstringstool is not an executable file`:
-> `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (or `sudo xcode-select -s /Applications/Xcode.app`). The catalog is only compiled by the Swift Build engine (the default from Swift 6.3; on 6.2 pass `--build-system swiftbuild`). The old native engine merely copies it, so Vietnamese would be missing.
+> `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (one-time), or use `scripts/swift.sh` / `source scripts/dev-env.sh`, which pick Xcode for the shell and fail with a clear message if `xcstringstool` is missing. After changing toolchain, `rm -rf .build` (the script warns, never deletes). The catalog is only compiled by the Swift Build engine (the default from Swift 6.3; on 6.2 pass `--build-system swiftbuild`). The old native engine merely copies it, so Vietnamese would be missing.
 
 ### Localization (English + Vietnamese)
 
