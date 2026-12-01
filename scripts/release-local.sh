@@ -28,7 +28,7 @@ if [ "$BASE" != "$VERSION" ]; then IS_RC=1; else IS_RC=0; fi
 if [ "$ALLOW_UNREVIEWED" = 1 ] && [ "$IS_RC" = 0 ]; then die "--allow-unreviewed is only permitted for pre-release versions (e.g. 1.0.0-rc.1)"; fi
 
 cd "$(cd "$(dirname "$0")/.." && pwd)"
-for t in git gh codesign spctl xcrun ditto hdiutil shasum plutil swift; do command -v "$t" >/dev/null || die "missing tool: $t"; done
+for t in git gh codesign spctl xcrun ditto hdiutil shasum plutil swift security; do command -v "$t" >/dev/null || die "missing tool: $t"; done
 
 # shellcheck source=/dev/null
 source Packaging/release.env
@@ -42,6 +42,11 @@ echo "==> Preflight for $TAG"
 SHA="$(git rev-parse HEAD)"
 TAG_SHA="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" || die "tag $TAG does not exist locally"
 [ "$TAG_SHA" = "$SHA" ] || die "HEAD ($SHA) is not at tag $TAG ($TAG_SHA); run: git checkout $TAG"
+# The tag must also be pushed and identical on origin (the final gh release create needs it).
+REMOTE_SHA="$(git ls-remote origin "refs/tags/$TAG^{}" | cut -f1)"
+[ -n "$REMOTE_SHA" ] || REMOTE_SHA="$(git ls-remote origin "refs/tags/$TAG" | cut -f1)"
+[ -n "$REMOTE_SHA" ] || die "tag $TAG is not on origin; run: git push origin $TAG"
+[ "$REMOTE_SHA" = "$SHA" ] || die "origin tag $TAG points at $REMOTE_SHA, not HEAD ($SHA)"
 CORE_VERSION="$(sed -n 's/.*static let version = "\([^"]*\)".*/\1/p' Sources/DiskKeeperCore/DiskKeeperCore.swift | head -1)"
 [ "$CORE_VERSION" = "$BASE" ] || die "DiskKeeperCore.version is $CORE_VERSION, expected $BASE"
 
@@ -111,8 +116,9 @@ xcrun stapler validate "$APP"
 xcrun stapler validate "$DMG"
 
 # Entitlements must be exactly the empty dict (docs/RELEASING.md section 6).
-codesign -d --entitlements - --xml "$APP" > "$WORK/ent.raw" 2>/dev/null || true
+codesign -d --entitlements - --xml "$APP" > "$WORK/ent.raw" 2> "$WORK/ent.err" || die "codesign could not read entitlements: $(cat "$WORK/ent.err")"
 if [ -s "$WORK/ent.raw" ]; then
+  # Fail closed: output that does not parse, or is not exactly {}, aborts the release.
   plutil -convert json -o "$WORK/ent.json" "$WORK/ent.raw" || die "cannot parse entitlements"
   [ "$(tr -d '[:space:]' < "$WORK/ent.json")" = "{}" ] || die "entitlements are not an empty dict: $(cat "$WORK/ent.json")"
 fi
