@@ -12,7 +12,8 @@ final class ReasonCopyTests: XCTestCase {
         XCTAssertNotEqual(en, vi, "\(label): vi copy missing", file: file, line: line)
         XCTAssertFalse(en.hasPrefix("reason."), "\(label): key leaked: \(en)", file: file, line: line)
         XCTAssertFalse(vi.hasPrefix("reason."), "\(label): key leaked: \(vi)", file: file, line: line)
-        if let english { XCTAssertNotEqual(en, english, "\(label): UI shows Core's raw English", file: file, line: line) }
+        // Vietnamese must never be Core's English (English may coincide for short reasons).
+        if let english { XCTAssertNotEqual(vi, english, "\(label): vi shows Core's raw English", file: file, line: line) }
     }
 
     func testEverySourceReasonHasEnglishAndVietnamese() {
