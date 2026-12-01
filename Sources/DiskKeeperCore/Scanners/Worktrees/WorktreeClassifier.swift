@@ -30,6 +30,8 @@ public enum WorktreeEvidence: Sendable, Hashable {
     case locked
     case submodulesUnsafe
     case hiddenChanges
+    /// The repository has stash entries. Stashes are repo-wide and can't be attributed to one worktree, so any blocks.
+    case hasStash(count: Int)
     case noPrecious
     case preciousIgnored(path: String)
     case branchKept(String)
@@ -64,6 +66,7 @@ public enum WorktreeEvidence: Sendable, Hashable {
         case .locked: "Worktree is locked"
         case .submodulesUnsafe: "A submodule has unpushed or uncommitted work"
         case .hiddenChanges: "Files hidden from git status"
+        case .hasStash(let c): "Has stashed changes (\(c) in this repository)"
         case .noPrecious: "No ignored secrets or data"
         case .preciousIgnored(let p): "Ignored secret file: \(p)"
         case .branchKept(let b): "Commits stay on branch \(b)"
@@ -211,10 +214,13 @@ public enum WorktreeClassifier {
         if g.worktreeLock != nil || f.worktree.gitEntry?.isLocked == true { return c(false, .locked) }
         if g.anySubmoduleUnpushedOrDirty { return c(false, .submodulesUnsafe) }
         if let h = g.hiddenFromStatus, h.total > 0 || h.modified > 0 || h.unverified > 0 { return c(false, .hiddenChanges) }
-        let blind: Set<GitProbe> = [.status, .hiddenFiles, .submodules, .discovery]
+        // PLAN invariant 4: no stash. `refs/stash` is shared by every worktree, so any entry blocks (fail closed).
+        if let st = g.stash, st.total > 0 { return c(false, .hasStash(count: st.total)) }
+        let blind: Set<GitProbe> = [.status, .hiddenFiles, .submodules, .discovery, .stash]
         if g.probeFailures.contains(where: { blind.contains($0.probe) }) {
             return c(nil, .unavailable(.probeFailed))
         }
+        if g.stash == nil { return c(nil, .unavailable(.probeFailed)) }
         if g.workingTree == nil || g.hiddenFromStatus == nil || g.submodules == nil && g.uninspectedSubmodules > 0 {
             return c(nil, .unavailable(.workingTreeNotInspected))
         }

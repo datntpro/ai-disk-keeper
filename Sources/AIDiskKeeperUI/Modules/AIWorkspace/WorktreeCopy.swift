@@ -96,6 +96,7 @@ enum WorktreeCopy {
         case .locked: loc("wt.ev.locked", "The worktree is locked")
         case .submodulesUnsafe: loc("wt.ev.submodules", "A submodule has unpushed or uncommitted work")
         case .hiddenChanges: loc("wt.ev.hidden", "Files are hidden from git status")
+        case .hasStash: loc("wt.ev.stash", "Has stashed changes")
         case .noPrecious: loc("wt.ev.noPrecious", "No ignored secret or data files")
         case .preciousIgnored(let p): loc("wt.ev.precious", "Ignored secret file: \(p)")
         case .branchKept(let b): loc("wt.ev.branchKept", "Commits stay on \(b)")

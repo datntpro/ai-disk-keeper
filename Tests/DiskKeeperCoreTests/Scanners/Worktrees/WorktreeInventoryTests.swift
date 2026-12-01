@@ -56,6 +56,36 @@ final class WorktreeInventoryTests: XCTestCase {
         XCTAssertNil(r["proj"])
     }
 
+    // #170: PLAN invariant 4 — a stash anywhere in the repo means no worktree is Safe (stashes can't be attributed).
+    func testStashBlocksSafeAndDroppingItRestores() async throws {
+        let s = try WorktreeScenario()
+        _ = try s.ffMerged()
+        let other = try s.wt("other")
+        try s.fx.write(other, "README.md", "wip\n")
+        try s.fx.git(["stash", "push", "-q", "-m", "wip"], in: other)   // stash made from another worktree
+        var r = await rows(s, try s.inventory())
+        let ff = r["ff"]
+        XCTAssertEqual(ff?.verdict.check(.clean)?.passed, false)
+        XCTAssertEqual(ff?.verdict.check(.clean)?.evidence, .hasStash(count: 1))
+        XCTAssertFalse(ff?.verdict.eligible ?? true)
+        XCTAssertNotEqual(ff?.verdict.tier, .safe)
+
+        try s.fx.git(["stash", "drop", "-q"], in: other)
+        r = await rows(s, try s.inventory())
+        XCTAssertTrue(r["ff"]?.verdict.eligible == true, "\(String(describing: r["ff"]?.verdict.checks))")
+        XCTAssertEqual(r["ff"]?.verdict.tier, .safe)
+    }
+
+    func testStashOnOwnWorktreeBlocks() async throws {
+        let s = try WorktreeScenario()
+        let w = try s.ffMerged()
+        try s.fx.write(w, "ff.txt", "dirty\n")
+        try s.fx.git(["stash", "push", "-q"], in: w)
+        let r = await rows(s, try s.inventory())
+        XCTAssertEqual(r["ff"]?.verdict.check(.clean)?.evidence, .hasStash(count: 1))
+        XCTAssertFalse(r["ff"]?.verdict.eligible ?? true)
+    }
+
     func testProcessBlocksAndSiblingPrefixDoesNot() async throws {
         let s = try WorktreeScenario()
         let w = try s.ffMerged()

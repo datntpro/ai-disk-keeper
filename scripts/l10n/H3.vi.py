@@ -73,6 +73,7 @@ VI = {
     "wt.ev.locked": "Worktree đang bị khoá",
     "wt.ev.submodules": "Một submodule còn việc chưa đẩy hoặc chưa commit",
     "wt.ev.hidden": "Có tệp bị ẩn khỏi git status",
+    "wt.ev.stash": "Có thay đổi đã cất (stash)",
     "wt.ev.noPrecious": "Không có tệp bí mật hay dữ liệu bị gitignore",
     "wt.ev.precious": "Tệp bí mật bị gitignore: %@",
     "wt.ev.branchKept": "Commit nằm lại trên %@",

@@ -13,7 +13,7 @@ final class WorktreeClassifierTests: XCTestCase {
             workingTree: .init(), defaultBranch: .init(ref: "refs/remotes/origin/main", source: .originHEAD),
             isMergedIntoDefault: true,
             ignored: .init(count: 0, isLowerBound: false, preciousPaths: [], unclassifiedPaths: []),
-            hiddenFromStatus: .init(), submodules: [])
+            hiddenFromStatus: .init(), submodules: [], stash: .init(total: 0, mentioningBranch: 0, newestDate: nil))
     }
 
     func baseFacts() -> WorktreeFacts {
@@ -47,6 +47,7 @@ final class WorktreeClassifierTests: XCTestCase {
         cases.append((.clean, { $0.git?.indexLockPresent = true }, .keep))
         cases.append((.clean, { $0.git?.worktreeLock = .init(reason: nil) }, .keep))
         cases.append((.clean, { $0.git?.hiddenFromStatus = .init(skipWorktree: 1) }, .keep))
+        cases.append((.clean, { $0.git?.stash = .init(total: 1, mentioningBranch: 0, newestDate: nil) }, .keep))
         cases.append((.clean, { $0.git?.uninspectedSubmodules = 1 }, .keep))
         cases.append((.noPreciousIgnored, { $0.git?.ignored = .init(count: 1, isLowerBound: false, preciousPaths: [".env"], unclassifiedPaths: []) }, .keep))
         cases.append((.commitsSafe, { f in
@@ -70,6 +71,8 @@ final class WorktreeClassifierTests: XCTestCase {
         var cases: [(WorktreeCheckID, (inout WorktreeFacts) -> Void)] = []
         cases.append((.notMain, { $0.pathAllowed = nil }))
         cases.append((.clean, { $0.git?.workingTree = nil }))
+        cases.append((.clean, { $0.git?.stash = nil }))
+        cases.append((.clean, { $0.git?.probeFailures = [.init(probe: .stash, kind: .failed, message: "")] }))
         cases.append((.clean, { $0.git?.probeFailures = [.init(probe: .status, kind: .timedOut, message: "")] }))
         cases.append((.noPreciousIgnored, { $0.git?.ignored = nil }))
         cases.append((.noPreciousIgnored, { $0.git?.ignored = .init(count: 9, isLowerBound: true, preciousPaths: [], unclassifiedPaths: []) }))
