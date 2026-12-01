@@ -208,7 +208,7 @@ public class DeletionSafetyTests
             var p = Behavior(parentPath);
             if (p is null) return null;
             Open++;
-            return new ParentPin(p.Fingerprint, new Releaser(this));
+            return new ParentPin(p.Fingerprint, new Releaser(this), p.CanVerifyPath ? () => p.CurrentPath() : null);
         }
         private sealed class Releaser : IDisposable
         {
@@ -513,5 +513,18 @@ public class DeletionSafetyTests
         var engine = lab.Engine(trash, new FakeProbe(), new WindowsParentPinner());
         engine.Execute(engine.Plan(new[] { item }));
         Assert.True(renameError is IOException or UnauthorizedAccessException, "parent rename must be blocked while pinned: " + renameError);
+    }
+
+    [WindowsOnlyFact]
+    public void Unverifiable_pinned_path_refuses_the_move()
+    {
+        using var lab = new Lab();
+        var item = lab.ItemFor(lab.CreateFile(@"p\unv.tmp"));
+        var pinner = new FakePinner { Behavior = _ => new ParentPin(ItemFingerprint.OfKind(ItemKind.Directory), null, () => null) };
+        var trash = new FakeTrash();
+        var engine = lab.Engine(trash, new FakeProbe(), pinner);
+        var outcome = Assert.IsType<CleanupOutcome.Skipped>(engine.Execute(engine.Plan(new[] { item })).Results.Single().Outcome);
+        Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain && b.Message.Contains("unverifiable"));
+        Assert.Empty(trash.Calls);
     }
 }

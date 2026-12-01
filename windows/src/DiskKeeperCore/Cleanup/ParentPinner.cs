@@ -27,6 +27,9 @@ public sealed class ParentPin : IDisposable
     /// held handle blocks renaming the parent itself but NOT an ancestor, so just before the move the engine
     /// compares this with the expected parent path to catch a renamed/replaced grandparent.
     /// </summary>
+    /// <summary>True when this pin can report its path (the Win32 pin). A pin that can but returns null is unverifiable: fail closed.</summary>
+    public bool CanVerifyPath => _currentPath is not null;
+
     public string? CurrentPath()
     {
         try { return _currentPath?.Invoke(); } catch { return null; }

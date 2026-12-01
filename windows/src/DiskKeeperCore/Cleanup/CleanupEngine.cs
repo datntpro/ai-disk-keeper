@@ -257,9 +257,14 @@ public sealed class CleanupEngine
 
             // Holding the parent does not stop an ANCESTOR being renamed/replaced: confirm the pinned directory
             // still lives where the plan says, right before the move.
-            if (pin?.CurrentPath() is { } now && ItemValidator.ParentOf(item.Path) is { Length: > 0 } expectedParent
-                && !WindowsPath.KeyComponents(now).SequenceEqual(WindowsPath.KeyComponents(expectedParent)))
-                return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("an ancestor was renamed or replaced") });
+            if (pin is { CanVerifyPath: true } && ItemValidator.ParentOf(item.Path) is { Length: > 0 } expectedParent)
+            {
+                var now = pin.CurrentPath();
+                if (now is null) // the lookup failed: unverifiable, so refuse (fail closed)
+                    return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("parent changed / unverifiable") });
+                if (!WindowsPath.KeyComponents(now).SequenceEqual(WindowsPath.KeyComponents(expectedParent)))
+                    return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("an ancestor was renamed or replaced") });
+            }
 
             var result = _trash.TrashToRecycleBin(item.Path);
             if (result.Unsupported)
