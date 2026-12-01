@@ -66,3 +66,39 @@ final class SettingsStoreTests: XCTestCase {
                        "/h/Library/Application Support/AIDiskKeeper/settings.json")
     }
 }
+
+/// An existing path that can't be read is "unreadable" (callers fail closed), never silently defaults.
+final class SettingsStoreUnreadableTests: XCTestCase {
+    private func assertUnreadable(_ r: (AppSettings, ScanWarning?), _ msg: String, line: UInt = #line) {
+        guard case .settingsUnreadable? = r.1?.code else { return XCTFail("\(msg): \(String(describing: r.1))", line: line) }
+    }
+
+    func testMissingFileIsDefaultsWithoutWarning() throws {
+        let tmp = try TemporaryDirectory()
+        let r = SettingsStore(fileURL: tmp.url.appendingPathComponent("s.json")).load()
+        XCTAssertNil(r.1)
+    }
+
+    func testChmod000FileIsUnreadable() throws {
+        let tmp = try TemporaryDirectory()
+        let f = try tmp.file("s.json", contents: Data("{}".utf8))
+        XCTAssertEqual(chmod(f.path, 0o000), 0)
+        defer { _ = chmod(f.path, 0o600) }
+        if getuid() == 0 { throw XCTSkip("root reads anything") }
+        assertUnreadable(SettingsStore(fileURL: f).load(), "chmod 000")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.path), "an unreadable file is not moved aside")
+    }
+
+    func testDirectoryAtThePathIsUnreadable() throws {
+        let tmp = try TemporaryDirectory()
+        let d = try tmp.dir("s.json")
+        assertUnreadable(SettingsStore(fileURL: d).load(), "directory")
+    }
+
+    func testFileVanishingBetweenCheckAndReadIsUnreadable() throws {
+        let tmp = try TemporaryDirectory()
+        let f = try tmp.file("s.json", contents: Data("{}".utf8))
+        let store = SettingsStore(fileURL: f, readData: { _ in throw CocoaError(.fileReadNoSuchFile) })
+        assertUnreadable(store.load(), "vanished")
+    }
+}

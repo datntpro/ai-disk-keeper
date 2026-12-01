@@ -5,7 +5,15 @@ import Foundation
 public struct SettingsStore: Sendable {
     public let fileURL: URL
 
-    public init(fileURL: URL) { self.fileURL = fileURL }
+    /// Reads the file's bytes. Injectable so a test can make the file vanish between the existence check and the read.
+    let readData: @Sendable (URL) throws -> Data
+
+    public init(fileURL: URL) { self.init(fileURL: fileURL, readData: { try Data(contentsOf: $0) }) }
+
+    init(fileURL: URL, readData: @escaping @Sendable (URL) throws -> Data) {
+        self.fileURL = fileURL
+        self.readData = readData
+    }
 
     public static func defaultFileURL(environment: PathEnvironment) -> URL {
         URL(fileURLWithPath: environment.applicationSupport + "/AIDiskKeeper/settings.json")
@@ -16,7 +24,17 @@ public struct SettingsStore: Sendable {
     /// Missing file → defaults. A corrupt or newer-version file is moved aside to `settings.json.corrupt-<time>`
     /// and defaults are returned with a warning.
     public func load() -> (AppSettings, ScanWarning?) {
-        guard let data = try? Data(contentsOf: fileURL) else { return (.defaults, nil) }
+        // Only a path that does not exist gives defaults. Anything that exists but can't be read (permissions, a
+        // directory in its place, a file that vanishes mid-read) is "unreadable": the caller fails closed.
+        var st = stat()
+        if lstat(fileURL.path, &st) != 0, errno == ENOENT { return (.defaults, nil) }
+        let data: Data
+        do { data = try readData(fileURL) } catch {
+            // Never moved aside: it may be someone else's file or a directory. The unreadable code makes callers fail closed.
+            return (.defaults, ScanWarning(kind: .other, path: fileURL.path,
+                                           message: "Your settings file couldn't be read. Default settings are in use.",
+                                           code: .settingsUnreadable(backupName: nil)))
+        }
         do {
             let settings = try JSONDecoder().decode(AppSettings.self, from: data)
             guard settings.schemaVersion <= AppSettings.currentSchemaVersion, settings.schemaVersion >= 1 else {
