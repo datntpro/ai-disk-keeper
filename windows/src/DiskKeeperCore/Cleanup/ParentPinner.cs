@@ -12,12 +12,24 @@ namespace DiskKeeperCore.Cleanup;
 public sealed class ParentPin : IDisposable
 {
     private readonly IDisposable? _handle;
+    private readonly Func<string?>? _currentPath;
     public ItemFingerprint Fingerprint { get; }
 
-    public ParentPin(ItemFingerprint fingerprint, IDisposable? handle = null)
+    public ParentPin(ItemFingerprint fingerprint, IDisposable? handle = null, Func<string?>? currentPath = null)
     {
         Fingerprint = fingerprint;
         _handle = handle;
+        _currentPath = currentPath;
+    }
+
+    /// <summary>
+    /// Where the pinned directory lives right now (final path of the held handle), or null when unknown. A
+    /// held handle blocks renaming the parent itself but NOT an ancestor, so just before the move the engine
+    /// compares this with the expected parent path to catch a renamed/replaced grandparent.
+    /// </summary>
+    public string? CurrentPath()
+    {
+        try { return _currentPath?.Invoke(); } catch { return null; }
     }
 
     public void Dispose() => _handle?.Dispose();
@@ -61,8 +73,24 @@ public sealed class WindowsParentPinner : IParentPinner
             return null; // a link/placeholder or non-directory is never an acceptable parent
         }
         ulong index = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
-        return new ParentPin(new ItemFingerprint(ItemKind.Directory, info.VolumeSerialNumber, index, true), h);
+        return new ParentPin(new ItemFingerprint(ItemKind.Directory, info.VolumeSerialNumber, index, true), h,
+            () => FinalPath(h));
     }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string? FinalPath(SafeFileHandle h)
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        uint n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
+        if (n == 0 || n >= sb.Capacity) return null;
+        string p = sb.ToString();
+        if (p.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return @"\\" + p.Substring(8);
+        if (p.StartsWith(@"\\?\", StringComparison.Ordinal)) return p.Substring(4);
+        return p;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle hFile, System.Text.StringBuilder lpszFilePath, uint cchFilePath, uint dwFlags);
 
     private const uint FILE_READ_ATTRIBUTES = 0x0080;
     private const uint FILE_SHARE_READ = 0x1;

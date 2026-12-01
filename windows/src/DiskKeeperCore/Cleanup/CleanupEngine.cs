@@ -255,6 +255,12 @@ public sealed class CleanupEngine
             blockers = Dedupe(blockers);
             if (blockers.Count > 0) return new CleanupOutcome.Skipped(blockers);
 
+            // Holding the parent does not stop an ANCESTOR being renamed/replaced: confirm the pinned directory
+            // still lives where the plan says, right before the move.
+            if (pin?.CurrentPath() is { } now && ItemValidator.ParentOf(item.Path) is { Length: > 0 } expectedParent
+                && !WindowsPath.KeyComponents(now).SequenceEqual(WindowsPath.KeyComponents(expectedParent)))
+                return new CleanupOutcome.Skipped(new[] { CleanupBlocker.ParentChanged("an ancestor was renamed or replaced") });
+
             var result = _trash.TrashToRecycleBin(item.Path);
             if (result.Unsupported)
                 return new CleanupOutcome.Skipped(new[] { result.Error is { Length: > 0 } why
