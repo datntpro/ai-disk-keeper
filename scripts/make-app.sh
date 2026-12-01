@@ -45,7 +45,6 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)
 ARCH_ARGS=()
 if [ "$UNIVERSAL" = 1 ]; then ARCH_ARGS=(--arch arm64 --arch x86_64); fi
 
-source scripts/dev-env.sh || die "no usable Xcode toolchain"
 echo "==> Building ($CONFIG, universal=$UNIVERSAL)"
 # The Swift Build engine compiles the .xcstrings catalog; the older native engine only copies it (no vi.lproj).
 if ! { swift build --build-system swiftbuild -c "$CONFIG" --product AIDiskKeeper ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
