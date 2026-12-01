@@ -62,7 +62,7 @@ struct StateView: View {
             ForEach(actions) { a in
                 if a.id == firstSafeActionID {
                     Button(a.title, role: a.isDestructive ? .destructive : nil, action: a.action)
-                        .adkProminentButton()
+                        .adkProminentButton(defaultAction: true)
                         .prefersDefaultFocus(true, in: focusScope)
                 } else {
                     Button(a.title, role: a.isDestructive ? .destructive : nil, action: a.action)

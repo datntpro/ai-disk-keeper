@@ -4,8 +4,11 @@ extension View {
     /// Primary action button: `adkAccent` fill with the label in `adkOnAccent` (4.5:1 in both appearances).
     /// A custom style is required: AppKit draws `.borderedProminent` itself and ignores `foregroundStyle`,
     /// which left a white label on the light-teal dark accent (~1.9:1).
-    func adkProminentButton() -> some View {
-        buttonStyle(ADKProminentButtonStyle()).keyboardShortcut(.defaultAction)
+    ///
+    /// `defaultAction` (Return) is opt-in: two prominent buttons on one screen must not both claim Return, and
+    /// Return must never trigger a cleanup/trash flow. Only pass `true` for a single safe button per screen.
+    func adkProminentButton(defaultAction: Bool = false) -> some View {
+        buttonStyle(ADKProminentButtonStyle()).keyboardShortcut(defaultAction ? .defaultAction : nil)
     }
 }
 
