@@ -4,5 +4,5 @@
 /// This file only exists so the scaffold builds; real types arrive in M1 subtasks.
 public enum DiskKeeperCore {
     /// Semantic version of the core library.
-    public static let version = "0.0.1"
+    public static let version = "0.0.2"
 }
