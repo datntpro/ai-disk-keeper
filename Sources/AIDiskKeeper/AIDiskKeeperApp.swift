@@ -56,7 +56,7 @@ extension AIDiskKeeperApp {
             RootView(models: models)
         }
         .defaultSize(width: 1200, height: 760)
-        .commands { ScanCommands() }
+        .commands { ScanCommands(); AppInfoCommands() }
         Settings { SettingsView(model: models.env.settings) }
     }
 

@@ -17,6 +17,86 @@
         }
       }
     },
+    "about.beta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free public beta. Features marked PRO are free during the beta."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bản beta công khai miễn phí. Các tính năng có nhãn PRO được miễn phí trong bản beta."
+          }
+        }
+      }
+    },
+    "about.link.license" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Giấy phép"
+          }
+        }
+      }
+    },
+    "about.link.privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chính sách quyền riêng tư"
+          }
+        }
+      }
+    },
+    "about.link.source" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source on GitHub"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mã nguồn trên GitHub"
+          }
+        }
+      }
+    },
+    "about.privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No telemetry. Nothing leaves your Mac unless you turn on PR status (GitHub CLI)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không có telemetry. Không có gì rời khỏi máy Mac của bạn trừ khi bạn bật trạng thái PR (GitHub CLI)."
+          }
+        }
+      }
+    },
     "action.reveal" : {
       "localizations" : {
         "en" : {
@@ -10961,6 +11041,38 @@
         }
       }
     },
+    "menu.app.about" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About AI Disk Keeper"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Giới thiệu AI Disk Keeper"
+          }
+        }
+      }
+    },
+    "menu.app.checkUpdates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kiểm tra bản cập nhật…"
+          }
+        }
+      }
+    },
     "menu.go" : {
       "localizations" : {
         "en" : {
@@ -10973,6 +11085,86 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Đi tới"
+          }
+        }
+      }
+    },
+    "menu.help.crashReports" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Crash Reports"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hiện báo cáo sự cố"
+          }
+        }
+      }
+    },
+    "menu.help.github" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Disk Keeper on GitHub"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AI Disk Keeper trên GitHub"
+          }
+        }
+      }
+    },
+    "menu.help.license" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Giấy phép"
+          }
+        }
+      }
+    },
+    "menu.help.privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chính sách quyền riêng tư"
+          }
+        }
+      }
+    },
+    "menu.help.report" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a Problem…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Báo lỗi…"
           }
         }
       }
@@ -14287,6 +14479,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dung lượng được trả lại khi bạn làm trống Thùng rác"
+          }
+        }
+      }
+    },
+    "report.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hủy"
+          }
+        }
+      }
+    },
+    "report.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This opens a new public issue on GitHub with your app and macOS version filled in. Don't paste file paths or names you want to keep private. If the app crashed, attach the newest AIDiskKeeper report from the Crash Reports folder (Help › Show Crash Reports)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thao tác này mở một issue công khai mới trên GitHub, đã điền sẵn phiên bản ứng dụng và macOS. Đừng dán đường dẫn hay tên tệp bạn muốn giữ riêng tư. Nếu ứng dụng bị sập, hãy đính kèm báo cáo AIDiskKeeper mới nhất trong thư mục Báo cáo sự cố (Trợ giúp › Hiện báo cáo sự cố)."
+          }
+        }
+      }
+    },
+    "report.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open GitHub"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mở GitHub"
+          }
+        }
+      }
+    },
+    "report.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a problem"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Báo lỗi"
           }
         }
       }
