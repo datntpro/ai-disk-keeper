@@ -13,6 +13,10 @@ public final class CleanupCoordinator {
     public private(set) var rescanRequests = 0
     public var isPresented: Bool { flow?.isActive ?? false }
 
+    /// Told, for EVERY finished run from any screen, which reviewed items really left (before the screen's own callback), so
+    /// the Care totals and the menu bar never keep pre-cleanup numbers. Set once by the Care Scan model.
+    @ObservationIgnored public var removalObserver: (@MainActor ([ScanItem]) -> Void)?
+    @ObservationIgnored private var reviewed: [ScanItem.ID: ScanItem] = [:]
     @ObservationIgnored private let holder: CleanupEngineHolder
     @ObservationIgnored private var onFinished: (@MainActor (Set<ScanItem.ID>) -> Void)?
     @ObservationIgnored private var onRescan: (@MainActor () -> Void)?
@@ -33,6 +37,7 @@ public final class CleanupCoordinator {
         self.flow = flow
         self.onFinished = onFinished
         self.onRescan = onRescan
+        reviewed = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         Task { await flow.review(items, duplicateGroups: duplicateGroups, action: action) }
     }
 
@@ -41,6 +46,8 @@ public final class CleanupCoordinator {
 
     public func finished(_ trashed: Set<ScanItem.ID>, report: CleanupReport?) {
         if let report { lastReport = report }
+        let gone = trashed.compactMap { reviewed[$0] }
+        if !gone.isEmpty { removalObserver?(gone) }
         let callback = onFinished
         onFinished = nil
         onRescan = nil

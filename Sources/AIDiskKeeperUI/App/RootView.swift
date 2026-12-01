@@ -133,8 +133,7 @@ public struct RootView: View {
     private func startReview() {
         let selected = cleanupSelection.selectedItems(in: scan.items)
         suite.cleanup.review(selected) { trashed in
-            scan.removeItems(trashed)
-            cleanupSelection.deselectAll()
+            care.cleanupFinished(trashed, selection: cleanupSelection)
         }
     }
 

@@ -13,11 +13,13 @@ enum OverviewModule: ModuleProvider {
             let live = CareScanLive(environment: env.pathEnvironment, makeScanEngine: env.makeScanEngine,
                                     scopeProvider: env.settings.scopeProvider,
                                     userPolicy: env.settings.userPolicyProvider, index: suite.diskIndex)
-            return CareScanModel(
+            let care = CareScanModel(
                 makeCoordinator: { try live.makeCoordinator(indexScope: $0) },
                 scan: scan, index: suite.diskIndex,
                 duplicates: { DuplicatesModule.model(env: env, suite: suite) },
                 largeOld: { LargeOldModule.model(env: env, suite: suite) })
+            care.observeCleanups(of: suite.cleanup)
+            return care
         }
     }
 
