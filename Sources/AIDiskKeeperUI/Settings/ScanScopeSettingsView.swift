@@ -20,9 +20,10 @@ struct ScanScopeSettingsView: View {
                 Button(loc("settings.scope.reset", "Reset to defaults")) { model.resetScopeToDefaults() }
                 Spacer()
                 Text(loc("settings.changesApplyNextScan", "Changes apply to the next scan.")).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.trailing)
             }
         }
-        .padding(20)
+        .formStyle(.grouped)
         .fileImporter(isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
                       allowedContentTypes: [.folder]) { result in
             let target = importing
@@ -37,17 +38,19 @@ struct ScanScopeSettingsView: View {
         Section {
             List(paths, id: \.self) { path in
                 HStack {
-                    Text(path).lineLimit(1).truncationMode(.middle)
-                    Spacer()
+                    Text(path).lineLimit(1).truncationMode(.middle).help(path)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button { remove(path) } label: { Image(systemName: "minus.circle") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(loc("settings.scope.remove.a11y", "Remove \(kind) \(path)"))
                 }
             }
             .frame(minHeight: 70)
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Button(action: add) { Image(systemName: "plus") }.accessibilityLabel(loc("settings.scope.add.a11y", "Add \(kind)"))
                 Text(help).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         } header: { Text(title).font(.headline) }
     }
@@ -64,16 +67,22 @@ struct WorktreeSettingsSection: View {
         // whole block into the Form's leading label column, left of everything else (#158).
         Section {
             HStack(alignment: .firstTextBaseline) {
-                Text(WorktreeCopy.settingsIdle).frame(maxWidth: .infinity, alignment: .leading)
+                Text(WorktreeCopy.settingsIdle).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 Text(WorktreeCopy.hours(model.settings.worktreeIdleHours)).monospacedDigit().foregroundStyle(.secondary)
                 Stepper(value: Binding(get: { model.settings.worktreeIdleHours }, set: { model.setWorktreeIdleHours($0) }),
                         in: AppSettings.worktreeIdleHoursRange) { EmptyView() }
                     .labelsHidden()
             }
             Text(WorktreeCopy.settingsIdleHelp).font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let consent {
-                GitHubCLIToggle(consent: consent)
+                // Label and switch in one row (the label wraps instead of clipping); help sits below, full width.
+                Toggle(isOn: Binding(get: { consent.isOn }, set: { consent.request($0) })) {
+                    Text(WorktreeCopy.ghToggle).fixedSize(horizontal: false, vertical: true)
+                }
+                .toggleStyle(.switch)
                 Text(WorktreeCopy.ghToggleHelp).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
             }
         } header: { Text(WorktreeCopy.settingsTitle).font(.headline) }
