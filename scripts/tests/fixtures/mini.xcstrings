@@ -1,0 +1,34 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "a.hello" : {
+      "comment" : "Greeting, shown on first launch",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hello, \"world\"\nline two" } },
+        "vi" : { "stringUnit" : { "state" : "needs_review", "value" : "Xin chào" } }
+      }
+    },
+    "a.count" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ of %lld checked" } },
+        "vi" : { "stringUnit" : { "state" : "needs_review", "value" : "%@/%lld đã kiểm tra" } }
+      }
+    },
+    "a.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Xong" } }
+      }
+    },
+    "a.items" : {
+      "localizations" : {
+        "en" : { "variations" : { "plural" : {
+          "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld item" } },
+          "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld items" } } } } },
+        "vi" : { "variations" : { "plural" : {
+          "other" : { "stringUnit" : { "state" : "needs_review", "value" : "%lld mục" } } } } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
