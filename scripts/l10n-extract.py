@@ -32,6 +32,8 @@ def build():
         selected = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
         if "CommandLineTools" in selected or not selected:
             env["DEVELOPER_DIR"] = "/Applications/Xcode.app/Contents/Developer"
+    if subprocess.run(["xcrun", "--find", "xcstringstool"], env=env, capture_output=True).returncode != 0:
+        sys.exit("xcstringstool not found: run sudo xcode-select -s /Applications/Xcode.app/Contents/Developer")
     # Force a recompile so every source emits its .stringsdata.
     subprocess.run(["rm", "-rf", SCRATCH], check=True)
     cmd = ["swift", "build", "--build-system", "swiftbuild", "--scratch-path", SCRATCH,

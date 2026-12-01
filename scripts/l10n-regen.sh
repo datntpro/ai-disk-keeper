@@ -10,6 +10,7 @@ BASE=origin/main
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0; fi
 if [[ "${1:-}" == "--verify" ]]; then exec python3 -I scripts/l10n-apply.py --verify; fi
+source scripts/dev-env.sh   # fails clearly (before touching the catalog) when xcstringstool is missing
 if [[ "${1:-}" == "--base" ]]; then BASE="${2:?--base needs a ref}"; shift 2; fi
 [[ $# -ge 1 ]] || { echo "usage: $0 [--base REF] <Txx>... | --verify" >&2; exit 2; }
 
@@ -20,7 +21,16 @@ for t in "$@"; do
   files+=("$f")
 done
 
+# The catalog is derived and gets overwritten from $BASE. Allowed when clean or mid-merge/rebase (the documented
+# conflict flow: it is regenerated from the vi.py sources and staged); refused for uncommitted manual edits.
+source scripts/l10n-guard.sh
+MODE="$(catalog_guard "$CATALOG")" || exit 1
 git show "$BASE:$CATALOG" > "$CATALOG"
 python3 -I scripts/l10n-extract.py --sync
 python3 -I scripts/l10n-apply.py "${files[@]}"
 python3 -I scripts/l10n-extract.py --check
+if [[ "$MODE" == merge ]]; then
+  git add -- "$CATALOG"
+  echo "regenerated and staged $CATALOG (continue with: git rebase --continue / git commit)"
+fi
+git --no-pager diff --stat HEAD -- "$CATALOG" || true
