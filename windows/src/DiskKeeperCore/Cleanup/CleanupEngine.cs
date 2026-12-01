@@ -62,6 +62,19 @@ public sealed class CleanupEngine
             RestartManagerInUseProbe.Instance, WindowsFileProbe.Default, options, null, WindowsParentPinner.Default);
     }
 
+    /// <summary>
+    /// <see cref="CreateDefault"/> whose guard also carries the protect patterns of the rule files in
+    /// <paramref name="rulesDirectory"/> (e.g. <c>.credentials.json</c>), as the scan guard does. Without them the
+    /// cleanup guard would lack rule-file protects (#213 L4).
+    /// </summary>
+    public static CleanupEngine CreateWithRuleProtects(WindowsEnvironment env, string rulesDirectory,
+        CleanupOptions? options = null)
+    {
+        var loaded = new Rules.RuleLoader(env, new ProtectedPaths(env, resolver: Win32PathResolver.Instance))
+            .LoadDirectory(rulesDirectory);
+        return CreateDefault(env, loaded.ProtectPatterns, options);
+    }
+
     // MARK: Plan (dry run)
 
     /// <summary>

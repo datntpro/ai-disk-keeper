@@ -527,4 +527,103 @@ public class DeletionSafetyTests
         Assert.Contains(outcome.Blockers, b => b.Code == BlockerCode.SymlinkInParentChain && b.Message.Contains("unverifiable"));
         Assert.Empty(trash.Calls);
     }
+
+    // MARK: #216 Restart Manager coverage
+
+    private static string MakeTree(int top, int nested)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adk-rm-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "a", "b"));
+        for (int i = 0; i < top; i++) File.WriteAllText(Path.Combine(root, $"t{i}.txt"), "x");
+        for (int i = 0; i < nested; i++) File.WriteAllText(Path.Combine(root, "a", "b", $"n{i}.txt"), "x");
+        return root;
+    }
+
+    [Fact]
+    public void ResourceFiles_include_nested_files_and_every_top_level_file()
+    {
+        var root = MakeTree(top: 100, nested: 3);
+        try
+        {
+            var set = RestartManagerInUseProbe.ResourceFilesFor(root, budget: 1000);
+            Assert.False(set.Failed);
+            Assert.Equal(1 + 103, set.Files.Count);
+            Assert.Contains(set.Files, f => f.EndsWith("n2.txt"));
+            Assert.Contains(set.Files, f => f.EndsWith("t99.txt"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ResourceFiles_over_budget_is_unknown()
+    {
+        var root = MakeTree(top: 5, nested: 5);
+        try
+        {
+            Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, budget: 9).Failed);
+            Assert.False(RestartManagerInUseProbe.ResourceFilesFor(root, budget: 10).Failed);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Large_item_is_queried_in_chunks_and_a_late_holder_is_found()
+    {
+        var files = Enumerable.Range(0, RestartManagerInUseProbe.FilesPerQuery * 2 + 5).Select(i => $@"C:\d\f{i}").ToList();
+        var queries = new List<int>();
+        var probe = Rm(_ => new(files, false), (r, _) =>
+        {
+            queries.Add(r.Count);
+            return r.Contains(@"C:\d\f" + (files.Count - 1)) ? new(true, new ProcessHold(9, "x.exe")) : new(true, null);
+        });
+        var snap = probe.Probe(new[] { @"C:\d" }, default);
+        Assert.Equal(3, queries.Count);
+        Assert.Equal(9, snap.Holders[@"C:\d"].Pid);
+    }
+
+    [Fact]
+    public void Errored_chunk_makes_item_unknown_and_budget_failure_is_unknown()
+    {
+        var files = Enumerable.Range(0, RestartManagerInUseProbe.FilesPerQuery + 1).Select(i => $@"C:\d\f{i}").ToList();
+        int n = 0;
+        var snap = Rm(_ => new(files, false), (_, _) => ++n == 2 ? new(false, null) : new(true, null))
+            .Probe(new[] { @"C:\d" }, default);
+        Assert.Contains(@"C:\d", snap.Unknown);
+
+        var over = Rm(_ => new(Array.Empty<string>(), true), (_, _) => new(true, null)).Probe(new[] { @"C:\big" }, default);
+        Assert.Contains(@"C:\big", over.Unknown);
+    }
+
+    // #213 L4: the cleanup guard carries rule-file protects.
+    [Fact]
+    public void CreateWithRuleProtects_blocks_rule_file_protected_path()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adk-l4-" + Guid.NewGuid().ToString("N"));
+        var rules = Path.Combine(root, "rules");
+        var profile = Path.Combine(root, "home");
+        Directory.CreateDirectory(rules);
+        Directory.CreateDirectory(Path.Combine(profile, "keepme"));
+        try
+        {
+            var secret = Path.Combine(profile, "keepme", "secret1.txt");
+            File.WriteAllText(secret, "x"); // exists, so the Missing blocker cannot be what stops it
+            File.WriteAllText(Path.Combine(rules, "t.json"), """
+            {"schemaVersion":1,"tool":{"id":"t","name":"T"},
+             "protect":["%USERPROFILE%\\keepme\\secret*.txt"],
+             "rules":[{"id":"t.r","title":"R","category":"aiToolData","paths":["%USERPROFILE%\\cache"],
+                       "match":{"kind":"self"},"tier":"safe","explanation":"e"}]}
+            """);
+            var env = WindowsEnvironment.FromProfile(profile, Path.Combine(profile, "tmp"));
+            var item = PlainItem(secret);
+
+            var withProtects = CleanupEngine.CreateWithRuleProtects(env, rules).Plan(new[] { item }).Entries.Single();
+            Assert.Contains(withProtects.Blockers, b => b.Code == BlockerCode.ProtectedPath);
+            Assert.DoesNotContain(withProtects.Blockers, b => b.Code == BlockerCode.Missing);
+
+            // control: the plain default guard has no rule-file protects, so it does not raise ProtectedPath.
+            var without = CleanupEngine.CreateDefault(env).Plan(new[] { item }).Entries.Single();
+            Assert.DoesNotContain(without.Blockers, b => b.Code == BlockerCode.ProtectedPath);
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }

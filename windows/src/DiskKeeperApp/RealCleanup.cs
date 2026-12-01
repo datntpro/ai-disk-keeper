@@ -14,7 +14,7 @@ public static class RealCleanup
     public static ICleanupSource CreateSource()
     {
         var env = RealScan.BuildEnvironment();
-        var engine = CleanupEngine.CreateDefault(env);
+        var engine = CleanupEngine.CreateWithRuleProtects(env, DiskKeeperCore.Rules.RuleLoader.BundledRulesDirectory);
         string auditPath = AuditLog.DefaultPath(env);
         return new CleanupEngineSource(engine, auditPath);
     }

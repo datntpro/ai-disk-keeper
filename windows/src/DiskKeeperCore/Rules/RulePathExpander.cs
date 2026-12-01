@@ -10,12 +10,17 @@ namespace DiskKeeperCore.Rules;
 /// </summary>
 public static class RulePathExpander
 {
-    public static string? ExpandPath(WindowsEnvironment env, string template) => Expand(env, template);
+    public static string? ExpandPath(WindowsEnvironment env, string template) => Expand(env, template, escapeBase: false);
 
-    /// <summary>Protect templates allow glob characters; otherwise identical to <see cref="ExpandPath"/>.</summary>
-    public static string? ExpandProtect(WindowsEnvironment env, string template) => Expand(env, template);
+    /// <summary>
+    /// Protect templates allow glob characters in their own suffix. The machine-supplied base (home, AppData,
+    /// <c>${NAME}</c> env values) is glob-escaped so a path like <c>D:\[w]</c> is matched literally rather than
+    /// read as a character class (#213 L3; macOS PathTemplate escapes the same way). Escaping only ever makes
+    /// the pattern match the literal path, so it fails closed.
+    /// </summary>
+    public static string? ExpandProtect(WindowsEnvironment env, string template) => Expand(env, template, escapeBase: true);
 
-    private static string? Expand(WindowsEnvironment env, string template)
+    private static string? Expand(WindowsEnvironment env, string template, bool escapeBase)
     {
         if (string.IsNullOrEmpty(template)) return null;
 
@@ -39,9 +44,9 @@ public static class RulePathExpander
                 name = inner;
             }
             if (env.Variables.TryGetValue(name, out var value) && IsUsableEnvValue(value))
-                return value + tail;
+                return (escapeBase ? EscapeBase(value) : value) + tail;
             if (fallback is not null)
-                return Expand(env, fallback + tail);
+                return Expand(env, fallback + tail, escapeBase);
             return null; // unset, no fallback
         }
 
@@ -59,14 +64,30 @@ public static class RulePathExpander
         };
         foreach (var (token, baseDir) in roots)
         {
-            if (template == token) return baseDir;
+            if (template == token) return escapeBase ? EscapeBase(baseDir) : baseDir;
             if (template.StartsWith(token + "\\", StringComparison.Ordinal)
                 || template.StartsWith(token + "/", StringComparison.Ordinal))
-                return baseDir + template.Substring(token.Length);
+                return (escapeBase ? EscapeBase(baseDir) : baseDir) + template.Substring(token.Length);
         }
 
         if (WindowsPath.IsAbsolute(template)) return template;
         return null;
+    }
+
+    /// <summary>
+    /// Escapes glob metacharacters with single-character classes (<c>[[]</c>, <c>[]]</c>, <c>[*]</c>, <c>[?]</c>)
+    /// rather than backslashes: protect patterns are split on <c>\</c> into components before matching, so a
+    /// backslash escape would be cut in two.
+    /// </summary>
+    internal static string EscapeBase(string s)
+    {
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            if (c is '*' or '?' or '[' or ']') sb.Append('[').Append(c).Append(']');
+            else sb.Append(c);
+        }
+        return sb.ToString();
     }
 
     private static bool IsUsableEnvValue(string value)

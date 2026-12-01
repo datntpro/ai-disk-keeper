@@ -120,4 +120,35 @@ public class ScanViewModelCleanupTests
         Assert.False(vm.CanClean);
         Assert.False(vm.CleanCommand.CanExecute(null));
     }
+
+    private sealed class ModeRecordingSource : ICleanupSource
+    {
+        public SelectionMode? LastMode;
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
+        {
+            LastMode = mode;
+            return new(Guid.NewGuid(), DateTimeOffset.Now, Array.Empty<CleanupPlanEntry>());
+        }
+        public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
+            => new(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, Array.Empty<CleanupItemResult>(), false, null);
+        public IReadOnlyList<AuditRecord> ReadHistory() => Array.Empty<AuditRecord>();
+    }
+
+    [Fact]
+    public async Task SelectAllSafe_then_clean_plans_in_Bulk_mode_but_hand_tick_is_Individual()
+    {
+        var src = new ModeRecordingSource();
+        var vm = await ScannedVm(src);
+        vm.SelectAllSafeCommand.Execute(null);
+        vm.CleanCommand.Execute(null);
+        await Task.Delay(200);
+        Assert.Equal(SelectionMode.Bulk, src.LastMode);
+
+        var src2 = new ModeRecordingSource();
+        var vm2 = await ScannedVm(src2);
+        vm2.VisibleItems.Single(r => r.Tier == RiskTier.Review).IsSelected = true;
+        vm2.CleanCommand.Execute(null);
+        await Task.Delay(200);
+        Assert.Equal(SelectionMode.Individual, src2.LastMode);
+    }
 }
