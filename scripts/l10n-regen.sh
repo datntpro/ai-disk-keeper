@@ -21,13 +21,16 @@ for t in "$@"; do
   files+=("$f")
 done
 
-# The catalog is derived and gets overwritten from $BASE; never clobber uncommitted hand edits silently.
-if ! git diff --quiet HEAD -- "$CATALOG"; then
-  echo "error: $CATALOG has uncommitted changes; commit or 'git checkout -- $CATALOG' first (regen would overwrite them)" >&2
-  exit 1
-fi
+# The catalog is derived and gets overwritten from $BASE. Allowed when clean or mid-merge/rebase (the documented
+# conflict flow: it is regenerated from the vi.py sources and staged); refused for uncommitted manual edits.
+source scripts/l10n-guard.sh
+MODE="$(catalog_guard "$CATALOG")" || exit 1
 git show "$BASE:$CATALOG" > "$CATALOG"
 python3 -I scripts/l10n-extract.py --sync
 python3 -I scripts/l10n-apply.py "${files[@]}"
 python3 -I scripts/l10n-extract.py --check
-git --no-pager diff --stat -- "$CATALOG" || true
+if [[ "$MODE" == merge ]]; then
+  git add -- "$CATALOG"
+  echo "regenerated and staged $CATALOG (continue with: git rebase --continue / git commit)"
+fi
+git --no-pager diff --stat HEAD -- "$CATALOG" || true
