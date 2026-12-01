@@ -28,7 +28,7 @@ VI = {
     "logzip.history.restoreExists": "Đã có tệp tại đường dẫn gốc nên không ghi đè.",
     "logzip.settings.section": "Lưu trữ nhật ký agent",
     "logzip.settings.reveal": "Hiển thị thư mục lưu trữ",
-    "logzip.settings.note": "Nhật ký đã nén được kiểm tra trước khi xóa bản gốc. Bạn có thể khôi phục bất cứ lúc nào từ Lịch sử.",
+    "logzip.settings.note": "Nhật ký đã nén được kiểm tra trước khi xóa bản gốc. Bạn có thể khôi phục bất cứ lúc nào từ Lịch sử dọn dẹp.",
     "logzip.blocker.notCompressible": "Chỉ có thể nén nhật ký phiên agent AI cũ.",
     "logzip.blocker.dataless": "Tệp này chỉ nằm trên iCloud (dataless) nên không được nén.",
     "logzip.blocker.insufficientSpace": "Không đủ dung lượng trống để nén an toàn (cần dung lượng lưu trữ cộng thêm 1 GB).",
