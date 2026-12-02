@@ -77,7 +77,8 @@ final class CareScanModelTests: XCTestCase {
         let large = LargeOldFix.report()
         await rig.send(CareFix.started(), .artifact(.duplicates(report)), .artifact(.largeFiles(large)),
                        .finished(CareFix.report()))
-        await rig.waitUntil { dup.phase == .ready }
+        await rig.waitUntil { dup.phase == .ready && rig.model.phase == .results }
+        XCTAssertEqual(rig.model.phase, .results)
         XCTAssertEqual(dup.phase, .ready)
         XCTAssertEqual(dup.groups.count, 1)
         XCTAssertEqual(dup.finderRuns, 0)
@@ -88,6 +89,21 @@ final class CareScanModelTests: XCTestCase {
         XCTAssertEqual(dup.finderRuns, 0)
         await rig.largeOld?.refresh()
         XCTAssertEqual(rig.largeOld?.phase, .ready)
+    }
+
+    /// Regression: the model's run task outlives a rig dropped mid-scan; its callbacks must not trap.
+    func testModelCallbacksAreSafeAfterTheRigIsReleased() async {
+        var rig: CareRig? = CareRig()
+        await rig?.begin()
+        guard let model = rig?.model, let coordinator = rig?.coordinator else { return XCTFail("no rig") }
+        weak var released = rig
+        rig = nil
+        XCTAssertNil(released)
+
+        await coordinator.send(CareFix.started(), .artifact(.duplicates(DupUI.report([]))),
+                               .artifact(.largeFiles(LargeOldFix.report())), .finished(CareFix.report()))
+        for _ in 0..<800 where model.phase != .results { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertEqual(model.phase, .results)
     }
 
     func testDiskIndexBuildAwaitsTheTreeAndPublishesIt() async throws {
