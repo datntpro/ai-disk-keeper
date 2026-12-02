@@ -60,11 +60,8 @@ struct ItemTableView: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack { tierChips; Spacer(minLength: 0) }
-                    HStack {
-                        selectAll
-                        Spacer(minLength: 0)
-                        searchField.frame(minWidth: 140, idealWidth: 200, maxWidth: 240)
-                    }
+                    HStack { selectAll; Spacer(minLength: 0) }
+                    searchField.frame(minWidth: 140, maxWidth: 240)
                 }
             }
         .padding(8)
