@@ -80,9 +80,11 @@ final class CareRig {
         var large: (() -> LargeOldModel?)?
         model = CareScanModel(makeCoordinator: { _ in coordinator }, scan: scan, index: index,
                               duplicates: { dupes?() }, largeOld: { large?() }, announce: { sink?($0) })
-        sink = { [unowned self] in announcements.append($0) }
-        dupes = { [unowned self] in duplicates }
-        large = { [unowned self] in largeOld }
+        // Weak, never unowned: the model's run task keeps the model alive until the stream ends, so it can call
+        // these after a test has returned and dropped the rig.
+        sink = { [weak self] in self?.announcements.append($0) }
+        dupes = { [weak self] in self?.duplicates }
+        large = { [weak self] in self?.largeOld }
     }
 
     func waitUntil(_ cond: @MainActor () async -> Bool) async {
