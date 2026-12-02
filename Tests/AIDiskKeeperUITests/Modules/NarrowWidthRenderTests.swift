@@ -15,8 +15,8 @@ final class NarrowWidthRenderTests: XCTestCase {
     /// back to a narrower layout) answers <= `width`; one with rigid content (fixedSize, minWidth) answers more.
     /// The view is deliberately NOT wrapped in a fixed frame, which would hide any overflow.
     private func requiredWidth(_ view: some View, offered width: CGFloat = NarrowWidthRenderTests.width) -> CGFloat {
-        let host = NSHostingView(rootView: view)
-        return host.sizeThatFits(ProposedViewSize(width: width, height: nil)).width
+        let host = NSHostingController(rootView: view)
+        return host.sizeThatFits(in: CGSize(width: width, height: 2000)).width
     }
 
     private func assertFits(_ name: String, _ view: some View, file: StaticString = #filePath, line: UInt = #line) {
