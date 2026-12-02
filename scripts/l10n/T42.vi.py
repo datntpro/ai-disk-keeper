@@ -1,9 +1,9 @@
 # Vietnamese strings for T42 (suite navigation). Apply with: python3 -I scripts/l10n-apply.py scripts/l10n/T42.vi.py
 VI = {
-    "index.builtAgo": "lập chỉ mục %@",
+    "index.builtAgo": "đã lập chỉ mục %@",
     "index.gate.fullDisk": "Lập bản đồ toàn bộ ổ đĩa",
-    "index.gate.home": "Lập bản đồ thư mục Home",
-    "index.gate.message": "AI Disk Keeper chỉ đọc dung lượng thư mục, không bao giờ đọc nội dung tệp. macOS có thể hỏi quyền truy cập Desktop, Documents và Downloads; nếu bạn từ chối, các thư mục đó sẽ hiển thị là bị khóa.",
+    "index.gate.home": "Lập bản đồ thư mục người dùng",
+    "index.gate.message": "AI Disk Keeper chỉ đọc dung lượng thư mục, không bao giờ đọc nội dung tệp. macOS có thể hỏi quyền truy cập Màn hình nền, Tài liệu và Tải về; nếu bạn từ chối, các thư mục đó sẽ hiển thị là bị khóa.",
     "index.gate.title": "Lập bản đồ ổ đĩa",
     "index.progress": "Đang đọc dung lượng thư mục… %@ mục, %@",
     "index.reindex": "Lập lại chỉ mục",

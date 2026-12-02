@@ -15,7 +15,7 @@ VI = {
     "settings.schedule.loginNeedsApproval": "Cần được cho phép trong Cài đặt hệ thống › Mục đăng nhập.",
     "settings.schedule.openLoginSettings": "Mở Mục đăng nhập",
     "settings.schedule.loginUnavailable": "Chỉ có trong ứng dụng đã cài đặt.",
-    "schedule.notification.title": "Care Scan đã xong",
+    "schedule.notification.title": "Đã quét tổng thể xong",
     "schedule.notification.safe": "Có thể giải phóng %@ an toàn",
     "schedule.notification.growth": "Dữ liệu công cụ AI đã tăng %@ kể từ lần quét trước",
 }

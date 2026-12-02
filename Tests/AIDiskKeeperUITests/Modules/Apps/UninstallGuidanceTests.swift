@@ -62,7 +62,7 @@ final class UninstallGuidanceTests: XCTestCase {
         L10n.withLanguage(.vi) {
             XCTAssertEqual(UninstallerCopy.quitButton, "Thoát ứng dụng")
             XCTAssertEqual(UninstallerCopy.forceTitle("Notely"), "Buộc thoát Notely?")
-            XCTAssertEqual(UninstallerCopy.forceInstances(2), "Đang có 2 bản chạy.")
+            XCTAssertEqual(UninstallerCopy.forceInstances(2), "Có 2 phiên bản đang chạy.")
             XCTAssertEqual(UninstallerCopy.background("A", "b (1)"), "Một tiến trình nền của A vẫn đang chạy: b (1). Hãy khởi động lại máy, hoặc kết thúc nó trong Activity Monitor.")
         }
     }

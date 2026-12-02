@@ -8,7 +8,7 @@ VI = {
     "wtclean.select.row": "Chọn %@",
     "wtclean.deselectAll": "Bỏ chọn",
     "wtclean.unsupportedPath": "Đường dẫn không hỗ trợ xóa tự động",
-    "wtclean.sheet.notice": "Nhánh cục bộ luôn được giữ lại. Các tệp bị gitignore (như node_modules) sẽ bị xóa, không chuyển vào Thùng rác.",
+    "wtclean.sheet.notice": "Các nhánh được giữ lại. Các tệp bị gitignore (như node_modules) sẽ bị xóa, không chuyển vào Thùng rác.",
     "wtclean.outcome.orca": "Đã gỡ bằng Orca",
     "wtclean.outcome.git": "Đã gỡ bằng git",
     "wtclean.blocker.notSafe": "Worktree không còn an toàn để dọn: %@",

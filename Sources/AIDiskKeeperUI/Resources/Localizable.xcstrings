@@ -476,7 +476,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không có ứng dụng nào trong Applications hoặc ~/Applications."
+            "value" : "Không tìm thấy ứng dụng nào trong thư mục Ứng dụng hoặc ~/Applications."
           }
         }
       }
@@ -604,7 +604,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nằm trong thư mục con của Applications (bộ ứng dụng hoặc thư mục của nhà phát triển). Không thể gỡ ở đây."
+            "value" : "Nằm trong thư mục con của thư mục Ứng dụng (bộ ứng dụng hoặc thư mục của nhà phát triển). Không thể gỡ ở đây."
           }
         }
       }
@@ -668,7 +668,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiện trong Finder"
+            "value" : "Hiển thị trong Finder"
           }
         }
       }
@@ -908,7 +908,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không có tệp sót lại mồ côi — mọi thư mục trong Thư viện đều thuộc một ứng dụng đã cài."
+            "value" : "Không có tệp sót lại vô chủ — mọi thư mục trong Thư viện đều thuộc một ứng dụng đã cài."
           }
         }
       }
@@ -924,7 +924,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Xem lại trước khi dọn dẹp…"
+            "value" : "Xem lại trước khi dọn…"
           }
         }
       }
@@ -940,7 +940,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "đã chọn %@"
+            "value" : "Đã chọn %@"
           }
         }
       }
@@ -956,7 +956,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp sót lại mồ côi"
+            "value" : "Tệp sót lại vô chủ"
           }
         }
       }
@@ -1099,7 +1099,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "Đang có %lld bản chạy."
+                  "value" : "Có %lld phiên bản đang chạy."
                 }
               }
             }
@@ -1550,7 +1550,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ ứng dụng · %2$@ ứng dụng không dùng từ 90 ngày trở lên"
+            "value" : "%1$@ ứng dụng · %2$@ không dùng hơn 90 ngày"
           }
         }
       }
@@ -1582,7 +1582,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp sót lại mồ côi %@"
+            "value" : "Tệp sót lại vô chủ %@"
           }
         }
       }
@@ -1598,7 +1598,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp sót lại mồ côi"
+            "value" : "Tệp sót lại vô chủ"
           }
         }
       }
@@ -2638,7 +2638,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "không xong được"
+            "value" : "không hoàn tất"
           }
         }
       }
@@ -2702,7 +2702,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "bỏ qua"
+            "value" : "đã bỏ qua"
           }
         }
       }
@@ -2931,7 +2931,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld tệp lớn trong thư mục home của bạn"
+                  "value" : "%lld tệp lớn trong thư mục người dùng"
                 }
               }
             }
@@ -2984,7 +2984,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cache, log, báo cáo sự cố, cache phát triển"
+            "value" : "Cache, nhật ký, báo cáo sự cố, cache phát triển"
           }
         }
       }
@@ -3048,7 +3048,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp còn sót của ứng dụng"
+            "value" : "Tệp sót lại của ứng dụng"
           }
         }
       }
@@ -3336,7 +3336,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đã tạm dừng: không ghi được nhật ký thao tác. Không chuyển thêm mục nào."
+            "value" : "Đã tạm dừng dọn dẹp: không dùng được nhật ký thao tác. Không chuyển thêm mục nào."
           }
         }
       }
@@ -3848,7 +3848,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chỉ để báo cáo: mục này không có thao tác dọn dẹp."
+            "value" : "Chỉ báo cáo: mục này không có thao tác dọn dẹp."
           }
         }
       }
@@ -4216,7 +4216,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lỗi — %@"
+            "value" : "Không thành công — %@"
           }
         }
       }
@@ -4232,7 +4232,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đã chuyển · đã prune worktree"
+            "value" : "Đã vào Thùng rác · đã prune worktree"
           }
         }
       }
@@ -4264,7 +4264,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bỏ qua — %@"
+            "value" : "Đã bỏ qua — %@"
           }
         }
       }
@@ -4328,7 +4328,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chỉ để báo cáo: không có thao tác dọn dẹp"
+            "value" : "Chỉ báo cáo: không có thao tác dọn dẹp"
           }
         }
       }
@@ -4668,7 +4668,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đây là chạy thử: chưa có gì thay đổi. Mỗi mục được kiểm tra lại ngay trước khi chuyển."
+            "value" : "Đây là bản chạy thử: chưa có gì thay đổi. Mỗi mục được kiểm tra lại ngay trước khi chuyển."
           }
         }
       }
@@ -4860,7 +4860,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ mục được xóa bằng chính công cụ của nó (%@). Các mục này không vào Thùng rác nên không thể khôi phục."
+            "value" : "%@ mục được xóa bằng chính công cụ của chúng (%@). Các mục này không vào Thùng rác nên không thể khôi phục."
           }
         }
       }
@@ -5328,7 +5328,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bỏ qua"
+            "value" : "Đã bỏ qua"
           }
         }
       }
@@ -5536,7 +5536,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nằm ngoài thư mục chính và các thư mục tạm của bạn."
+            "value" : "Nằm ngoài thư mục người dùng và các thư mục tạm."
           }
         }
       }
@@ -5760,7 +5760,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ theo kích thước tệp · %2$lld tệp · sửa lần cuối %3$@"
+            "value" : "%1$@ danh nghĩa · %2$lld tệp · sửa lần cuối %3$@"
           }
         }
       }
@@ -5920,7 +5920,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bộ nhớ đệm build mà không bản build nào đang dùng. Docker sẽ tạo lại khi cần; vài lần build tới có thể chậm hơn."
+            "value" : "Cache build mà không bản build nào đang dùng. Docker sẽ tạo lại khi cần; vài lần build tới có thể chậm hơn."
           }
         }
       }
@@ -5936,7 +5936,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Container đã dừng. Xóa sẽ mất các tệp đã thay đổi bên trong và log của nó. Các volume nó dùng vẫn được giữ."
+            "value" : "Container đã dừng. Xóa sẽ mất các tệp đã thay đổi bên trong và nhật ký của nó. Các volume nó dùng vẫn được giữ."
           }
         }
       }
@@ -6112,7 +6112,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "bản sao, dùng chung bộ nhớ, không thể chọn"
+            "value" : "bản sao, dùng chung vùng lưu trữ, không thể chọn"
           }
         }
       }
@@ -6256,7 +6256,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Giữ bản này thay thế"
+            "value" : "Chuyển sang giữ bản này"
           }
         }
       }
@@ -6304,7 +6304,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Xem lại trước khi dọn dẹp…"
+            "value" : "Xem lại trước khi dọn…"
           }
         }
       }
@@ -6320,7 +6320,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không có tệp giống hệt nào từ %@ trở lên trong thư mục Home."
+            "value" : "Không có tệp giống hệt nào từ %@ trở lên trong thư mục người dùng."
           }
         }
       }
@@ -6352,7 +6352,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bản này dùng chung toàn bộ bộ nhớ với một tệp khác (APFS clone hoặc hard link). Xóa nó không giải phóng gì, nên không thể chọn."
+            "value" : "Bản này dùng chung toàn bộ vùng lưu trữ với một tệp khác (APFS clone hoặc hard link). Xóa nó không giải phóng gì, nên không thể chọn."
           }
         }
       }
@@ -6528,7 +6528,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ theo kích thước tệp"
+            "value" : "%@ danh nghĩa"
           }
         }
       }
@@ -6576,7 +6576,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bộ nhớ"
+            "value" : "Lưu trữ"
           }
         }
       }
@@ -6656,7 +6656,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Một số bản có thể giải phóng ít hơn (bộ nhớ dùng chung hoặc không rõ)"
+            "value" : "Một số bản có thể giải phóng ít hơn (vùng lưu trữ dùng chung hoặc không rõ)"
           }
         }
       }
@@ -6672,7 +6672,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mỗi nhóm luôn giữ lại một bản. Các bản là APFS clone hoặc hard link dùng chung bộ nhớ, nên xóa chúng không giải phóng gì — chúng vẫn được liệt kê nhưng không được tính."
+            "value" : "Mỗi nhóm luôn giữ lại một bản. Các bản là APFS clone hoặc hard link dùng chung vùng lưu trữ, nên xóa chúng không giải phóng gì — chúng vẫn được liệt kê nhưng không được tính."
           }
         }
       }
@@ -6832,7 +6832,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "dùng chung một phần bộ nhớ — có thể giải phóng ít hơn"
+            "value" : "dùng chung một phần vùng lưu trữ — có thể giải phóng ít hơn"
           }
         }
       }
@@ -6976,7 +6976,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Toàn bộ bộ nhớ của bản này dùng chung với một tệp khác (APFS clone hoặc hard link). Xóa nó không giải phóng gì."
+            "value" : "Toàn bộ vùng lưu trữ của bản này dùng chung với một tệp khác (APFS clone hoặc hard link). Xóa nó không giải phóng gì."
           }
         }
       }
@@ -6992,7 +6992,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bộ nhớ riêng: xóa sẽ giải phóng toàn bộ dung lượng."
+            "value" : "Vùng lưu trữ riêng: xóa sẽ giải phóng toàn bộ dung lượng."
           }
         }
       }
@@ -7008,7 +7008,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Một phần bộ nhớ dùng chung hoặc không rõ, nên xóa có thể giải phóng ít hơn dung lượng của tệp."
+            "value" : "Một phần vùng lưu trữ dùng chung hoặc không rõ, nên xóa có thể giải phóng ít hơn dung lượng của tệp."
           }
         }
       }
@@ -7568,7 +7568,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Kích thước"
+            "value" : "Dung lượng"
           }
         }
       }
@@ -7664,7 +7664,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lỗi"
+            "value" : "Không thành công"
           }
         }
       }
@@ -7858,7 +7858,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiện trong Thùng rác"
+            "value" : "Hiển thị trong Thùng rác"
           }
         }
       }
@@ -7874,7 +7874,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiện nhật ký trong Finder"
+            "value" : "Hiển thị nhật ký trong Finder"
           }
         }
       }
@@ -7906,7 +7906,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bỏ qua"
+            "value" : "Đã bỏ qua"
           }
         }
       }
@@ -8484,7 +8484,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiện trong Finder"
+            "value" : "Hiển thị trong Finder"
           }
         }
       }
@@ -8500,7 +8500,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Công bố tình trạng máy cho các agent lập trình"
+            "value" : "Chia sẻ trạng thái máy cho các agent lập trình"
           }
         }
       }
@@ -8516,7 +8516,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "lập chỉ mục %@"
+            "value" : "đã lập chỉ mục %@"
           }
         }
       }
@@ -8548,7 +8548,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lập bản đồ thư mục Home"
+            "value" : "Lập bản đồ thư mục người dùng"
           }
         }
       }
@@ -8564,7 +8564,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "AI Disk Keeper chỉ đọc dung lượng thư mục, không bao giờ đọc nội dung tệp. macOS có thể hỏi quyền truy cập Desktop, Documents và Downloads; nếu bạn từ chối, các thư mục đó sẽ hiển thị là bị khóa."
+            "value" : "AI Disk Keeper chỉ đọc dung lượng thư mục, không bao giờ đọc nội dung tệp. macOS có thể hỏi quyền truy cập Màn hình nền, Tài liệu và Tải về; nếu bạn từ chối, các thư mục đó sẽ hiển thị là bị khóa."
           }
         }
       }
@@ -8788,7 +8788,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Xem lại trước khi dọn dẹp…"
+            "value" : "Xem lại trước khi dọn…"
           }
         }
       }
@@ -8996,7 +8996,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ứng dụng mà tệp này cài đặt (%@) đã có trong Applications."
+            "value" : "Ứng dụng mà tệp này cài đặt (%@) đã có trong thư mục Ứng dụng."
           }
         }
       }
@@ -9012,7 +9012,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp này dùng chung toàn bộ bộ nhớ với một tệp khác, nên chuyển vào Thùng rác gần như không giải phóng thêm dung lượng."
+            "value" : "Tệp này dùng chung toàn bộ vùng lưu trữ với một tệp khác, nên chuyển vào Thùng rác gần như không giải phóng thêm dung lượng."
           }
         }
       }
@@ -9140,7 +9140,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Home"
+            "value" : "Thư mục người dùng"
           }
         }
       }
@@ -9556,7 +9556,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "dùng chung bộ nhớ — giải phóng ít"
+            "value" : "dùng chung vùng lưu trữ — giải phóng ít"
           }
         }
       }
@@ -9572,7 +9572,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tệp này dùng chung bộ nhớ với một tệp khác, nên chuyển vào Thùng rác sẽ giải phóng rất ít hoặc không giải phóng gì."
+            "value" : "Tệp này dùng chung vùng lưu trữ với một tệp khác, nên chuyển vào Thùng rác sẽ giải phóng rất ít hoặc không giải phóng gì."
           }
         }
       }
@@ -9716,7 +9716,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hành động"
+            "value" : "Thao tác"
           }
         }
       }
@@ -9764,7 +9764,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không đủ dung lượng trống để nén an toàn (cần dung lượng lưu trữ cộng thêm 1 GB)."
+            "value" : "Không đủ dung lượng trống để nén an toàn (cần bằng kích thước bản nén cộng thêm 1 GB)."
           }
         }
       }
@@ -10120,7 +10120,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bản gốc sẽ bị xóa sau khi bản nén được kiểm tra. Mọi thao tác đều được ghi vào nhật ký."
+            "value" : "Bản gốc sẽ bị xóa sau khi bản nén được kiểm tra. Mọi thao tác đều được ghi vào nhật ký thao tác."
           }
         }
       }
@@ -11100,7 +11100,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thư mục Home"
+            "value" : "Thư mục người dùng"
           }
         }
       }
@@ -11580,7 +11580,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "quét %@"
+            "value" : "đã quét %@"
           }
         }
       }
@@ -11628,7 +11628,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Công cụ AI dùng nhiều nhất"
+            "value" : "Công cụ AI chiếm nhiều nhất"
           }
         }
       }
@@ -11644,7 +11644,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chỉ tính dữ liệu của công cụ AI. Bộ nhớ đệm, worktree và tệp build được tính riêng."
+            "value" : "Chỉ tính dữ liệu của công cụ AI. Cache, worktree và tệp build được tính riêng."
           }
         }
       }
@@ -12190,7 +12190,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không bao giờ động tới: thông tin đăng nhập, cài đặt và cấu hình, khóa SSH và khóa đám mây, tệp .env, cùng mọi thứ nằm ngoài thư mục chính của bạn."
+            "value" : "Không bao giờ động tới: thông tin đăng nhập, cài đặt và cấu hình, khóa SSH và khóa đám mây, tệp .env, cùng mọi thứ nằm ngoài thư mục người dùng của bạn."
           }
         }
       }
@@ -12238,7 +12238,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cache, nhật ký, lịch sử phiên và tệp tạm trong thư mục chính của bạn."
+            "value" : "Cache, nhật ký, lịch sử phiên và tệp tạm trong thư mục người dùng của bạn."
           }
         }
       }
@@ -12366,7 +12366,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đang giữ"
+            "value" : "Được giữ"
           }
         }
       }
@@ -12398,7 +12398,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dùng chung bộ nhớ"
+            "value" : "Lưu trữ dùng chung"
           }
         }
       }
@@ -12590,7 +12590,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thất bại"
+            "value" : "Không thành công"
           }
         }
       }
@@ -12734,7 +12734,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Để tạm dừng"
+            "value" : "Vẫn tạm dừng"
           }
         }
       }
@@ -12942,7 +12942,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thất bại (lỗi %lld)"
+            "value" : "Không thành công (lỗi %lld)"
           }
         }
       }
@@ -12974,7 +12974,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đang tạm dừng bởi AI Disk Keeper"
+            "value" : "Do AI Disk Keeper tạm dừng"
           }
         }
       }
@@ -13326,7 +13326,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không có gì bị tắt."
+            "value" : "Không tiến trình nào bị buộc kết thúc."
           }
         }
       }
@@ -13758,7 +13758,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "bộ nhớ đám mây"
+            "value" : "lưu trữ đám mây"
           }
         }
       }
@@ -15278,7 +15278,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiển thị %@"
+            "value" : "Dung lượng hiển thị: %@"
           }
         }
       }
@@ -15294,7 +15294,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bản chụp cục bộ có thể giữ dung lượng này trong một thời gian"
+            "value" : "Snapshot cục bộ có thể giữ dung lượng này trong một thời gian"
           }
         }
       }
@@ -15310,7 +15310,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dung lượng được trả lại khi bạn làm trống Thùng rác"
+            "value" : "Dung lượng được trả lại khi bạn dọn sạch Thùng rác"
           }
         }
       }
@@ -15470,7 +15470,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đánh dấu là Cần xem lại"
+            "value" : "Đánh dấu là Cần xem"
           }
         }
       }
@@ -15582,7 +15582,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Một ghi đè mức độ làm mục kém an toàn hơn đã bị bỏ qua. Ghi đè chỉ có thể làm mục nghiêm ngặt hơn."
+            "value" : "Một ghi đè mức khiến mục kém nghiêm ngặt hơn đã bị bỏ qua. Ghi đè chỉ có thể làm mục nghiêm ngặt hơn."
           }
         }
       }
@@ -15630,7 +15630,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Care Scan đã xong"
+            "value" : "Đã quét tổng thể xong"
           }
         }
       }
@@ -15694,7 +15694,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Xóa bộ nhớ đệm quét"
+            "value" : "Xóa cache quét"
           }
         }
       }
@@ -15710,7 +15710,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đã xóa bộ nhớ đệm quét"
+            "value" : "Đã xóa cache quét"
           }
         }
       }
@@ -15726,7 +15726,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Quét lại nhanh hơn nhờ bộ nhớ đệm"
+            "value" : "Quét lại nhanh hơn nhờ cache"
           }
         }
       }
@@ -15790,7 +15790,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thư mục dự án phải nằm trong thư mục chính của bạn: “%@”."
+            "value" : "Thư mục dự án phải nằm trong thư mục người dùng của bạn: “%@”."
           }
         }
       }
@@ -16030,7 +16030,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Quy tắc của bạn chỉ có thể thêm mục ở mức Cần xem lại; mức An toàn chỉ dành cho quy tắc có sẵn, và các thư mục được bảo vệ vẫn được bảo vệ."
+            "value" : "Quy tắc của bạn chỉ có thể thêm mục ở mức Cần xem; mức An toàn chỉ dành cho quy tắc có sẵn, và các thư mục được bảo vệ vẫn được bảo vệ."
           }
         }
       }
@@ -16158,7 +16158,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không có ghi đè mức độ nào."
+            "value" : "Không có ghi đè mức nào."
           }
         }
       }
@@ -16782,7 +16782,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sườn núi (không số)"
+            "value" : "Ridge (không số)"
           }
         }
       }
@@ -16798,7 +16798,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Địa tầng trực tiếp"
+            "value" : "Strata trực tiếp"
           }
         }
       }
@@ -16910,7 +16910,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Làm mới thanh menu"
+            "value" : "Tần suất làm mới thanh menu"
           }
         }
       }
@@ -17038,7 +17038,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đồ thị"
+            "value" : "Ridge"
           }
         }
       }
@@ -17230,7 +17230,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đã bỏ qua các thư mục dự án nằm ngoài thư mục chính của bạn: %@."
+            "value" : "Đã bỏ qua các thư mục dự án nằm ngoài thư mục người dùng của bạn: %@."
           }
         }
       }
@@ -17774,7 +17774,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chạy khi"
+            "value" : "Thời điểm chạy"
           }
         }
       }
@@ -18030,7 +18030,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Được ký bởi"
+            "value" : "Người ký"
           }
         }
       }
@@ -18558,7 +18558,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chúng tôi chỉ thực hiện khi mọi thao tác đều được ghi lại. Không có gì bị chuyển đi. Hãy kiểm tra dung lượng trống trong ~/Library/Application Support."
+            "value" : "AI Disk Keeper chỉ thực hiện khi mọi thao tác đều được ghi lại. Không có gì bị chuyển đi. Hãy kiểm tra dung lượng trống trong ~/Library/Application Support."
           }
         }
       }
@@ -18654,7 +18654,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "macOS ẩn tệp tải về của Mail, cache của Safari và container của các ứng dụng khác. Mọi thứ khác vẫn hoạt động mà không cần quyền này."
+            "value" : "macOS ẩn tệp tải về của Mail, cache của Safari và vùng chứa của các ứng dụng khác. Mọi thứ khác vẫn hoạt động mà không cần quyền này."
           }
         }
       }
@@ -18686,7 +18686,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mở cài đặt Quyền riêng tư"
+            "value" : "Mở Quyền riêng tư & Bảo mật"
           }
         }
       }
@@ -18768,7 +18768,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bật lại các mức độ đang ẩn để xem chúng."
+            "value" : "Bật lại các mức đang ẩn để xem chúng."
           }
         }
       }
@@ -18784,7 +18784,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hiện tất cả mức độ"
+            "value" : "Hiện tất cả các mức"
           }
         }
       }
@@ -18800,7 +18800,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mọi kết quả đều bị bộ lọc mức độ ẩn"
+            "value" : "Mọi kết quả đều bị bộ lọc mức ẩn"
           }
         }
       }
@@ -18832,7 +18832,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Quét chỉ đọc thư mục Home của bạn. Không có gì bị xóa cho tới khi bạn xem lại."
+            "value" : "Quét chỉ đọc thư mục người dùng của bạn. Không có gì bị xóa cho tới khi bạn xem lại."
           }
         }
       }
@@ -18896,7 +18896,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thư mục của công cụ AI (~/.claude, ~/.cursor…), worktree của agent, cache mô hình, cache hệ thống và cache phát triển, tệp lớn và cũ, tệp trùng lặp trong Home, và tệp sót lại của ứng dụng trong ~/Library. Chỉ đọc kích thước thư mục; nội dung tệp chỉ được đọc để so sánh tệp trùng lặp."
+            "value" : "Thư mục của công cụ AI (~/.claude, ~/.cursor…), worktree của agent, cache mô hình, cache hệ thống và cache phát triển, tệp lớn và cũ, tệp trùng lặp trong thư mục người dùng, và tệp sót lại của ứng dụng trong ~/Library. Chỉ đọc kích thước thư mục; nội dung tệp chỉ được đọc để so sánh tệp trùng lặp."
           }
         }
       }
@@ -18991,7 +18991,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "Quét xong với %lld cảnh báo"
+                  "value" : "Quét xong, có %lld cảnh báo"
                 }
               }
             }
@@ -19170,7 +19170,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Khả dụng ngay, khi macOS chưa giải phóng gì: %@"
+            "value" : "Có sẵn ngay, chưa tính phần macOS có thể tự giải phóng: %@"
           }
         }
       }
@@ -19186,7 +19186,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dung lượng có thể thu hồi là phần macOS tự giải phóng khi cần chỗ trống. Ứng dụng này không bao giờ xóa phần đó. Con số thay đổi theo từng phút và có thể bằng 0 dù Finder vẫn hiển thị."
+            "value" : "Dung lượng có thể xóa bỏ là phần macOS tự giải phóng khi cần chỗ trống. Ứng dụng này không bao giờ xóa phần đó. Con số thay đổi theo từng phút và có thể bằng 0 dù Finder vẫn hiển thị."
           }
         }
       }
@@ -19202,7 +19202,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Time Machine giữ ảnh chụp cục bộ khoảng 24 giờ, và macOS sẽ xóa chúng khi cần dung lượng. Ứng dụng này chỉ liệt kê và không hiển thị được kích thước. Để xóa, hãy dùng cài đặt Time Machine."
+            "value" : "Time Machine giữ snapshot cục bộ khoảng 24 giờ, và macOS sẽ xóa chúng khi cần dung lượng. Ứng dụng này chỉ liệt kê và không hiển thị được kích thước. Để xóa, hãy dùng cài đặt Time Machine."
           }
         }
       }
@@ -19218,7 +19218,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dữ liệu hệ thống là phần macOS không tính vào ứng dụng, tài liệu hay phương tiện: bộ nhớ đệm, nhật ký, tệp hoán đổi bộ nhớ ảo, ảnh chụp cục bộ và các ổ APFS khác. Do macOS tự tính nên ứng dụng này không thể khớp chính xác."
+            "value" : "Dữ liệu hệ thống là phần macOS không tính vào ứng dụng, tài liệu hay phương tiện: cache, nhật ký, tệp hoán đổi bộ nhớ ảo, snapshot cục bộ và các ổ APFS khác. Do macOS tự tính nên ứng dụng này không thể khớp chính xác."
           }
         }
       }
@@ -19250,7 +19250,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Finder, Cài đặt hệ thống và ứng dụng này đo vào những thời điểm khác nhau và tính bản sao, dung lượng có thể thu hồi và ảnh chụp theo cách khác nhau, nên các con số hiếm khi trùng khớp tuyệt đối."
+            "value" : "Finder, Cài đặt hệ thống và ứng dụng này đo vào những thời điểm khác nhau và tính bản clone, dung lượng có thể xóa bỏ và snapshot theo cách khác nhau, nên các con số hiếm khi trùng khớp tuyệt đối."
           }
         }
       }
@@ -19266,7 +19266,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ngoài"
+            "value" : "ổ ngoài"
           }
         }
       }
@@ -19346,7 +19346,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "trong"
+            "value" : "ổ trong"
           }
         }
       }
@@ -19522,7 +19522,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ảnh chụp cập nhật macOS"
+            "value" : "Snapshot cập nhật macOS"
           }
         }
       }
@@ -19538,7 +19538,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ảnh chụp khác"
+            "value" : "Snapshot khác"
           }
         }
       }
@@ -19554,7 +19554,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ảnh chụp Time Machine"
+            "value" : "Snapshot Time Machine"
           }
         }
       }
@@ -19620,7 +19620,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Liệt kê ảnh chụp thất bại (mã thoát %lld)."
+            "value" : "Không liệt kê được snapshot (mã thoát %lld)."
           }
         }
       }
@@ -19668,7 +19668,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Liệt kê ảnh chụp mất quá nhiều thời gian."
+            "value" : "Liệt kê snapshot mất quá nhiều thời gian."
           }
         }
       }
@@ -19700,7 +19700,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không chạy được danh sách ảnh chụp của Time Machine."
+            "value" : "Không chạy được công cụ liệt kê snapshot của Time Machine."
           }
         }
       }
@@ -19956,7 +19956,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Kích thước"
+            "value" : "Dung lượng"
           }
         }
       }
@@ -20356,7 +20356,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ nhân"
+            "value" : "%@ lõi"
           }
         }
       }
@@ -20436,7 +20436,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nén"
+            "value" : "Đã nén"
           }
         }
       }
@@ -20932,7 +20932,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Có thể dọn, nhưng bạn sẽ mất một thứ gì đó. Hãy tự kiểm tra trước."
+            "value" : "Có lẽ an toàn, nhưng dọn đi sẽ mất một thứ gì đó. Hãy tự kiểm tra trước."
           }
         }
       }
@@ -20980,7 +20980,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dọn thoải mái. Dữ liệu này được tạo lại tự động hoặc không chứa gì bạn cần."
+            "value" : "An toàn để dọn. Dữ liệu này được tạo lại tự động hoặc không chứa gì bạn cần."
           }
         }
       }
@@ -21700,7 +21700,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "nhật ký git"
+            "value" : "git log"
           }
         }
       }
@@ -21846,7 +21846,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đã nhàn rỗi đủ lâu"
+            "value" : "Không hoạt động đủ lâu"
           }
         }
       }
@@ -21894,7 +21894,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không phải bản chính"
+            "value" : "Không phải bản checkout chính"
           }
         }
       }
@@ -22166,7 +22166,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Commit nằm lại trên %@"
+            "value" : "Các commit vẫn còn trên %@"
           }
         }
       }
@@ -22330,7 +22330,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Git đang làm việc tại đây (index bị khoá)"
+            "value" : "Git đang làm việc tại đây (index bị khóa)"
           }
         }
       }
@@ -22410,7 +22410,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Worktree đang bị khoá"
+            "value" : "Worktree đang bị khóa"
           }
         }
       }
@@ -23040,7 +23040,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Huỷ"
+            "value" : "Hủy"
           }
         }
       }
@@ -23344,7 +23344,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Chọn một worktree để biết vì sao nó an toàn, hoặc chưa an toàn, để dọn."
+            "value" : "Chọn một worktree để xem vì sao có thể hoặc chưa thể dọn an toàn."
           }
         }
       }
@@ -23392,7 +23392,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Thời gian nhàn rỗi trước khi worktree được dọn"
+            "value" : "Thời gian không hoạt động trước khi có thể dọn worktree"
           }
         }
       }
@@ -23440,7 +23440,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sản phẩm build"
+            "value" : "Tệp build"
           }
         }
       }
@@ -23472,7 +23472,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nên giữ"
+            "value" : "Giữ lại"
           }
         }
       }
@@ -23488,7 +23488,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cần xem lại"
+            "value" : "Cần xem"
           }
         }
       }
@@ -23746,7 +23746,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nhánh cục bộ luôn được giữ lại. Các tệp bị gitignore (như node_modules) sẽ bị xóa, không chuyển vào Thùng rác."
+            "value" : "Các nhánh được giữ lại. Các tệp bị gitignore (như node_modules) sẽ bị xóa, không chuyển vào Thùng rác."
           }
         }
       }

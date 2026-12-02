@@ -1,13 +1,13 @@
 PREFIXES = ("logzip.",)
 
 VI = {
-    "logzip.action.label": "Hành động",
+    "logzip.action.label": "Thao tác",
     "logzip.action.trash": "Chuyển vào Thùng rác",
     "logzip.action.compress": "Nén",
     "logzip.action.compressOption": "Nén (giữ bản sao, nhỏ hơn khoảng 90%)",
     "logzip.review.title": "Nén %@?",
     "logzip.review.preview": "Nén %@ → còn khoảng %@; bản gốc sẽ bị xóa sau khi bản nén được kiểm tra.",
-    "logzip.review.footer": "Bản gốc sẽ bị xóa sau khi bản nén được kiểm tra. Mọi thao tác đều được ghi vào nhật ký.",
+    "logzip.review.footer": "Bản gốc sẽ bị xóa sau khi bản nén được kiểm tra. Mọi thao tác đều được ghi vào nhật ký thao tác.",
     "logzip.review.confirm": "Nén %@",
     "logzip.trio.willCompress": "Sẽ nén",
     "logzip.trio.estimated": "Kích thước ước tính",
@@ -31,7 +31,7 @@ VI = {
     "logzip.settings.note": "Nhật ký đã nén được kiểm tra trước khi xóa bản gốc. Bạn có thể khôi phục bất cứ lúc nào từ Lịch sử dọn dẹp.",
     "logzip.blocker.notCompressible": "Chỉ có thể nén nhật ký phiên agent AI cũ.",
     "logzip.blocker.dataless": "Tệp này chỉ nằm trên iCloud (dataless) nên không được nén.",
-    "logzip.blocker.insufficientSpace": "Không đủ dung lượng trống để nén an toàn (cần dung lượng lưu trữ cộng thêm 1 GB).",
+    "logzip.blocker.insufficientSpace": "Không đủ dung lượng trống để nén an toàn (cần bằng kích thước bản nén cộng thêm 1 GB).",
     "logzip.blocker.verifyFailed": "Bản nén không vượt qua kiểm tra; bản gốc được giữ nguyên.",
 }
 

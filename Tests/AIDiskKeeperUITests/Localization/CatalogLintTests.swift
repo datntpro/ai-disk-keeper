@@ -104,7 +104,10 @@ final class CatalogLintTests: XCTestCase {
         XCTAssertEqual(catalog.subtracting(used).sorted(), [], "catalog keys no code uses")
     }
 
-    static let oldSpellings = ["xoá", "hoà", "thuỷ", "khoẻ"]
+    /// Also holds terms replaced by the W12b pre-review (owner decisions) so they cannot come back:
+    /// "home folder" is "thư mục người dùng", "snapshot" stays English, "orphaned" is "vô chủ".
+    static let oldSpellings = ["xoá", "hoà", "thuỷ", "khoẻ",
+                               "thư mục chính", "thư mục home", "mồ côi", "ảnh chụp", "bản chụp", "địa tầng", "sườn núi"]
 
     /// Whole-word, case-insensitive match (Unicode word boundary), so "hoàn" does not trip "hoà".
     private static let oldSpellingRegexes: [String: NSRegularExpression] = Dictionary(
