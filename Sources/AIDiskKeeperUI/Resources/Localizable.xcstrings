@@ -12403,6 +12403,70 @@
         }
       }
     },
+    "pro.badge.full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro — free during beta"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pro — miễn phí trong bản beta"
+          }
+        }
+      }
+    },
+    "pro.badge.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Pro feature. It's free while AI Disk Keeper is in public beta."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tính năng Pro. Miễn phí trong thời gian AI Disk Keeper là bản beta công khai."
+          }
+        }
+      }
+    },
+    "pro.settings.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Features marked PRO are free during the public beta. Safety features (the audit log, protected folders, Keep and the preview before cleanup) are always free."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Các tính năng có nhãn PRO được miễn phí trong bản beta công khai. Các tính năng an toàn (nhật ký kiểm tra, thư mục được bảo vệ, Giữ lại và bản xem trước khi dọn) luôn miễn phí."
+          }
+        }
+      }
+    },
+    "pro.settings.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro features"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tính năng Pro"
+          }
+        }
+      }
+    },
     "proc.action.background" : {
       "localizations" : {
         "en" : {

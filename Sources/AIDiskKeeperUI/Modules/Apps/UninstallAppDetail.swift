@@ -142,6 +142,7 @@ struct UninstallActionBar: View {
         HStack(spacing: ADKTheme.Spacing.md) {
             Button(UninstallerCopy.reset) { model.resetApp(using: coordinator) }
                 .disabled(!model.canReset).help(UninstallerCopy.resetHelp).fixedSize()
+            ProBadge(.uninstallerActions)
             Button(UninstallerCopy.uninstall) { model.uninstall(using: coordinator) }
                 .buttonStyle(ADKProminentButtonStyle())
                 .disabled(availability != .available).help(help).fixedSize()
@@ -277,6 +278,7 @@ struct UninstallGuidanceCard: View {
                 Text(UninstallerCopy.quitting).font(.callout).foregroundStyle(.adkText2)
             } else {
                 if canQuit {
+                    ProBadge(.uninstallerActions)
                     Button(UninstallerCopy.quitButton) { model.quit(app, coordinator: coordinator) }
                         .disabled(coordinator?.isPresented == true).help(UninstallerCopy.quitHelp)
                 }

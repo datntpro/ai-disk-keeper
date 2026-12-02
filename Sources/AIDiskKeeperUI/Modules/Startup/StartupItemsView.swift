@@ -117,6 +117,7 @@ struct StartupItemsView: View {
         HStack(spacing: ADKTheme.Spacing.md) {
             Text(StartupCopy.footerNote).font(.callout).foregroundStyle(.adkText3).fixedSize(horizontal: false, vertical: true)
             Spacer()
+            ProBadge(.startupItemActions)
             Button(StartupCopy.review) { model.review(using: coordinator) }
                 .buttonStyle(ADKProminentButtonStyle())
                 .disabled(model.selectedItems.isEmpty)

@@ -86,7 +86,10 @@ struct MenuBarPopover: View {
             if model.isScanning {
                 Text(MenuBarCopy.scanning).foregroundStyle(.secondary)
             } else if let safe = model.safeBytes {
-                Text(MenuBarCopy.safe(Formatting.bytes(safe))).font(.headline).foregroundStyle(Color.adkSafeInk)
+                HStack(spacing: 6) {
+                    Text(MenuBarCopy.safe(Formatting.bytes(safe))).font(.headline).foregroundStyle(Color.adkSafeInk)
+                    ProBadge(.menuBarInsights)
+                }
                 if let at = model.lastScanAt {
                     Text(MenuBarCopy.scanned(Formatting.relative(at))).font(.caption).foregroundStyle(.secondary)
                 }

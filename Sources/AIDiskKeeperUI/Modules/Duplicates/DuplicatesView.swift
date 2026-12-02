@@ -133,6 +133,7 @@ struct DuplicatesActionBar: View {
                     ForEach(KeeperRule.allCases, id: \.self) { Text(DuplicatesCopy.ruleName($0)).tag($0) }
                 }
                 .pickerStyle(.menu).fixedSize()
+                ProBadge(.duplicatesCleanup)
                 Button(loc("dup.action.review", "Review cleanup…"), action: review)
                     .buttonStyle(ADKProminentButtonStyle()).disabled(count == 0)
             }

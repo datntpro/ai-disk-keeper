@@ -42,7 +42,7 @@ struct DockerRuntimeRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(headline).font(.callout)
+            HStack(spacing: 6) { Text(headline).font(.callout); ProBadge(.dockerCleanup) }
             if let sizes { Text(sizes).font(.caption).foregroundStyle(.secondary) }
             if status.diskImage != nil {
                 DisclosureGroup(DockerCopy.diskImageWhy, isExpanded: $expanded) {
