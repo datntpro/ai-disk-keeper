@@ -3,7 +3,7 @@ PREFIXES = ("reason.", "err.")
 VI = {
     "reason.src.disabled": "đã tắt",
     "reason.src.notGitHubRemote": "origin của dự án này không nằm trên GitHub",
-    "reason.src.noLookup": "chưa tra cứu",
+    "reason.src.noLookup": "chưa thực hiện tra cứu nào",
     "reason.src.noCachedLookup": "chưa có kết quả đã lưu",
     "reason.src.noHead": "pull request đã gộp không có commit để so sánh",
     "reason.src.cancelled": "đã hủy",
@@ -15,7 +15,7 @@ VI = {
     "reason.src.noWorktrees": "danh sách không có worktree nào",
     "reason.src.couldNotRun": "không khởi động được %@",
     "reason.wt.notDirectory": "nó không còn là thư mục",
-    "reason.wt.notLinked": "nó không phải worktree git liên kết hợp lệ",
+    "reason.wt.notLinked": "nó không phải là worktree git liên kết hợp lệ",
     "reason.wt.gitState": "không đọc được trạng thái git",
     "reason.wt.cancelled": "lần kiểm tra đã bị hủy",
     "reason.wt.cannotList": "không đọc được danh sách worktree",
@@ -41,7 +41,7 @@ VI = {
     "reason.rule.protectedTarget": "Một đường dẫn trỏ tới vị trí được bảo vệ nên đã bị bỏ qua.",
     "reason.rule.invalidProtect": "Một mẫu bảo vệ không hợp lệ.",
     "reason.rule.guardUnavailable": "Chốt an toàn không khả dụng nên không có quy tắc nào được nạp.",
-    "reason.rule.tierCapped": "Quy tắc của bạn không thể đặt mục là An toàn; đã chuyển sang Cần xem.",
+    "reason.rule.tierCapped": "Quy tắc của bạn không thể đặt mục là An toàn; các mục đó đã được đặt là Cần xem.",
     "err.details": "Chi tiết: %@",
     "err.settings.save": "Không lưu được cài đặt.",
     "err.rules.folder": "Không tạo được thư mục quy tắc.",
@@ -52,6 +52,6 @@ VI = {
     "err.history.export": "Tệp chưa được lưu.",
     "err.storage.load": "Không đọc được thông tin ổ đĩa.",
     "err.apps.load": "Không liệt kê được các ứng dụng của bạn.",
-    "err.hoststatus": "Không hoàn tất được việc cài công cụ dòng lệnh.",
+    "err.hoststatus": "Không hoàn tất được việc cài đặt công cụ dòng lệnh.",
 }
 REMOVE = ("settings.error.save", "settings.rules.folderError")

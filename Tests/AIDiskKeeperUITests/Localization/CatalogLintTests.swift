@@ -106,7 +106,7 @@ final class CatalogLintTests: XCTestCase {
 
     /// Also holds terms replaced by the W12b pre-review (owner decisions) so they cannot come back:
     /// "home folder" is "thư mục người dùng", "snapshot" stays English, "orphaned" is "vô chủ".
-    static let oldSpellings = ["xoá", "hoà", "thuỷ", "khoẻ",
+    static let oldSpellings = ["xoá", "hoà", "thuỷ", "khoẻ", "khoá", "huỷ",
                                "thư mục chính", "thư mục home", "mồ côi", "ảnh chụp", "bản chụp", "địa tầng", "sườn núi"]
 
     /// Whole-word, case-insensitive match (Unicode word boundary), so "hoàn" does not trip "hoà".
@@ -131,6 +131,8 @@ final class CatalogLintTests: XCTestCase {
         XCTAssertTrue(Self.containsWholeWord("Đã hoà vốn", "hoà"))
         XCTAssertTrue(Self.containsWholeWord("Xoá tệp", "xoá"))
         XCTAssertFalse(Self.containsWholeWord("Xóa tệp", "xoá"))
+        XCTAssertTrue(Self.containsWholeWord("Huỷ", "huỷ"))
+        XCTAssertFalse(Self.containsWholeWord("Hủy", "huỷ"))
     }
 
     func testPlaceholderParser() {
