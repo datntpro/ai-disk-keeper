@@ -3,7 +3,7 @@ PREFIXES = ("cleanup.", "detail.managedBy")
 VI = {
     "cleanup.review.titleClean": "Dọn dẹp %@?",
     "cleanup.confirmClean": "Dọn dẹp %@",
-    "cleanup.review.toolNotice": "%@ mục được xóa bằng chính công cụ của nó (%@). Các mục này không vào Thùng rác nên không thể khôi phục.",
+    "cleanup.review.toolNotice": "%@ mục được xóa bằng chính công cụ của chúng (%@). Các mục này không vào Thùng rác nên không thể khôi phục.",
     "cleanup.trio.willClean": "Sẽ dọn",
     "cleanup.trio.freesUpTo": "Giải phóng tối đa",
     "cleanup.outcome.ranCommand": "Đã xóa bằng %@",

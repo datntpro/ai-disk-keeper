@@ -27,6 +27,6 @@ VI = {
 PLURALS = {
     "apps.quit.confirm.instances": {
         "en": {"one": "%lld copy is running.", "other": "%lld copies are running."},
-        "vi": {"other": "Đang có %lld bản chạy."},
+        "vi": {"other": "Có %lld phiên bản đang chạy."},
     },
 }

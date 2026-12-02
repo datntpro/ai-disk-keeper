@@ -9,7 +9,7 @@ VI = {
     "startup.card.brokenNote": "do ứng dụng đã gỡ để lại",
     "startup.col.item": "Mục",
     "startup.col.where": "Vị trí",
-    "startup.col.runs": "Chạy khi",
+    "startup.col.runs": "Thời điểm chạy",
     "startup.col.status": "Trạng thái",
     "startup.domain.user": "Agent người dùng",
     "startup.domain.systemAgent": "Agent hệ thống",
@@ -58,6 +58,6 @@ VI = {
     "startup.field.file": "Tệp",
     "startup.field.program": "Chương trình",
     "startup.field.arguments": "Tham số",
-    "startup.field.signer": "Được ký bởi",
+    "startup.field.signer": "Người ký",
     "startup.field.modified": "Sửa lần cuối",
 }

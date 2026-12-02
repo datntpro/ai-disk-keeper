@@ -48,7 +48,7 @@ VI = {
     "map.note.unreadable": "Không đọc được",
     "map.reindexing": "Đang lập lại chỉ mục…",
     "map.scope.fullDisk": "Toàn bộ ổ đĩa",
-    "map.scope.home": "Thư mục Home",
+    "map.scope.home": "Thư mục người dùng",
     "map.scope.label": "Phạm vi",
     "map.scope.needsFDA": "Cần Toàn quyền truy cập ổ đĩa",
     "map.smallItems": "%@ mục nhỏ",
