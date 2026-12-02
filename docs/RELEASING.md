@@ -83,7 +83,7 @@ git checkout v1.0.0-rc.1 && ./scripts/release-local.sh 1.0.0-rc.1
 ```
 
 The script refuses to run unless: the tree is clean and HEAD is the `v<version>` tag, the tag matches
-`DiskKeeperCore.version`, CI is green on that commit, the catalog has **0 `needs_review`** strings
+`DiskKeeperCore.version`, CI is green on that commit (newest completed `ci.yml` run), the catalog has **0 `needs_review`** strings
 (`--allow-unreviewed` is accepted for `-rc` versions only and prints a loud warning), and the signing identity is
 in the keychain. Then it runs make-app (release, universal), sign-app, zip, notarize, staple, make-dmg (signed),
 notarize and staple the DMG, and the same Verify as `release.yml` (hardened runtime, `Authority=Developer ID
