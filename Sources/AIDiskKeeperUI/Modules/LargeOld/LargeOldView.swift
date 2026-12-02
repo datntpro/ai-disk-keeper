@@ -58,7 +58,7 @@ struct LargeOldView: View {
         }
     }
 
-    private var filterBar: some View {
+    var filterBar: some View {
         HStack(spacing: ADKTheme.Spacing.sm) {
             Menu(LargeOldCopy.sizeFilter(model.filters.minBytes)) {
                 ForEach(SizeThreshold.allCases, id: \.self) { t in

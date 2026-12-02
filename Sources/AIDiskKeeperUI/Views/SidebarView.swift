@@ -44,7 +44,7 @@ struct SidebarView: View {
         let cats = totals.byCategory.sorted { $0.value.allocatedBytes != $1.value.allocatedBytes ? $0.value.allocatedBytes > $1.value.allocatedBytes : $0.key.rawValue < $1.key.rawValue }
         DisclosureGroup(loc("sidebar.byTool", "By tool"), isExpanded: $byToolExpanded) {
             ForEach(tools, id: \.key) { tool, t in
-                row(tool.uiName, "wrench.and.screwdriver", t.allocatedBytes).tag(SidebarSelection.tool(tool))
+                row(tool.uiName, tool.uiSymbol, t.allocatedBytes).tag(SidebarSelection.tool(tool))
             }
         }
         DisclosureGroup(loc("sidebar.byCategory", "By category"), isExpanded: $byCategoryExpanded) {
@@ -80,10 +80,12 @@ struct SidebarView: View {
 
     private func row(_ title: String, _ symbol: String, _ bytes: Int64) -> some View {
         HStack {
-            Label(title, systemImage: symbol)
-            Spacer()
+            Label(title, systemImage: symbol).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
             Text(Formatting.bytes(bytes)).font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).fixedSize().layoutPriority(1)
         }
+        .help(title)
         .accessibilityElement(children: .combine)
     }
 

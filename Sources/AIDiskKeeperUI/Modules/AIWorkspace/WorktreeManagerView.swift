@@ -17,14 +17,40 @@ struct WorktreeManagerView: View {
         .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
     }
 
+    /// One row when it fits; otherwise the filter and the GitHub toggle sit on their own row above the buttons, so no
+    /// label is ever squeezed (it used to wrap one character per line at the narrowest window).
     private var toolbar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: ADKTheme.Spacing.md) {
+                filterPicker
+                Spacer(minLength: 0)
+                GitHubCLIToggle(consent: consent)
+                actions
+            }
+            VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
+                HStack(spacing: ADKTheme.Spacing.md) {
+                    filterPicker
+                    Spacer(minLength: 0)
+                    GitHubCLIToggle(consent: consent)
+                }
+                HStack(spacing: ADKTheme.Spacing.md) {
+                    Spacer(minLength: 0)
+                    actions
+                }
+            }
+        }
+        .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
+    }
+
+    private var filterPicker: some View {
+        Picker(selection: $model.filter) {
+            ForEach(WorktreeFilter.allCases) { Text($0.title).tag($0) }
+        } label: { EmptyView() }
+        .pickerStyle(.segmented).labelsHidden().frame(minWidth: 200, maxWidth: 420)
+    }
+
+    private var actions: some View {
         HStack(spacing: ADKTheme.Spacing.md) {
-            Picker(selection: $model.filter) {
-                ForEach(WorktreeFilter.allCases) { Text($0.title).tag($0) }
-            } label: { EmptyView() }
-            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 420)
-            Spacer()
-            GitHubCLIToggle(consent: consent)
             Button { model.refresh() } label: { Label(WorktreeCopy.refresh, systemImage: "arrow.clockwise") }
                 .disabled(model.phase == .loading)
             Button(WorktreeCopy.selectSafe) { model.selectSafe() }
@@ -37,7 +63,7 @@ struct WorktreeManagerView: View {
                     .disabled(!model.canStartRemoval)
             }
         }
-        .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
+        .lineLimit(1).fixedSize()
     }
 
     @ViewBuilder private var warnings: some View {
@@ -96,7 +122,7 @@ struct WorktreeManagerView: View {
             }
             .width(min: 100, ideal: 150)
             TableColumn(WorktreeCopy.colVerdict) { row in WorktreeVerdictChip(verdict: row.verdict) }
-                .width(min: 110, ideal: 150)
+                .width(min: 130, ideal: 170)
             TableColumn(WorktreeCopy.colBranch) { row in
                 Text(branch(row)).font(.callout).foregroundStyle(.adkText2).lineLimit(1).truncationMode(.middle)
             }
@@ -154,7 +180,7 @@ struct WorktreeVerdictChip: View {
     var body: some View {
         let (text, symbol, ink, soft) = style
         Label(text, systemImage: symbol)
-            .font(.caption.weight(.semibold)).lineLimit(1)
+            .font(.caption.weight(.semibold)).lineLimit(1).truncationMode(.tail)
             .foregroundStyle(ink)
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(soft, in: Capsule())
@@ -177,6 +203,7 @@ struct GitHubCLIToggle: View {
     var body: some View {
         Toggle(WorktreeCopy.ghToggle, isOn: Binding(get: { consent.isOn }, set: { consent.request($0) }))
             .toggleStyle(.switch).controlSize(.small)
+            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
             .help(WorktreeCopy.ghToggleHelp)
     }
 }

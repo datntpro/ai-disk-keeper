@@ -80,7 +80,8 @@ struct WorktreeSettingsSection: View {
                 Toggle(isOn: Binding(get: { consent.isOn }, set: { consent.request($0) })) {
                     Text(WorktreeCopy.ghToggle).fixedSize(horizontal: false, vertical: true)
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.switch).controlSize(.small)
+                .help(WorktreeCopy.ghToggleHelp)
                 Text(WorktreeCopy.ghToggleHelp).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
