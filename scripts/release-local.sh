@@ -28,7 +28,7 @@ if [ "$BASE" != "$VERSION" ]; then IS_RC=1; else IS_RC=0; fi
 if [ "$ALLOW_UNREVIEWED" = 1 ] && [ "$IS_RC" = 0 ]; then die "--allow-unreviewed is only permitted for pre-release versions (e.g. 1.0.0-rc.1)"; fi
 
 cd "$(cd "$(dirname "$0")/.." && pwd)"
-for t in git gh codesign spctl xcrun ditto hdiutil shasum plutil swift security; do command -v "$t" >/dev/null || die "missing tool: $t"; done
+for t in git gh jq codesign spctl xcrun ditto hdiutil shasum plutil swift security; do command -v "$t" >/dev/null || die "missing tool: $t"; done
 
 # shellcheck source=/dev/null
 source Packaging/release.env
@@ -51,8 +51,9 @@ CORE_VERSION="$(sed -n 's/.*static let version = "\([^"]*\)".*/\1/p' Sources/Dis
 [ "$CORE_VERSION" = "$BASE" ] || die "DiskKeeperCore.version is $CORE_VERSION, expected $BASE"
 
 # CI must be green on this exact commit.
-CI_CONCLUSION="$(gh run list --workflow ci.yml --commit "$SHA" --status completed --limit 1 --json conclusion --jq '.[0].conclusion // ""')"
-[ "$CI_CONCLUSION" = "success" ] || die "CI is not green on $SHA (latest completed ci.yml conclusion: '${CI_CONCLUSION:-none}')"
+# shellcheck source=scripts/ci-gate.sh
+source scripts/ci-gate.sh
+ci_require_green "$SHA" || exit 1
 echo "CI green on $SHA"
 
 # Localization gate: every string reviewed.

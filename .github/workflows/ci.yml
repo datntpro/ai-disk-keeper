@@ -52,6 +52,9 @@ jobs:
       - name: l10n-regen guard (rebase-conflict case)
         run: scripts/qa/WDEV-guard.sh
 
+      - name: release-local CI gate (canned gh JSON)
+        run: scripts/qa/release-ci-gate.sh
+
       - name: Test
         run: swift test --build-system swiftbuild --parallel
 
