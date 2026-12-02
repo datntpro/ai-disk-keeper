@@ -40,7 +40,7 @@ final class DiskMapAccessibilityTests: XCTestCase {
 
     func testAllCopyHasVietnamese() {
         L10n.withLanguage(.vi) {
-            XCTAssertEqual(DiskMapCopy.scopeHome, "Thư mục Home")
+            XCTAssertEqual(DiskMapCopy.scopeHome, "Thư mục người dùng")
             XCTAssertEqual(DiskMapCopy.a11yRotor, "Thư mục lớn nhất")
             XCTAssertEqual(DiskMapCopy.reviewInList, "Xem trong danh sách")
             XCTAssertEqual(DiskMapCopy.smallItems("3"), "3 mục nhỏ")
