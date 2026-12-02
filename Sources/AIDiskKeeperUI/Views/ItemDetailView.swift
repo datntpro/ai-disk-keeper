@@ -29,6 +29,7 @@ struct ItemDetailView: View {
                         if item.isVirtual {
                             Text(loc("detail.managedBy", "Managed by \(item.tool.uiName)"))
                             if case .toolCommand(let command, let args) = item.cleanupMethod {
+                                ProBadge(.toolCommands)
                                 Text(ToolCommandDisplay.line(command: command, arguments: args))
                                     .font(.callout.monospaced()).textSelection(.enabled)
                             }

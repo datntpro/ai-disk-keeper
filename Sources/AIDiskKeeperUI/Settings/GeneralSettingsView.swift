@@ -31,6 +31,9 @@ struct GeneralSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             archiveSection
+            Section(ProCopy.settingsTitle) {
+                Text(ProCopy.settingsNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             FullDiskAccessCard(status: model.fdaStatus, recheck: model.refreshFullDiskAccess)
             HostStatusSettingsSection(model: model, status: hostStatus)
             Button(loc("settings.general.showWelcome", "Show welcome screen again")) { model.setOnboardingCompleted(false) }

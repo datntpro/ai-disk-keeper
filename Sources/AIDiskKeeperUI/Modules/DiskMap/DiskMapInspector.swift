@@ -252,8 +252,11 @@ struct DiskMapInspectorView: View {
             ForEach(info.actions, id: \.self) { action in
                 switch action {
                 case .reviewInList:
-                    Button(DiskMapCopy.reviewInList) { if let id = info.reviewItemID { reviewInList(id) } }
-                        .buttonStyle(ADKProminentButtonStyle())
+                    HStack(spacing: ADKTheme.Spacing.sm) {
+                        Button(DiskMapCopy.reviewInList) { if let id = info.reviewItemID { reviewInList(id) } }
+                            .buttonStyle(ADKProminentButtonStyle())
+                        ProBadge(.diskMapTrash)
+                    }
                 case .revealInFinder:
                     let url = URL(fileURLWithPath: info.revealPath)
                     Button { FinderReveal.reveal(url) } label: {

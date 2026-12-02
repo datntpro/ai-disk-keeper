@@ -127,8 +127,11 @@ public struct CleanupReviewSheet: View {
                     .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             if hasWorktrees {
-                Label(CleanupCopy.worktreeNotice, systemImage: "arrow.triangle.branch")
-                    .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
+                HStack(alignment: .top, spacing: ADKTheme.Spacing.sm) {
+                    Label(CleanupCopy.worktreeNotice, systemImage: "arrow.triangle.branch")
+                    ProBadge(.reviewTierCleanup)
+                }
+                .padding(8).background(.adkReviewSoft, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
             }
             if executable.isEmpty {
                 Label(StateCopy.allBlocked, systemImage: "slash.circle")

@@ -101,6 +101,6 @@ struct LargeOldView: View {
         let selected = model.selectedItems
         return SelectionActionBar(bytes: model.selectedBytes, countLabel: LargeOldCopy.selectedCount(selected.count),
                                   hint: LargeOldCopy.quickLookHint, primaryTitle: LargeOldCopy.reviewAction,
-                                  count: selected.count) { model.reviewCleanup(using: coordinator) }
+                                  count: selected.count, pro: .largeOldBulkCleanup) { model.reviewCleanup(using: coordinator) }
     }
 }

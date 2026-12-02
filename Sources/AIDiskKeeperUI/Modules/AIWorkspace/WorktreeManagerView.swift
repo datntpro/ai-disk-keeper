@@ -58,6 +58,7 @@ struct WorktreeManagerView: View {
                 .help(WorktreeCopy.selectSafeHelp)
             if model.checkedCount > 0 {
                 Button(WorktreeCopy.deselectAll) { model.deselectAll() }
+                ProBadge(.worktreeRemoval)
                 Button(WorktreeCopy.removeCount(model.checkedCount)) { model.removeChecked() }
                     .buttonStyle(ADKProminentButtonStyle())
                     .disabled(!model.canStartRemoval)

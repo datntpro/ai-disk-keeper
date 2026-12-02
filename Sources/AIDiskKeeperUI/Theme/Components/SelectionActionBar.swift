@@ -7,6 +7,7 @@ struct SelectionActionBar: View {
     var hint: String?
     let primaryTitle: String
     let count: Int
+    var pro: ProFeature? = nil
     let action: () -> Void
 
     var body: some View {
@@ -15,6 +16,7 @@ struct SelectionActionBar: View {
             Text(countLabel).foregroundStyle(.adkText2)
             if let hint { Text(hint).foregroundStyle(.adkText2).lineLimit(1) }
             Spacer()
+            if let pro { ProBadge(pro) }
             Button(primaryTitle, action: action)
                 .adkProminentButton()
                 .disabled(count == 0)

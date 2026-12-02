@@ -33,7 +33,7 @@ struct UninstallOrphansView: View {
                 }
                 SelectionActionBar(bytes: model.tickedOrphans.reduce(0) { $0 + $1.sizeAllocated },
                                    countLabel: UninstallerCopy.orphansSelected(Formatting.count(model.tickedOrphans.count)),
-                                   primaryTitle: UninstallerCopy.orphansReview, count: model.tickedOrphans.count) {
+                                   primaryTitle: UninstallerCopy.orphansReview, count: model.tickedOrphans.count, pro: .uninstallerActions) {
                     model.reviewOrphans(using: coordinator)
                 }
             }

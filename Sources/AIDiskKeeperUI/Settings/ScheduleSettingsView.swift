@@ -19,7 +19,7 @@ struct ScheduleSettingsView: View {
 
     var body: some View {
         Form {
-            Section(ScheduleCopy.section) {
+            Section {
                 Picker(ScheduleCopy.frequency, selection: Binding(get: { s.scanFrequency }, set: { model.setScanFrequency($0) })) {
                     Text(ScheduleCopy.off).tag(ScanFrequency.off)
                     Text(ScheduleCopy.daily).tag(ScanFrequency.daily)
@@ -35,6 +35,8 @@ struct ScheduleSettingsView: View {
                     }
                     Toggle(ScheduleCopy.skipOnBattery, isOn: Binding(get: { s.scheduledSkipOnBattery }, set: { model.setScheduledSkipOnBattery($0) }))
                 }
+            } header: {
+                HStack { Text(ScheduleCopy.section); ProBadge(.scheduledScans, style: .full) }
             }
             Section {
                 Toggle(ScheduleCopy.loginItem, isOn: Binding(get: { loginStatus == .enabled || loginStatus == .requiresApproval }, set: setLogin))

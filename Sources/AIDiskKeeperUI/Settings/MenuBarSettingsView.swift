@@ -16,8 +16,11 @@ struct MenuBarSettingsView: View {
                 Toggle(loc("settings.menubar.freeText", "Show free space next to the icon"), isOn: Binding(
                     get: { s.menuBarShowsFreeSpace }, set: { model.setMenuBarShowsFreeSpace($0) }))
                     .disabled(!on)
-                Toggle(loc("settings.menubar.lowSpace", "Alert me when free space is low"), isOn: Binding(
-                    get: { s.lowSpaceAlertEnabled }, set: { model.setLowSpaceAlertEnabled($0) }))
+                HStack {
+                    Toggle(loc("settings.menubar.lowSpace", "Alert me when free space is low"), isOn: Binding(
+                        get: { s.lowSpaceAlertEnabled }, set: { model.setLowSpaceAlertEnabled($0) }))
+                    ProBadge(.lowSpaceAlert)
+                }
                 if s.lowSpaceAlertEnabled {
                     Stepper(loc("settings.menubar.threshold", "Below \(Formatting.count(s.lowSpaceThresholdPercent)) %"),
                             value: Binding(get: { s.lowSpaceThresholdPercent }, set: { model.setLowSpaceThresholdPercent($0) }),
@@ -26,13 +29,15 @@ struct MenuBarSettingsView: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Section(SystemMonitorCopy.monitorGroup) {
+            Section {
                 if !on {
                     Text(SystemMonitorCopy.needsItem).font(.caption).foregroundStyle(.secondary)
                 }
                 styleGroup
                 metricsGroup
                 refreshGroup
+            } header: {
+                HStack { Text(SystemMonitorCopy.monitorGroup); ProBadge(.systemMonitor, style: .full) }
             }
             .disabled(!on)
         }
