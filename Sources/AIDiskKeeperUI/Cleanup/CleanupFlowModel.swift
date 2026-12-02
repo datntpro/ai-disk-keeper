@@ -112,7 +112,7 @@ public final class CleanupFlowModel {
             assertionFailure("Cleanup plan binding violated: \(error)")
             state = .failed(CleanupCopy.internalError("\(error)"))
         case nil:
-            state = .failed(CleanupCopy.genericFailure(error.localizedDescription))
+            state = .failed(ErrorCopy.message(loc("err.cleanup", "Cleanup failed."), error))
         }
     }
 

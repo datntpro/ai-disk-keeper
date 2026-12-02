@@ -3,9 +3,9 @@ import Foundation
 
 /// A problem worth showing next to the list; never fatal.
 public enum InventoryWarning: Sendable, Hashable {
-    case orcaUnavailable(String)
+    case orcaUnavailable(SourceUnavailableReason)
     case repositoryFailed(path: String, reason: String)
-    case prLookupFailed(repository: String, reason: String)
+    case prLookupFailed(repository: String, reason: SourceUnavailableReason)
     case processTableUnreadable
 }
 

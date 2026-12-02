@@ -52,7 +52,7 @@ final class HistoryModel {
             if let id = selectedRunID, !h.runs.contains(where: { $0.id == id }) { selectedRunID = nil }
             phase = .ready
         } catch {
-            phase = .failed(error.localizedDescription)
+            phase = .failed(ErrorCopy.message(loc("err.history.load", "Couldn't read the cleanup history."), error))
         }
     }
 
@@ -116,7 +116,7 @@ final class HistoryModel {
         } catch RestoreError.destinationExists {
             restoreError = LogArchiveCopy.restoreExists
         } catch {
-            restoreError = error.localizedDescription
+            restoreError = ErrorCopy.message(loc("err.history.restore", "Couldn't restore this item."), error)
         }
     }
 

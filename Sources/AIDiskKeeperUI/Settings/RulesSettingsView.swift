@@ -49,6 +49,7 @@ struct RulesSettingsView: View {
                                 .foregroundStyle(p.isWarning ? .orange : .red)
                             if !p.jsonPath.isEmpty { Text(verbatim: p.jsonPath).font(.caption.monospaced()) }
                             if !p.file.isEmpty { Text(verbatim: p.message).font(.caption).foregroundStyle(.secondary) }
+                            if !p.detail.isEmpty { Text(verbatim: p.detail).font(.caption2).foregroundStyle(.tertiary) }
                         }
                     }
                 }

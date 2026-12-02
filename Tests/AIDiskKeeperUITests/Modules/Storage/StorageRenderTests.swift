@@ -35,7 +35,7 @@ final class StorageRenderTests: XCTestCase {
         let failed = StorageModel(load: { throw StorageFixError() })
         failed.refresh()
         await failed.settle()
-        XCTAssertEqual(failed.phase, .failed("boom"))
+        XCTAssertEqual(failed.phase, .failed("Couldn't read your disk's details.\nDetails: boom"))
         render(StorageView(model: failed, trashURL: trash), scheme: .dark, "failed")
     }
 

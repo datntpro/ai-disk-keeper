@@ -63,7 +63,7 @@ final class StorageModel {
             lastRefreshed = clock()
             phase = .ready
         case .failure(let error):
-            if error is CancellationError { phase = overview == nil ? .idle : .ready } else { phase = .failed(error.localizedDescription) }
+            if error is CancellationError { phase = overview == nil ? .idle : .ready } else { phase = .failed(ErrorCopy.message(loc("err.storage.load", "Couldn't read your disk's details."), error)) }
         }
         if rerunForced {
             rerunForced = false

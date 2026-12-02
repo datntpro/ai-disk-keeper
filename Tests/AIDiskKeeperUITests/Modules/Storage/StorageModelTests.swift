@@ -67,7 +67,7 @@ final class StorageModelTests: XCTestCase {
         await m.settle()
         m.refresh(force: true)
         await m.settle()
-        XCTAssertEqual(m.phase, .failed("boom"))
+        XCTAssertEqual(m.phase, .failed("Couldn't read your disk's details.\nDetails: boom"))
         XCTAssertNotNil(m.overview)
         XCTAssertEqual(m.freeBytes, 182 * StorageFix.gb)
     }

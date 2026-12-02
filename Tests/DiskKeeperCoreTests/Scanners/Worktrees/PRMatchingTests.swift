@@ -45,6 +45,6 @@ final class PRMatchingTests: XCTestCase {
         guard case .unavailable = a else { return XCTFail() }
         let b = await src.lookup(repository: "/r", remoteURL: "https://github.com/o/n.git")
         guard case .unavailable(let why) = b else { return XCTFail() }
-        XCTAssertTrue(why.contains("not installed"))
+        XCTAssertEqual(why, .notInstalled(.gh))
     }
 }

@@ -60,7 +60,7 @@ struct ScheduleSettingsView: View {
             try loginItem.setEnabled(on)
             loginError = nil
         } catch {
-            loginError = error.localizedDescription
+            loginError = ErrorCopy.message(loc("err.login", "Couldn't change the launch-at-login setting."), error)
         }
         loginStatus = loginItem.status
     }

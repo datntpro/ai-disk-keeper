@@ -160,8 +160,8 @@ final class WorktreeClassifierTests: XCTestCase {
         // gh off -> unknown to PR logic, local proof still works
         XCTAssertEqual(f(.disabled, local: true).passed, true)
         // gh failed -> unknown, but local proof still wins
-        XCTAssertNil(f(.unknown(reason: "x")).passed)
-        XCTAssertEqual(f(.unknown(reason: "x"), local: true).passed, true)
+        XCTAssertNil(f(.unknown(reason: .noLookup)).passed)
+        XCTAssertEqual(f(.unknown(reason: .noLookup), local: true).passed, true)
     }
 
     func testOrphanIsReview() {

@@ -81,7 +81,7 @@ public enum PRState: Sendable, Hashable {
     /// A successful lookup found no pull request for the branch.
     case none
     /// Lookup failed or the branch could not be matched.
-    case unknown(reason: String)
+    case unknown(reason: SourceUnavailableReason)
     /// The opt-in `gh` lookup is off.
     case disabled
 

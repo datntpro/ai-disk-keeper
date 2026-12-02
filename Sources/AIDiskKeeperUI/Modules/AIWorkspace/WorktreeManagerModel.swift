@@ -148,7 +148,7 @@ final class WorktreeManagerModel {
             if let inventory = make(settings) {
                 value = await inventory.refresh(settings: settings)
             } else {
-                value = InventoryResult(warnings: [.orcaUnavailable("git not found")])
+                value = InventoryResult(warnings: [.orcaUnavailable(.notInstalled(.git))])
             }
             guard let self, !Task.isCancelled else { return }
             self.result = value

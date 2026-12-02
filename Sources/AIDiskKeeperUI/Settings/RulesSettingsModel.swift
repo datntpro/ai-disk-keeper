@@ -19,6 +19,8 @@ struct RuleProblemRow: Identifiable, Equatable {
     let file: String
     let jsonPath: String
     let message: String
+    /// Core's technical text (file/rule names, limits). Shown as written, as a secondary line.
+    var detail: String = ""
     let isWarning: Bool
 }
 
@@ -86,7 +88,7 @@ final class RulesSettingsModel {
             folderError = nil
             openFolder(url)
         } catch {
-            folderError = loc("settings.rules.folderError", "Couldn't create the rules folder: \(error.localizedDescription)")
+            folderError = ErrorCopy.message(loc("err.rules.folder", "Couldn't create the rules folder."), error)
         }
     }
 
@@ -102,6 +104,6 @@ final class RulesSettingsModel {
     }
 
     private static func row(_ e: RuleLoadError, id: Int, warning: Bool) -> RuleProblemRow {
-        RuleProblemRow(id: id, file: e.file?.lastPathComponent ?? "", jsonPath: e.jsonPath, message: e.message, isWarning: warning)
+        RuleProblemRow(id: id, file: e.file?.lastPathComponent ?? "", jsonPath: e.jsonPath, message: e.kind.uiText, detail: e.message, isWarning: warning)
     }
 }

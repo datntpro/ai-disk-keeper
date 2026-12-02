@@ -162,7 +162,7 @@ public enum WorktreeToolCommands {
             }
             if (st.st_mode & S_IFMT) == S_IFLNK { return .blocked([.isSymlink]) }
             guard (st.st_mode & S_IFMT) == S_IFDIR else {
-                return .blocked([.worktreeNotSafe(reason: "Not a directory")])
+                return .blocked([.worktreeNotSafe(reason: .notDirectory)])
             }
             let real = WorktreeDiscovery.real(item.path)
             guard PathCanonicalizer.key(real) == PathCanonicalizer.key(item.path) else {
@@ -174,7 +174,7 @@ public enum WorktreeToolCommands {
 
             let discovery = WorktreeDiscovery(configuration: .init(home: ctx.environment.home, projectRoots: []), git: git)
             guard let linked = discovery.linked(real), !linked.orphan, let repoPath = linked.repoPath else {
-                return .blocked([.worktreeNotSafe(reason: "Not a valid linked git worktree")])
+                return .blocked([.worktreeNotSafe(reason: .notLinkedWorktree)])
             }
             if let expectedRepo = item.project?.id,
                PathCanonicalizer.key(WorktreeDiscovery.real(expectedRepo)) != PathCanonicalizer.key(repoPath) {
@@ -184,7 +184,7 @@ public enum WorktreeToolCommands {
             if skipRevalidate {
                 guard let state = try? await git.inspect(URL(fileURLWithPath: real)),
                       let (headOID, branch) = headParts(state.head) else {
-                    return .blocked([.worktreeNotSafe(reason: "Could not read git state")])
+                    return .blocked([.worktreeNotSafe(reason: .gitStateUnreadable)])
                 }
                 return .ok(targetState: encodeToken(StateToken(headOID: headOID, branch: branch, repoPath: repoPath)),
                            targetLabel: branch)
@@ -207,14 +207,14 @@ public enum WorktreeToolCommands {
             do {
                 entries = try await git.listWorktrees(of: URL(fileURLWithPath: repoPath))
             } catch is CancellationError {
-                return .blocked([.worktreeNotSafe(reason: "Cancelled")])
+                return .blocked([.worktreeNotSafe(reason: .cancelled)])
             } catch {
-                return .blocked([.worktreeNotSafe(reason: "Could not list worktrees")])
+                return .blocked([.worktreeNotSafe(reason: .cannotListWorktrees)])
             }
             guard entries.contains(where: {
                 !$0.isMain && !$0.isBare && PathCanonicalizer.key(WorktreeDiscovery.real($0.path)) == PathCanonicalizer.key(real)
             }) else {
-                return .blocked([.worktreeNotSafe(reason: "Worktree is no longer registered in git")])
+                return .blocked([.worktreeNotSafe(reason: .notRegistered)])
             }
 
             let url = URL(fileURLWithPath: real)
@@ -235,7 +235,7 @@ public enum WorktreeToolCommands {
             do {
                 gitState = try await git.inspect(url)
             } catch is CancellationError {
-                return .blocked([.worktreeNotSafe(reason: "Cancelled")])
+                return .blocked([.worktreeNotSafe(reason: .cancelled)])
             } catch {
                 facts.gitError = "\(error)"
                 let verdict = WorktreeClassifier.verdict(facts, now: now(), settings: settingsProvider(ctx.environment))
@@ -268,7 +268,7 @@ public enum WorktreeToolCommands {
                         }
                     }
                 } else {
-                    facts.pr = .unknown(reason: "no cached PR lookup")
+                    facts.pr = .unknown(reason: .noCachedLookup)
                 }
             } else {
                 facts.pr = .disabled
@@ -280,7 +280,7 @@ public enum WorktreeToolCommands {
                 return .blocked([blocker(for: verdict)])
             }
             guard let (headOID, branch) = headParts(gitState.head) else {
-                return .blocked([.worktreeNotSafe(reason: "HEAD is unknown")])
+                return .blocked([.worktreeNotSafe(reason: .headUnknown)])
             }
             return .ok(targetState: encodeToken(StateToken(headOID: headOID, branch: branch, repoPath: repoPath)),
                        targetLabel: branch)
@@ -346,8 +346,7 @@ public enum WorktreeToolCommands {
             if verdict.check(.noProcess)?.passed == nil {
                 return .inUseUnknown
             }
-            let reason = verdict.firstBlocker?.evidence.description ?? "Worktree is not eligible for safe removal"
-            return .worktreeNotSafe(reason: reason)
+            return .worktreeNotSafe(reason: .notEligible)
         }
     }
 }

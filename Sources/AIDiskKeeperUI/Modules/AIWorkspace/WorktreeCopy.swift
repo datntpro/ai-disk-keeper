@@ -133,9 +133,9 @@ enum WorktreeCopy {
 
     static func warning(_ w: InventoryWarning) -> String {
         switch w {
-        case .orcaUnavailable(let why): loc("wt.warn.orca", "Orca's list isn't available (\(why)); using git only.")
+        case .orcaUnavailable(let why): loc("wt.warn.orca", "Orca's list isn't available (\(why.uiText)); using git only.")
         case .repositoryFailed(let path, _): loc("wt.warn.repo", "Couldn't list worktrees of \((path as NSString).lastPathComponent).")
-        case .prLookupFailed(let repo, let why): loc("wt.warn.pr", "Couldn't check pull requests for \((repo as NSString).lastPathComponent): \(why)")
+        case .prLookupFailed(let repo, let why): loc("wt.warn.pr", "Couldn't check pull requests for \((repo as NSString).lastPathComponent): \(why.uiText)")
         case .processTableUnreadable: loc("wt.warn.processes", "Couldn't read running processes, so nothing is marked safe.")
         }
     }
