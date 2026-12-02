@@ -19,7 +19,7 @@ struct WorktreeManagerView: View {
 
     /// One row when it fits; otherwise the filter and the GitHub toggle sit on their own row above the buttons, so no
     /// label is ever squeezed (it used to wrap one character per line at the narrowest window).
-    private var toolbar: some View {
+    var toolbar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: ADKTheme.Spacing.md) {
                 filterPicker

@@ -49,9 +49,8 @@ struct ItemTableView: View {
             .accessibilityLabel(loc("search.a11y", "Search items by name or path"))
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            // Chips + "Select all Safe" + search on one row when they fit; otherwise search drops to its own row.
+    /// Chips + "Select all Safe" + search on one row when they fit; otherwise search drops to its own row.
+    var filterRow: some View {
             ViewThatFits(in: .horizontal) {
                 HStack {
                     tierChips
@@ -68,7 +67,12 @@ struct ItemTableView: View {
                     }
                 }
             }
-            .padding(8)
+        .padding(8)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            filterRow
             Table(rows, selection: $inspectedID, sortOrder: sortOrder) {
                 TableColumn(CleanupCopy.selectColumn) { item in
                     if let selection { SelectionCheckbox(item: item, selection: selection) }
