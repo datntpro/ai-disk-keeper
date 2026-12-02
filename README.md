@@ -14,7 +14,7 @@ Scanning is **read-only by default**. Every item gets a risk tier — **Safe / R
 a plain-language explanation. Cleanup moves to the Trash by default, always shows a dry-run
 preview first, writes an audit log, and never touches credentials, auth or config files.
 
-> **Status:** milestones M1–M4 are implemented and merged: the scan engine and rules for the AI tools above,
+> **Status:** v1.0 public beta (macOS). Milestones M1–M4 are implemented and merged: the scan engine and rules for the AI tools above,
 > cleanup with Trash and audit log, worktree and build-cache handling, models, Docker, in-use detection,
 > per-tool breakdown, menu bar, scheduled scans, user rules, history viewer, a performance cache, and the
 > disk-management suite (Disk Map, Large & Old, Duplicates, Uninstaller, Startup Items, Storage overview,
