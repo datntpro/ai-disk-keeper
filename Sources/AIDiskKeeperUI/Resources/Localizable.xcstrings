@@ -21049,6 +21049,38 @@
         }
       }
     },
+    "tool.buildCaches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build caches"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cache build"
+          }
+        }
+      }
+    },
+    "tool.devCaches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dev caches"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cache dev"
+          }
+        }
+      }
+    },
     "tool.files" : {
       "localizations" : {
         "en" : {

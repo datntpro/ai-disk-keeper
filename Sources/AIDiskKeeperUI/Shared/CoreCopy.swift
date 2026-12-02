@@ -30,7 +30,28 @@ extension ToolID {
         case "system": loc("tool.system", "System")
         case "files": loc("tool.files", "Your files")
         case "apps": loc("tool.apps", "Applications")
+        // Rule-family ids that are not brands; never show the raw id.
+        case "dev-caches": loc("tool.devCaches", "Dev caches")
+        case "build-caches": loc("tool.buildCaches", "Build caches")
         default: knownDisplayName ?? rawValue
+        }
+    }
+
+    /// A per-tool sidebar symbol, so rows can be told apart at a glance. Unknown tools get a neutral symbol.
+    var uiSymbol: String {
+        switch rawValue {
+        case "claude-code", "codex", "aider", "continue", "copilot": "terminal"
+        case "claude-desktop": "bubble.left.and.text.bubble.right"
+        case "cursor", "windsurf", "kiro": "chevron.left.forwardslash.chevron.right"
+        case "gemini": "sparkles"
+        case "orca", "git": "arrow.triangle.branch"
+        case "ollama", "huggingface", "lmstudio": "cpu"
+        case "docker": "shippingbox"
+        case "system": "gearshape"
+        case "files": "doc"
+        case "apps": "app"
+        case "dev-caches", "build-caches": "hammer"
+        default: "wrench.and.screwdriver"
         }
     }
 }

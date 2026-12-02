@@ -21,29 +21,55 @@ struct ItemTableView: View {
             set: { new in if let sort = ItemTableSort.sort(from: new) { query.sort = sort } })
     }
 
+
+    @ViewBuilder private var tierChips: some View {
+        ForEach(RiskTier.allCases, id: \.self) { tier in
+            let s = TierStyle.style(for: tier)
+            let count = tierCounts[tier] ?? 0
+            Toggle(isOn: Binding(get: { query.tiers.contains(tier) },
+                                 set: { on in if on { query.tiers.insert(tier) } else { query.tiers.remove(tier) } })) {
+                Label(loc("filter.tierCount", "\(s.label) \(count)"), systemImage: s.symbolName).fixedSize()
+            }
+            .toggleStyle(.button)
+            .animation(AppleMotion.animation(AppleMotion.toggle, reduceMotion: reduceMotion), value: query.tiers)
+            .accessibilityLabel(loc("filter.tierA11y", "\(s.label) items, \(count)"))
+        }
+    }
+
+    @ViewBuilder private var selectAll: some View {
+        if let selection {
+            SelectAllSafeButton(items: rows, scopeName: scopeName, selection: selection)
+                .lineLimit(1).fixedSize()
+        }
+    }
+
+    private var searchField: some View {
+        TextField(loc("search.placeholder", "Search name or path"), text: $query.searchText)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityLabel(loc("search.a11y", "Search items by name or path"))
+    }
+
+    /// Chips + "Select all Safe" + search on one row when they fit; otherwise search drops to its own row.
+    var filterRow: some View {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    tierChips
+                    selectAll
+                    Spacer()
+                    searchField.frame(minWidth: 140, idealWidth: 200, maxWidth: 240)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack { tierChips; Spacer(minLength: 0) }
+                    HStack { selectAll; Spacer(minLength: 0) }
+                    searchField.frame(minWidth: 140, maxWidth: 240)
+                }
+            }
+        .padding(8)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                ForEach(RiskTier.allCases, id: \.self) { tier in
-                    let s = TierStyle.style(for: tier)
-                    let count = tierCounts[tier] ?? 0
-                    Toggle(isOn: Binding(get: { query.tiers.contains(tier) },
-                                         set: { on in if on { query.tiers.insert(tier) } else { query.tiers.remove(tier) } })) {
-                        Label(loc("filter.tierCount", "\(s.label) \(count)"), systemImage: s.symbolName).fixedSize()
-                    }
-                    .toggleStyle(.button)
-                    .animation(AppleMotion.animation(AppleMotion.toggle, reduceMotion: reduceMotion), value: query.tiers)
-                    .accessibilityLabel(loc("filter.tierA11y", "\(s.label) items, \(count)"))
-                }
-                if let selection {
-                    SelectAllSafeButton(items: rows, scopeName: scopeName, selection: selection)
-                }
-                Spacer()
-                TextField(loc("search.placeholder", "Search name or path"), text: $query.searchText)
-                    .textFieldStyle(.roundedBorder).frame(minWidth: 140, idealWidth: 200, maxWidth: 240)
-                    .accessibilityLabel(loc("search.a11y", "Search items by name or path"))
-            }
-            .padding(8)
+            filterRow
             Table(rows, selection: $inspectedID, sortOrder: sortOrder) {
                 TableColumn(CleanupCopy.selectColumn) { item in
                     if let selection { SelectionCheckbox(item: item, selection: selection) }
