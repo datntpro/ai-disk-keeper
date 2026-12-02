@@ -66,8 +66,9 @@ grep -c '"state" : "needs_review"' Sources/AIDiskKeeperUI/Resources/Localizable.
 
 ## 4. Dry run
 
-Actions → Release → Run workflow (`dry_run=true`) on `main`, or push a test tag `v0.0.1-rc.1`
-(prerelease) and delete it afterwards: `gh release delete v0.0.1-rc.1 --cleanup-tag`.
+Actions → Release → Run workflow (`dry_run=true`) on `main`, or push a test tag `v<version>-rc.0`
+(prerelease; `<version>` must be `DiskKeeperCore.version`) and delete it afterwards:
+`gh release delete v<version>-rc.0 --cleanup-tag` (unsigned runs create no release: `git push origin :v<version>-rc.0`).
 A dry run builds, signs and notarizes but creates no release; artifacts are attached to the run.
 
 ## 5. Running locally
