@@ -51,18 +51,18 @@ public struct RootView: View {
         let ctx = context
         return NavigationSplitView {
             SidebarView(ctx: ctx)
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
+                .navigationSplitViewColumnWidth(min: WindowLayout.sidebarMinWidth, ideal: 220, max: 280)
         } detail: {
             VStack(spacing: 0) {
                 content(ctx)
                 Divider()
                 ScanStatusBar(scan: scan, care: care)
             }
-            .frame(minWidth: 560)
+            .frame(minWidth: WindowLayout.detailMinWidth)
         }
         .inspector(isPresented: $showInspector) {
             inspector(ctx)
-                .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
+                .inspectorColumnWidth(min: WindowLayout.inspectorMinWidth, ideal: 300, max: 400)
         }
         .toolbar {
             ScanToolbar(scan: scan, care: care)
@@ -73,7 +73,7 @@ public struct RootView: View {
                     .accessibilityLabel(loc("toolbar.details.a11y", "Toggle detail pane"))
             }
         }
-        .frame(minWidth: 1040, minHeight: 540)
+        .frame(minWidth: WindowLayout.windowMinWidth, minHeight: WindowLayout.windowMinHeight)
         .focusedSceneValue(\.scanActions, ScanActions(
             canStart: !scan.isScanning && !care.isBusy, canStop: care.isBusy,
             start: { care.start() }, stop: { care.stop() }))

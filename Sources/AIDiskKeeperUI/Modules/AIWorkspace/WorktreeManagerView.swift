@@ -17,8 +17,8 @@ struct WorktreeManagerView: View {
         .sheet(isPresented: Bindable(consent).isSheetShown) { GitHubConsentSheet(consent: consent) }
     }
 
-    /// One row when it fits; otherwise the filter and the GitHub toggle sit on their own row above the buttons, so no
-    /// label is ever squeezed (it used to wrap one character per line at the narrowest window).
+    /// One row when it fits; otherwise the buttons drop below; otherwise (long Vietnamese labels at the narrowest
+    /// window) the filter, the GitHub toggle and the buttons each get a row. Nothing is ever squeezed or overlapped.
     var toolbar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: ADKTheme.Spacing.md) {
@@ -33,20 +33,30 @@ struct WorktreeManagerView: View {
                     Spacer(minLength: 0)
                     GitHubCLIToggle(consent: consent)
                 }
-                HStack(spacing: ADKTheme.Spacing.md) {
-                    Spacer(minLength: 0)
-                    actions
-                }
+                trailingActions
+            }
+            VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
+                filterPicker
+                GitHubCLIToggle(consent: consent)
+                trailingActions
             }
         }
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.sm)
     }
 
-    private var filterPicker: some View {
+    private var trailingActions: some View {
+        HStack(spacing: ADKTheme.Spacing.md) {
+            Spacer(minLength: 0)
+            actions
+        }
+    }
+
+    /// `fixedSize`: a segmented control given a smaller frame than its labels draws past it, over its neighbours.
+    var filterPicker: some View {
         Picker(selection: $model.filter) {
             ForEach(WorktreeFilter.allCases) { Text($0.title).tag($0) }
         } label: { EmptyView() }
-        .pickerStyle(.segmented).labelsHidden().frame(minWidth: 200, maxWidth: 420)
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
     }
 
     private var actions: some View {

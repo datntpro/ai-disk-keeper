@@ -53,9 +53,9 @@ struct UninstallerView: View {
                 StateView(kind: .empty, symbol: "xmark.app", title: UninstallerCopy.emptyTitle, message: UninstallerCopy.emptyMessage)
             } else {
                 HStack(spacing: 0) {
-                    UninstallAppList(model: model).frame(minWidth: 260, idealWidth: 300, maxWidth: 360)
+                    UninstallAppList(model: model).frame(minWidth: WindowLayout.uninstallListMinWidth, idealWidth: 300, maxWidth: 360)
                     Divider()
-                    detail.frame(minWidth: 380, maxWidth: .infinity)
+                    detail.frame(minWidth: WindowLayout.uninstallDetailMinWidth, maxWidth: .infinity)
                 }
             }
         }

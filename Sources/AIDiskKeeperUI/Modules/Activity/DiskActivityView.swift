@@ -66,78 +66,18 @@ struct DiskActivityView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // Column widths are ranges, not fixed 90/110/120 pt: fixed widths summed past the pane's minimum width, so the
-    // right-hand columns (and their text) were pushed out of the visible area.
+    // Not `Table`: inside this scroll view it needs an explicit height, and any "rows × row height" guess clips rows
+    // when the OS draws them taller (macOS 26), hiding the process actions menu. These lists size themselves.
     private func worktreeTable(_ snap: HostLoadSnapshot) -> some View {
-        section(DiskActivityCopy.byWorktree) {
-            Table(snap.byWorktree) {
-                TableColumn(DiskActivityCopy.colWorktree) { r in
-                    Text(r.worktree.displayName).lineLimit(1).help(r.worktree.root)
-                }.width(min: 70, ideal: 100, max: 400)
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(min: 40, ideal: 50, max: 80)
-                TableColumn(DiskActivityCopy.colAgents) { r in
-                    Text(r.agents.map(DiskActivityCopy.kindName).joined(separator: ", ")).lineLimit(1).foregroundStyle(.adkText2)
-                }.width(min: 70, ideal: 100, max: 400)
-            }
-            .frame(height: tableHeight(snap.byWorktree.count))
-        }
+        section(DiskActivityCopy.byWorktree) { WorktreeIOList(rows: snap.byWorktree) }
     }
 
     private func agentTable(_ snap: HostLoadSnapshot) -> some View {
-        section(DiskActivityCopy.byAgent) {
-            Table(snap.byAgent) {
-                TableColumn(DiskActivityCopy.colAgent) { r in Text(DiskActivityCopy.kindName(r.kind)) }
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colProcesses) { r in Text(Formatting.count(r.processCount)).monospacedDigit() }.width(min: 40, ideal: 50, max: 80)
-            }
-            .frame(height: tableHeight(snap.byAgent.count))
-        }
+        section(DiskActivityCopy.byAgent) { AgentIOList(rows: snap.byAgent) }
     }
 
     private func processTable(_ snap: HostLoadSnapshot) -> some View {
-        section(DiskActivityCopy.topProcesses) {
-            Table(snap.processes) {
-                TableColumn(DiskActivityCopy.colProcess) { r in
-                    HStack(spacing: 6) {
-                        Text(verbatim: r.name).lineLimit(1)
-                        if control?.isBackground(r.id) == true {
-                            Text(ProcessControlCopy.chipBackground).font(.caption2).padding(.horizontal, 5)
-                                .background(.adkReviewSoft, in: Capsule())
-                        }
-                    }
-                }.width(min: 70, ideal: 100, max: 400)
-                TableColumn(DiskActivityCopy.colAgent) { r in
-                    Text(verbatim: r.agent.map(DiskActivityCopy.kindName) ?? "—").foregroundStyle(.adkText2)
-                }.width(min: 50, ideal: 70, max: 110)
-                TableColumn(DiskActivityCopy.colWorktree) { r in
-                    Text(verbatim: r.worktree?.displayName ?? "—").lineLimit(1).foregroundStyle(.adkText2).help(r.worktree?.root ?? DiskActivityCopy.noAttribution)
-                }.width(min: 60, ideal: 90, max: 400)
-                TableColumn(DiskActivityCopy.colWrites) { r in rate(r.writeBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colReads) { r in rate(r.readBytesPerSec) }.width(min: 56, ideal: 70, max: 100)
-                TableColumn(DiskActivityCopy.colWritten) { r in Text(Formatting.bytes(Int64(clamping: r.totalBytesWritten))).monospacedDigit() }.width(min: 56, ideal: 70, max: 120)
-                TableColumn(ProcessControlCopy.colActions) { r in actionsMenu(r) }.width(40)
-            }
-            .frame(height: tableHeight(snap.processes.count))
-        }
-    }
-
-    @ViewBuilder private func actionsMenu(_ r: HostProcessIO) -> some View {
-        if let control {
-            let target = ProcessTarget(pid: r.pid, startID: r.startID, name: r.name)
-            Menu {
-                if control.isBackground(r.id) {
-                    Button(ProcessControlCopy.restorePriority) { Task { await control.restorePriority(target) } }
-                } else {
-                    Button(ProcessControlCopy.background) { Task { await control.request(.background, [target]) } }
-                }
-                Button(ProcessControlCopy.pause) { Task { await control.request(.pause, [target]) } }
-            } label: { Image(systemName: "ellipsis.circle") }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden)
-            .help(ProcessControlCopy.actionsHelp).accessibilityLabel(ProcessControlCopy.actionsHelp)
-        }
+        section(DiskActivityCopy.topProcesses) { ProcessIOList(rows: snap.processes, control: control) }
     }
 
     /// Paused processes have no disk activity, so they would vanish from the table above: list them here.
@@ -157,12 +97,6 @@ struct DiskActivityView: View {
             }
         }
     }
-
-    private func rate(_ v: Double) -> some View {
-        Text(verbatim: v < 1 ? "—" : MonitorFormatting.rate(v, units: .bytes)).monospacedDigit()
-    }
-
-    private func tableHeight(_ rows: Int) -> CGFloat { CGFloat(min(max(rows, 1), 12)) * 24 + 32 }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
