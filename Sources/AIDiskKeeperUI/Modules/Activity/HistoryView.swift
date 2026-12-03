@@ -120,9 +120,12 @@ struct HistoryView: View {
                 if model.runs.isEmpty {
                     StateView(kind: .empty, symbol: "clock.arrow.circlepath", title: HistoryCopy.emptyTitle, message: HistoryCopy.emptyMessage)
                 } else {
-                    HSplitView {
-                        runList.frame(minWidth: WindowLayout.historyListMinWidth, idealWidth: 300)
-                        detail.frame(minWidth: WindowLayout.historyDetailMinWidth, maxWidth: .infinity)
+                    // Not an HSplitView: nested inside the app's split view it can produce an AppKit constraint loop
+                    // (as in Worktrees and Uninstaller).
+                    HStack(spacing: 0) {
+                        runList.frame(minWidth: WindowLayout.historyListMinWidth, idealWidth: 300, maxWidth: 360)
+                        Divider()
+                        detail.frame(minWidth: WindowLayout.historyDetailMinWidth, maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }

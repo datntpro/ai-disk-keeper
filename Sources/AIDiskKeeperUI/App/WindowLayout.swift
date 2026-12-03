@@ -1,10 +1,18 @@
 import CoreGraphics
 
-/// Minimum widths of the main window and its three columns. The window must fit a 1024-pt screen (11" MacBook Air,
-/// scaled displays, VMs), so the column minimums plus the two dividers stay within `windowMinWidth`.
+/// Widths of the main window and its three columns. The window must fit a 1024-pt screen (11" MacBook Air, scaled
+/// displays, VMs). Three panes do NOT fit there (AppKit throws a constraint-loop exception when they are forced), so
+/// below `bothSidePanesMinWidth` only one of sidebar / inspector is shown (`WindowPanes`).
 enum WindowLayout {
     static let sidebarMinWidth: CGFloat = 190
+    static let sidebarIdealWidth: CGFloat = 220
+    static let sidebarMaxWidth: CGFloat = 280
     static let inspectorMinWidth: CGFloat = 260
+    static let inspectorIdealWidth: CGFloat = 300
+    static let inspectorMaxWidth: CGFloat = 320
+    /// Widest sidebar + narrowest detail + widest inspector, plus margin for dividers and the macOS 26 sidebar inset.
+    static let bothSidePanesMinWidth: CGFloat = 1160
+    static let defaultWindowSize = CGSize(width: 1200, height: 760)
     /// Every module view must lay out inside this (`NarrowWidthRenderTests`).
     static let detailMinWidth: CGFloat = 540
     static let windowMinWidth: CGFloat = 1000
@@ -16,4 +24,22 @@ enum WindowLayout {
     /// The Uninstaller's app list and app detail, same constraint.
     static let uninstallListMinWidth: CGFloat = 220
     static let uninstallDetailMinWidth: CGFloat = 310
+}
+
+/// Main-window sizing that the app target needs.
+public enum MainWindow {
+    /// The default size, shrunk to the screen so the first launch is never partly off-screen.
+    public static func defaultSize(visible: CGSize?) -> CGSize {
+        let size = WindowLayout.defaultWindowSize
+        guard let visible else { return size }
+        return CGSize(width: min(size.width, visible.width), height: min(size.height, visible.height))
+    }
+
+    /// `frame` (default or restored) moved, and shrunk if needed, to lie inside the screen's visible area.
+    static func clamped(_ frame: CGRect, to visible: CGRect) -> CGRect {
+        let width = min(frame.width, visible.width), height = min(frame.height, visible.height)
+        return CGRect(x: min(max(frame.minX, visible.minX), visible.maxX - width),
+                      y: min(max(frame.minY, visible.minY), visible.maxY - height),
+                      width: width, height: height)
+    }
 }

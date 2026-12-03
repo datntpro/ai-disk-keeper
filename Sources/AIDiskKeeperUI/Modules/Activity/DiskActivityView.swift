@@ -13,9 +13,10 @@ struct DiskActivityView: View {
                         Text(DiskActivityCopy.title).font(.headline)
                         header(snap)
                         if let control, !control.state.paused.isEmpty { pausedSection(control) }
+                        // Processes first: the other lists gain and lose rows every sample, which would move the menus.
+                        processTable(snap)
                         worktreeTable(snap)
                         agentTable(snap)
-                        processTable(snap)
                         if snap.processes.contains(where: { $0.kind == .spotlight || $0.kind == .defender }) {
                             Label(DiskActivityCopy.spotlightNote, systemImage: "info.circle")
                                 .font(.callout).foregroundStyle(.adkText2)

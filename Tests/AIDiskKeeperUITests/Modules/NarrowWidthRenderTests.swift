@@ -60,9 +60,6 @@ final class NarrowWidthRenderTests: XCTestCase {
 
     func testWindowFitsA1024PointScreen() {
         XCTAssertLessThanOrEqual(WindowLayout.windowMinWidth, 1024)
-        let dividers: CGFloat = 2
-        XCTAssertLessThanOrEqual(WindowLayout.sidebarMinWidth + WindowLayout.detailMinWidth + WindowLayout.inspectorMinWidth + dividers,
-                                 WindowLayout.windowMinWidth)
         XCTAssertLessThan(WindowLayout.historyListMinWidth + WindowLayout.historyDetailMinWidth, WindowLayout.detailMinWidth)
         XCTAssertLessThan(WindowLayout.uninstallListMinWidth + WindowLayout.uninstallDetailMinWidth, WindowLayout.detailMinWidth)
     }

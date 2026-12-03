@@ -8,13 +8,17 @@ public struct RootView: View {
     @State private var query = ItemQuery()
     @State private var inspectedID: ScanItem.ID?
     @State private var list = ItemListModel()
-    @State private var showInspector = true
+    @State private var panes: WindowPanes
     @State private var cleanupSelection: SelectionModel
 
     public init(env: AppEnvironment) { self.init(models: AppModels(env: env)) }
 
     /// The app passes the models it shares with the menu bar; `init(env:)` builds its own (tests).
-    public init(models: AppModels) {
+    public init(models: AppModels) { self.init(models: models, panes: WindowPanes()) }
+
+    /// Tests pass `panes` to drive the side panes of a real window.
+    init(models: AppModels, panes: WindowPanes) {
+        _panes = State(initialValue: panes)
         env = models.env
         _scan = State(initialValue: models.scan)
         _suite = State(initialValue: models.suite)
@@ -49,9 +53,10 @@ public struct RootView: View {
 
     private var mainContent: some View {
         let ctx = context
-        return NavigationSplitView {
+        return NavigationSplitView(columnVisibility: sidebarVisibility) {
             SidebarView(ctx: ctx)
-                .navigationSplitViewColumnWidth(min: WindowLayout.sidebarMinWidth, ideal: 220, max: 280)
+                .navigationSplitViewColumnWidth(min: WindowLayout.sidebarMinWidth, ideal: WindowLayout.sidebarIdealWidth,
+                                                max: WindowLayout.sidebarMaxWidth)
         } detail: {
             VStack(spacing: 0) {
                 content(ctx)
@@ -60,20 +65,22 @@ public struct RootView: View {
             }
             .frame(minWidth: WindowLayout.detailMinWidth)
         }
-        .inspector(isPresented: $showInspector) {
+        .inspector(isPresented: inspectorVisibility) {
             inspector(ctx)
-                .inspectorColumnWidth(min: WindowLayout.inspectorMinWidth, ideal: 300, max: 400)
+                .inspectorColumnWidth(min: WindowLayout.inspectorMinWidth, ideal: WindowLayout.inspectorIdealWidth,
+                                      max: WindowLayout.inspectorMaxWidth)
         }
         .toolbar {
             ScanToolbar(scan: scan, care: care)
             CleanupToolbar(scan: scan, selection: cleanupSelection, holder: env.cleanup, onReview: startReview)
             ToolbarItem {
-                Button { showInspector.toggle() } label: { Label(loc("toolbar.details", "Details"), systemImage: "sidebar.trailing") }
+                Button { inspectorVisibility.wrappedValue.toggle() } label: { Label(loc("toolbar.details", "Details"), systemImage: "sidebar.trailing") }
                     .help(loc("toolbar.details.help", "Show or hide the detail pane"))
                     .accessibilityLabel(loc("toolbar.details.a11y", "Toggle detail pane"))
             }
         }
         .frame(minWidth: WindowLayout.windowMinWidth, minHeight: WindowLayout.windowMinHeight)
+        .background(WindowObserver { width in withoutAnimation { panes.windowResized(to: width) } })
         .focusedSceneValue(\.scanActions, ScanActions(
             canStart: !scan.isScanning && !care.isBusy, canStop: care.isBusy,
             start: { care.start() }, stop: { care.stop() }))
@@ -101,6 +108,22 @@ public struct RootView: View {
                            onboarding: OnboardingModel(settings: env.settings) { scan.startScan() },
                            dismiss: {})
         }
+    }
+
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { panes.sidebarShown ? .all : .detailOnly },
+                set: { v in withoutAnimation { panes.setSidebar(v != .detailOnly) } })
+    }
+
+    private var inspectorVisibility: Binding<Bool> {
+        Binding(get: { panes.inspectorShown }, set: { v in withoutAnimation { panes.setInspector(v) } })
+    }
+
+    /// Two panes swapping places must land in one layout pass, not animate through a three-pane state.
+    private func withoutAnimation(_ change: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction, change)
     }
 
     @ViewBuilder private func content(_ ctx: ModuleContext) -> some View {
