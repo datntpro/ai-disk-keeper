@@ -82,7 +82,9 @@ struct SystemMonitorSection: View {
                 switch m {
                 case .cpu: cpuCard
                 case .memory: memoryCard
-                case .network: networkCard(s.networkUnits)
+                case .network:
+                    networkCard(s.networkUnits)
+                    if s.popoverShowsAppNetwork { AppNetworkTopView(units: s.networkUnits) }
                 case .disk: EmptyView()
                 }
             }

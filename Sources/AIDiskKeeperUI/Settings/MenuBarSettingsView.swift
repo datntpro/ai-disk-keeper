@@ -123,6 +123,8 @@ struct MenuBarSettingsView: View {
                 Text(SystemMonitorCopy.unitsBytes).tag(NetworkUnits.bytes)
                 Text(SystemMonitorCopy.unitsBits).tag(NetworkUnits.bits)
             }
+            Toggle(AppNetworkCopy.toggle, isOn: Binding(get: { s.popoverShowsAppNetwork }, set: { model.setShowsAppNetwork($0) }))
+                .disabled(!s.isMonitored(.network))
             Toggle(SystemMonitorCopy.topProcessesToggle, isOn: Binding(get: { s.popoverShowsTopProcesses }, set: { model.setShowsTopProcesses($0) }))
             Text(SystemMonitorCopy.topProcessesNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
