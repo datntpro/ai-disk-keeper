@@ -11,7 +11,7 @@ final class WindowPanes {
     private var wantsDocked = true
     private var overlayOpen = false
 
-    /// Views covering the module content and the inspector, so tests can read their frames in window coordinates.
+    /// Views covering the module content and the overlay inspector, so tests can read their frames in window coordinates.
     @ObservationIgnored weak var contentProbe: NSView?
     @ObservationIgnored weak var inspectorProbe: NSView?
 
