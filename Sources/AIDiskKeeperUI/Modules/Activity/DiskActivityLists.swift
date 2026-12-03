@@ -133,7 +133,8 @@ private struct IOHeader: View {
     init(_ title: String, width: CGFloat? = nil) { self.title = title; self.width = width }
 
     var body: some View {
-        Text(title).lineLimit(1).minimumScaleFactor(0.8).help(title)
+        Text(title).lineLimit(2).multilineTextAlignment(width == nil ? .leading : .trailing)
+            .minimumScaleFactor(0.8).help(title)
             .frame(minWidth: width, maxWidth: width ?? .infinity, alignment: width == nil ? .leading : .trailing)
     }
 }

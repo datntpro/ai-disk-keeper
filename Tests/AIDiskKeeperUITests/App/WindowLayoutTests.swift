@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class WindowLayoutTests: XCTestCase {
     private let narrow: CGFloat = 1000
-    private let wide: CGFloat = 1300
+    private let wide: CGFloat = 1440
 
     // MARK: Width arithmetic
 
@@ -17,7 +17,7 @@ final class WindowLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(WindowLayout.sidebarMaxWidth + WindowLayout.detailMinWidth + WindowLayout.inspectorMaxWidth + dividers,
                                  WindowLayout.dockedInspectorMinWidth)
         XCTAssertLessThanOrEqual(WindowLayout.inspectorIdealWidth, WindowLayout.detailMinWidth, "the overlay fits the detail column")
-        XCTAssertLessThanOrEqual(WindowLayout.dockedInspectorMinWidth, WindowLayout.defaultWindowSize.width)
+        XCTAssertGreaterThan(WindowLayout.dockedInspectorMinWidth, WindowLayout.measuredDockedSplitWidth)
     }
 
     // MARK: Panes
@@ -31,6 +31,17 @@ final class WindowLayoutTests: XCTestCase {
         XCTAssertFalse(p.dockedInspectorShown)
         p.setInspector(false)
         XCTAssertFalse(p.inspectorShown)
+    }
+
+    func testDefaultAndLaptopWidthsUseTheOverlay() {
+        for width: CGFloat in [1024, 1200, 1280, 1368] {
+            let p = WindowPanes()
+            p.windowResized(to: width)
+            XCTAssertTrue(p.isNarrow, "\(width)")
+        }
+        let p = WindowPanes()
+        p.windowResized(to: WindowLayout.dockedInspectorMinWidth)
+        XCTAssertTrue(p.dockedInspectorShown)
     }
 
     func testInspectorFollowsTheWindowWidth() {
@@ -101,51 +112,67 @@ final class WindowLayoutTests: XCTestCase {
 
     private func spin() { RunLoop.main.run(until: Date().addingTimeInterval(0.3)) }
 
-    /// The reported failures: at a narrow width, turning the inspector on crashed (Cleanup History) or left the content
-    /// wider than the window, clipped on both sides. An AppKit constraint-loop exception takes the test process down;
-    /// the frame checks catch clipping (the window itself does not grow when content overflows it).
-    func testNarrowWindowContentStaysInsideTheWindowWithTheInspectorOn() {
+    /// The reported failures: turning the inspector on crashed (Cleanup History at 1000 pt) or left the content wider
+    /// than the window, clipped on both sides (1000–1280 pt). An AppKit constraint-loop exception takes the test
+    /// process down; the frame checks catch clipping (the window itself does not grow when content overflows it).
+    /// 1000–1280 use the overlay, 1400 and up the docked column.
+    func testContentAndInspectorStayInsideTheWindow() {
         defer { L10n.apply(.en) }
         for language in [AppLanguage.en, .vi] {
             L10n.apply(language)
-            for width in [WindowLayout.windowMinWidth, 1024] {
-                let env = environment()
-                env.settings.setOnboardingCompleted(true)   // no sheet over the window
-                let models = AppModels(env: env)
-                let panes = WindowPanes()
-                let size = CGSize(width: width, height: 640)
-                let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
-                                      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-                window.isReleasedWhenClosed = false
-                window.contentViewController = NSHostingController(rootView: RootView(models: models, panes: panes))
-                window.setContentSize(size)
-                window.orderFrontRegardless()
-                spin()
-                for module in [ModuleID.history, .worktrees, .overview] {
-                    models.suite.navigation.selection = SidebarSelection(module: module)
-                    spin()
-                    for shown in [true, false, true] {
-                        panes.setInspector(shown)
-                        spin()
-                        window.layoutIfNeeded()
-                        let what = "\(language) \(module) \(width) inspector=\(shown)"
-                        let limit = window.frame.width
-                        XCTAssertLessThanOrEqual(limit, size.width + 0.5, "window grew: \(what)")
-                        XCTAssertEqual(panes.overlayInspectorShown, shown, what)
-                        XCTAssertFalse(panes.dockedInspectorShown, what)
-                        let content = panes.contentFrame
-                        XCTAssertGreaterThanOrEqual(content.width, WindowLayout.detailMinWidth - 0.5, "no layout report: \(what)")
-                        XCTAssertGreaterThanOrEqual(content.minX, -0.5, "clipped on the left: \(what) \(content)")
-                        XCTAssertLessThanOrEqual(content.maxX, limit + 0.5, "clipped on the right: \(what) \(content)")
-                        if shown {
-                            let overlay = panes.overlayFrame
-                            XCTAssertGreaterThanOrEqual(overlay.minX, content.minX - 0.5, "\(what) \(overlay)")
-                            XCTAssertLessThanOrEqual(overlay.maxX, limit + 0.5, "inspector clipped: \(what) \(overlay)")
-                        }
-                    }
-                }
-                window.close()
+            for width: CGFloat in [1000, 1024, 1200, 1280, 1400, 1440] {
+                checkWindow(width: width, language: language)
             }
         }
+    }
+
+    private func checkWindow(width: CGFloat, language: AppLanguage) {
+        let env = environment()
+        env.settings.setOnboardingCompleted(true)   // no sheet over the window
+        let models = AppModels(env: env)
+        let panes = WindowPanes()
+        let size = CGSize(width: width, height: 640)
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
+                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: RootView(models: models, panes: panes))
+        window.orderFrontRegardless()
+        spin()
+        window.setContentSize(size)   // after the app's fit-to-screen pass, which may shrink it on a small CI display
+        spin()
+        defer { window.close() }
+        XCTAssertEqual(window.frame.width, width, accuracy: 0.5, "this width is not being tested")
+        let docked = width >= WindowLayout.dockedInspectorMinWidth
+        for module in [ModuleID.history, .worktrees, .aiTools, .overview] {
+            models.suite.navigation.selection = SidebarSelection(module: module)
+            spin()
+            for shown in [true, false, true] {
+                panes.setInspector(shown)
+                spin()
+                window.layoutIfNeeded()
+                let what = "\(language) \(module) \(width) inspector=\(shown)"
+                XCTAssertLessThanOrEqual(window.frame.width, width + 0.5, "window grew: \(what)")
+                XCTAssertEqual(panes.dockedInspectorShown, docked && shown, what)
+                XCTAssertEqual(panes.overlayInspectorShown, !docked && shown, what)
+                guard let content = frame(panes.contentProbe, in: window) else { XCTFail("no content frame: \(what)"); continue }
+                XCTAssertGreaterThan(content.width, 400, what)
+                XCTAssertGreaterThanOrEqual(content.minX, -0.5, "clipped on the left: \(what) \(content)")
+                XCTAssertLessThanOrEqual(content.maxX, width + 0.5, "clipped on the right: \(what) \(content)")
+                guard shown else { continue }
+                guard let inspector = frame(panes.inspectorProbe, in: window) else { XCTFail("no inspector frame: \(what)"); continue }
+                XCTAssertGreaterThan(inspector.width, 200, what)
+                XCTAssertGreaterThanOrEqual(inspector.minX, content.minX - 0.5, "\(what) \(inspector)")
+                XCTAssertLessThanOrEqual(inspector.maxX, width + 0.5, "inspector clipped: \(what) \(inspector)")
+                if docked {
+                    XCTAssertLessThanOrEqual(content.maxX, inspector.minX + 1, "column over content: \(what) \(content) \(inspector)")
+                }
+            }
+        }
+    }
+
+    /// `view`'s frame in the window's coordinates, nil unless it is in that window.
+    private func frame(_ view: NSView?, in window: NSWindow) -> CGRect? {
+        guard let view, view.window === window else { return nil }
+        return view.convert(view.bounds, to: nil)
     }
 }

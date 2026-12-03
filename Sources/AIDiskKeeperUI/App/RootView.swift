@@ -7,6 +7,8 @@ public struct RootView: View {
     @State private var suite: SuiteModel
     @State private var query = ItemQuery()
     @State private var inspectedID: ScanItem.ID?
+    /// The sidebar selection `inspectedID` was picked in: the shared inspector shows the item only there.
+    @State private var inspectedIn: SidebarSelection?
     @State private var list = ItemListModel()
     @State private var panes: WindowPanes
     @State private var cleanupSelection: SelectionModel
@@ -61,7 +63,7 @@ public struct RootView: View {
             VStack(spacing: 0) {
                 content(ctx)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .reportFrame { panes.contentFrame = $0 }
+                    .background(FrameProbe { panes.contentProbe = $0 })
                     .overlay(alignment: .trailing) { if panes.overlayInspectorShown { overlayInspector(ctx) } }
                 Divider()
                 ScanStatusBar(scan: scan, care: care)
@@ -70,6 +72,8 @@ public struct RootView: View {
         }
         .inspector(isPresented: dockedInspector) {
             inspector(ctx)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(FrameProbe { if !panes.isNarrow { panes.inspectorProbe = $0 } })
                 .inspectorColumnWidth(min: WindowLayout.inspectorMinWidth, ideal: WindowLayout.inspectorIdealWidth,
                                       max: WindowLayout.inspectorMaxWidth)
         }
@@ -95,6 +99,7 @@ public struct RootView: View {
         .onChange(of: scan.scanGeneration) { _, _ in refreshList() }
         .onAppear { refreshList() }
         .onChange(of: scan.scanGeneration) { _, _ in inspectedID = nil }
+        .onChange(of: inspectedID) { _, _ in inspectedIn = suite.navigation.selection }
         .onChange(of: scan.scanGeneration) { _, g in cleanupSelection.syncScanGeneration(g) }
         .sheet(isPresented: Binding(get: { suite.cleanup.isPresented },
                                     set: { if !$0 { suite.cleanup.dismiss() } })) {
@@ -127,7 +132,7 @@ public struct RootView: View {
             .frame(maxHeight: .infinity)
             .background(.adkSurface)
             .overlay(alignment: .leading) { Rectangle().fill(.adkLine).frame(width: ADKTheme.hairline) }
-            .reportFrame { panes.overlayFrame = $0 }
+            .background(FrameProbe { if panes.isNarrow { panes.inspectorProbe = $0 } })
     }
 
     /// A resize that moves the inspector between column and overlay lands in one layout pass.
@@ -152,7 +157,7 @@ public struct RootView: View {
         if let id = selection.moduleID, let custom = ModuleRegistry.provider(for: id).makeInspector(ctx) {
             custom
         } else {
-            ItemDetailView(item: inspectedID.flatMap { scan.item(id: $0) }, settings: env.settings)
+            ItemDetailView(item: (inspectedIn == selection ? inspectedID : nil).flatMap { scan.item(id: $0) }, settings: env.settings)
         }
     }
 
@@ -187,12 +192,16 @@ public struct RootView: View {
     }
 }
 
-private extension View {
-    /// Calls `report` with this view's frame in the window's content whenever it is laid out.
-    func reportFrame(_ report: @escaping (CGRect) -> Void) -> some View {
-        background(GeometryReader { proxy in
-            let frame = proxy.frame(in: .global)
-            Color.clear.onAppear { report(frame) }.onChange(of: frame) { _, new in report(new) }
-        })
+/// An empty AppKit view the size of what it is behind. SwiftUI's `.global` space can be per split column, so it
+/// cannot show content hanging off the window; `convert(_:to: nil)` on this view can.
+private struct FrameProbe: NSViewRepresentable {
+    let register: @MainActor (NSView) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        register(view)
+        return view
     }
+
+    func updateNSView(_ view: NSView, context: Context) { register(view) }
 }

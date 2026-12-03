@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Observation
 
 /// How the main window shows its inspector. A wide window docks it as a column (shown unless the user closed it).
@@ -11,9 +11,9 @@ final class WindowPanes {
     private var wantsDocked = true
     private var overlayOpen = false
 
-    /// Laid-out frames in the window's content (for tests): the module content, and the overlay inspector.
-    @ObservationIgnored var contentFrame: CGRect = .zero
-    @ObservationIgnored var overlayFrame: CGRect = .zero
+    /// Views covering the module content and the inspector, so tests can read their frames in window coordinates.
+    @ObservationIgnored weak var contentProbe: NSView?
+    @ObservationIgnored weak var inspectorProbe: NSView?
 
     var dockedInspectorShown: Bool { !isNarrow && wantsDocked }
     var overlayInspectorShown: Bool { isNarrow && overlayOpen }

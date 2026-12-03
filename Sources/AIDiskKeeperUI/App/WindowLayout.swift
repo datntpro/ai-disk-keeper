@@ -11,8 +11,11 @@ enum WindowLayout {
     static let inspectorMinWidth: CGFloat = 260
     static let inspectorIdealWidth: CGFloat = 300
     static let inspectorMaxWidth: CGFloat = 320
-    /// Widest sidebar + narrowest detail + widest inspector, plus margin for dividers and the macOS 26 sidebar inset.
-    static let dockedInspectorMinWidth: CGFloat = 1200
+    /// Measured, not derived: with the inspector docked, macOS 26.2 keeps the split view 1368 pt wide (more than the
+    /// column minimums add up to), clipping both sides of any narrower window. The default window is narrower than
+    /// this, so it uses the overlay.
+    static let measuredDockedSplitWidth: CGFloat = 1368
+    static let dockedInspectorMinWidth: CGFloat = 1400
     static let defaultWindowSize = CGSize(width: 1200, height: 760)
     /// Every module view must lay out inside this (`NarrowWidthRenderTests`).
     static let detailMinWidth: CGFloat = 540
