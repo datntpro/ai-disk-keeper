@@ -4,16 +4,18 @@ import Foundation
 @MainActor
 enum AboutPanel {
     static func show() {
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits(), .applicationVersion: versionText()])
+        NSApp.orderFrontStandardAboutPanel(options: options())
         NSApp.activate()
     }
 
-    /// "1.0.0 (12)". An `ADKReleaseLabel` Info.plist key (e.g. "1.0.0-rc.1") replaces the short version when present.
-    static func versionText(info: [String: Any]? = Bundle.main.infoDictionary) -> String {
+    /// The standard panel draws "Version <applicationVersion> (<version>)", so the build goes in `.version` only; putting
+    /// it in both (or leaving `.version` to default) showed it twice. An `ADKReleaseLabel` Info.plist key
+    /// (e.g. "1.0.0-rc.1") replaces the short version when present.
+    static func options(info: [String: Any]? = Bundle.main.infoDictionary) -> [NSApplication.AboutPanelOptionKey: Any] {
         let label = (info?["ADKReleaseLabel"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let short = label ?? (info?["CFBundleShortVersionString"] as? String) ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        return "\(short) (\(build))"
+        return [.credits: credits(), .applicationVersion: short, .version: build]
     }
 
     static func credits() -> NSAttributedString {

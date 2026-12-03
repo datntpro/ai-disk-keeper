@@ -1,15 +1,14 @@
 import AppKit
-import DiskKeeperCore
+@testable import DiskKeeperCore
 import SwiftUI
 import XCTest
 @testable import AIDiskKeeperUI
 
-/// W6: the Worktrees toolbar, the AI Tools / Build caches filter row and the Large & Old filter menus must lay out
-/// inside the narrowest detail pane (the window's 1040 pt minimum minus sidebar and inspector leaves 560 pt) in en
-/// and the longer vi strings. A view that demands more width than it is offered is what clipped labels and buttons.
+/// W6: toolbars, headers and lists must lay out inside the narrowest detail pane
+/// (`WindowLayout.detailMinWidth`) in en and the longer vi strings. A view that demands more width than it is offered is what clipped labels and buttons.
 @MainActor
 final class NarrowWidthRenderTests: XCTestCase {
-    private static let width: CGFloat = 560
+    private static let width = WindowLayout.detailMinWidth
 
     /// The width the view needs when offered `width` pt: a flexible view (truncating text, ViewThatFits that can fall
     /// back to a narrower layout) answers <= `width`; one with rigid content (fixedSize, minWidth) answers more.
@@ -41,6 +40,8 @@ final class NarrowWidthRenderTests: XCTestCase {
         let consent = GitHubConsentModel(isOn: { true }, store: .memory(), apply: { _ in })
         let model = WorktreeManagerModel(settings: { AppSettings() }, consent: consent, makeInventory: { _ in nil })
         assertFits("worktrees toolbar", WorktreeManagerView(model: model).toolbar)
+        // The segmented filter keeps its natural width (see `filterPicker`), so it alone must fit too.
+        assertFits("worktrees filter", WorktreeManagerView(model: model).filterPicker.padding(.horizontal, ADKTheme.Spacing.lg))
         assertFits("worktrees toggle", GitHubCLIToggle(consent: consent))
     }
 
@@ -55,6 +56,59 @@ final class NarrowWidthRenderTests: XCTestCase {
         let model = LargeOldModel(index: index, scanner: { _ in LargeOldFix.report() }, now: { LargeOldFix.now })
         let view = LargeOldView(model: model, coordinator: CleanupCoordinator(holder: CleanupEngineHolder()))
         assertFits("large & old filters", view.filterBar)
+    }
+
+    func testWindowFitsA1024PointScreen() {
+        XCTAssertLessThanOrEqual(WindowLayout.windowMinWidth, 1024)
+        XCTAssertLessThan(WindowLayout.historyListMinWidth + WindowLayout.historyDetailMinWidth, WindowLayout.detailMinWidth)
+        XCTAssertLessThan(WindowLayout.uninstallListMinWidth + WindowLayout.uninstallDetailMinWidth, WindowLayout.detailMinWidth)
+    }
+
+    func testHistoryHeader() {
+        let model = HistoryModel(logURL: URL(fileURLWithPath: "/nonexistent/audit.jsonl"), home: "/Users/t")
+        let view = HistoryView(model: model, coordinator: CleanupCoordinator(holder: CleanupEngineHolder()))
+        assertFits("history header", view.header)
+    }
+
+    // MARK: Disk activity
+
+    private let worktree = WorktreeRef(root: "/Users/t/orca/workspaces/a-rather-long-repository-name/feature",
+                                       repoRoot: "/Users/t/repo", isLinkedWorktree: true)
+
+    private func processes(_ n: Int) -> [HostProcessIO] {
+        (0..<n).map {
+            HostProcessIO(pid: pid_t(100 + $0), startID: 1, name: "a-very-long-process-name-\($0)", kind: .python, agent: .claude,
+                          worktree: worktree, readBytesPerSec: 999_000_000, writeBytesPerSec: 1_800_000_000,
+                          totalBytesWritten: 999_900_000_000)
+        }
+    }
+
+    private func size(_ view: some View) -> CGSize {
+        let host = NSHostingController(rootView: view)
+        return host.sizeThatFits(in: CGSize(width: Self.width - 2 * ADKTheme.Spacing.lg, height: 10_000))
+    }
+
+    func testDiskActivityListsFitTheNarrowPane() {
+        let offered = Self.width - 2 * ADKTheme.Spacing.lg
+        for language in [AppLanguage.en, .vi] {
+            L10n.apply(language)
+            defer { L10n.apply(.en) }
+            let io = WorktreeIO(worktree: worktree, readBytesPerSec: 5, writeBytesPerSec: 5, processCount: 3, agents: [.claude, .codex])
+            XCTAssertLessThanOrEqual(size(WorktreeIOList(rows: [io])).width, offered + 0.5, "worktrees \(language)")
+            let agent = AgentIO(kind: .claude, readBytesPerSec: 5, writeBytesPerSec: 5, processCount: 3)
+            XCTAssertLessThanOrEqual(size(AgentIOList(rows: [agent])).width, offered + 0.5, "agents \(language)")
+            XCTAssertLessThanOrEqual(size(ProcessIOList(rows: processes(3))).width, offered + 0.5, "processes \(language)")
+        }
+    }
+
+    /// Every row is laid out: the list grows with its content instead of being cut at a guessed table height.
+    func testDiskActivityProcessListGrowsWithEveryRow() {
+        let one = size(ProcessIOList(rows: processes(1))).height
+        let two = size(ProcessIOList(rows: processes(2))).height
+        let many = size(ProcessIOList(rows: processes(30))).height
+        let row = two - one
+        XCTAssertGreaterThanOrEqual(row, 16)
+        XCTAssertEqual(many, one + 29 * row, accuracy: 29)
     }
 
     func testSidebarToolNamesAndSymbols() {

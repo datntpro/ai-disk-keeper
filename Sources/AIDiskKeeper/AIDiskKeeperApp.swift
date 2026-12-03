@@ -55,7 +55,7 @@ extension AIDiskKeeperApp {
         Window(Text(verbatim: "AI Disk Keeper"), id: "main") {
             RootView(models: models)
         }
-        .defaultSize(width: 1200, height: 760)
+        .defaultSize(MainWindow.defaultSize(visible: NSScreen.main?.visibleFrame.size))
         .commands { ScanCommands(); AppInfoCommands() }
         Settings { SettingsView(model: models.env.settings) }
     }

@@ -28,9 +28,16 @@ final class AppInfoTests: XCTestCase {
         XCTAssertLessThan(s.utf8.count, 8 * 1024)
     }
 
-    func testVersionTextUsesReleaseLabel() {
-        XCTAssertEqual(AboutPanel.versionText(info: ["CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "7"]), "1.0.0 (7)")
-        XCTAssertEqual(AboutPanel.versionText(info: ["CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "7", "ADKReleaseLabel": "1.0.0-rc.1"]), "1.0.0-rc.1 (7)")
+    /// The panel appends "(<.version>)" to the application version, so the latter must not carry the build.
+    func testAboutOptionsKeepTheBuildOutOfTheApplicationVersion() {
+        var info: [String: Any] = ["CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "130"]
+        var o = AboutPanel.options(info: info)
+        XCTAssertEqual(o[.applicationVersion] as? String, "1.0.0")
+        XCTAssertEqual(o[.version] as? String, "130")
+        info["ADKReleaseLabel"] = "1.0.0-rc.1"
+        o = AboutPanel.options(info: info)
+        XCTAssertEqual(o[.applicationVersion] as? String, "1.0.0-rc.1")
+        XCTAssertEqual(o[.version] as? String, "130")
     }
 
     func testCreditsHaveThreeLinksInBothLanguages() {

@@ -18,28 +18,66 @@ struct HistoryView: View {
         .onChange(of: coordinator.isPresented) { _, shown in if !shown { Task { await model.refresh() } } }
     }
 
-    private var header: some View {
-        HStack(spacing: ADKTheme.Spacing.md) {
-            SectionCard(padding: ADKTheme.Spacing.md) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(HistoryCopy.lifetime).font(.callout).foregroundStyle(.adkText2)
-                    Text(Formatting.bytes(model.lifetimeReclaimed)).font(.title.weight(.semibold)).foregroundStyle(.adkText)
+    /// One row when it fits; otherwise the controls drop below the lifetime card (and split in two for long copy),
+    /// so the fixed-size labels never push the pane wider than the window.
+    var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: ADKTheme.Spacing.md) {
+                lifetimeCard
+                Spacer(minLength: 0)
+                filterPicker
+                revealButton
+                exportButton
+            }
+            VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
+                lifetimeCard
+                HStack(spacing: ADKTheme.Spacing.md) {
+                    filterPicker
+                    Spacer(minLength: 0)
+                    revealButton
+                    exportButton
                 }
-                .accessibilityElement(children: .combine)
             }
-            .fixedSize()
-            Spacer()
-            Picker(ProcessControlCopy.historyFilterLabel, selection: $model.filter) {
-                Text(ProcessControlCopy.historyFilterAll).tag(HistoryModel.Filter.all)
-                Text(ProcessControlCopy.historyFilterProcesses).tag(HistoryModel.Filter.processes)
+            VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) {
+                lifetimeCard
+                filterPicker
+                HStack(spacing: ADKTheme.Spacing.md) {
+                    revealButton
+                    exportButton
+                }
             }
-            .pickerStyle(.segmented).fixedSize()
-            Button(HistoryCopy.revealLog) { model.revealLog() }.fixedSize()
-            Button { exportCSV() } label: { Label(HistoryCopy.exportCSV, systemImage: "square.and.arrow.up") }
-                .fixedSize()
-                .disabled(model.runs.isEmpty)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, ADKTheme.Spacing.lg).padding(.vertical, ADKTheme.Spacing.md)
+    }
+
+    private var lifetimeCard: some View {
+        SectionCard(padding: ADKTheme.Spacing.md) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HistoryCopy.lifetime).font(.callout).foregroundStyle(.adkText2)
+                Text(Formatting.bytes(model.lifetimeReclaimed)).font(.title.weight(.semibold)).foregroundStyle(.adkText)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .fixedSize()
+    }
+
+    private var filterPicker: some View {
+        Picker(ProcessControlCopy.historyFilterLabel, selection: $model.filter) {
+            Text(ProcessControlCopy.historyFilterAll).tag(HistoryModel.Filter.all)
+            Text(ProcessControlCopy.historyFilterProcesses).tag(HistoryModel.Filter.processes)
+        }
+        .pickerStyle(.segmented).fixedSize()
+    }
+
+    private var revealButton: some View {
+        Button(HistoryCopy.revealLog) { model.revealLog() }.fixedSize()
+    }
+
+    private var exportButton: some View {
+        Button { exportCSV() } label: { Label(HistoryCopy.exportCSV, systemImage: "square.and.arrow.up") }
+            .fixedSize()
+            .disabled(model.runs.isEmpty)
     }
 
     @ViewBuilder private var content: some View {
@@ -82,7 +120,13 @@ struct HistoryView: View {
                 if model.runs.isEmpty {
                     StateView(kind: .empty, symbol: "clock.arrow.circlepath", title: HistoryCopy.emptyTitle, message: HistoryCopy.emptyMessage)
                 } else {
-                    HSplitView { runList.frame(minWidth: 260, idealWidth: 300); detail.frame(minWidth: 360) }
+                    // Not an HSplitView: nested inside the app's split view it can produce an AppKit constraint loop
+                    // (as in Worktrees and Uninstaller).
+                    HStack(spacing: 0) {
+                        runList.frame(minWidth: WindowLayout.historyListMinWidth, idealWidth: 300, maxWidth: 360)
+                        Divider()
+                        detail.frame(minWidth: WindowLayout.historyDetailMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
         }
