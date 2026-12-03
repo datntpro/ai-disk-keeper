@@ -49,9 +49,6 @@ final class LiveAppIdentityResolver: AppIdentityResolving {
             if title.hasSuffix(".app") { title.removeLast(4) }
             return AppIdentity(id: app, name: title, icon: NSWorkspace.shared.icon(forFile: app))
         }
-        if let running = NSRunningApplication(processIdentifier: pid), let title = running.localizedName {
-            return AppIdentity(id: path ?? "pid:\(pid)", name: title, icon: running.icon)
-        }
         return AppIdentity(id: path ?? "name:\(name)", name: name)
     }
 
