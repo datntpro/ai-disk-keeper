@@ -1,48 +1,32 @@
 import CoreGraphics
 import Observation
 
-/// Which side panes of the main window are shown. A narrow window gets only one of them; what the narrow window hid
-/// comes back when it is wide again.
+/// How the main window shows its inspector. A wide window docks it as a column (shown unless the user closed it).
+/// A narrow window never adds a column: the inspector opens on request as an overlay on the detail column, which
+/// changes no layout minimum.
 @MainActor @Observable
 final class WindowPanes {
-    private(set) var sidebarShown = true
-    /// Starts hidden until the window width is known, so the first layout is never over-constrained.
-    private(set) var inspectorShown = false
-    @ObservationIgnored private var inspectorWanted = true
-    @ObservationIgnored private var sidebarAutoHidden = false
-    @ObservationIgnored private var width: CGFloat?
+    /// Until the window width is known: narrow, so the first layout is never over-constrained.
+    private(set) var isNarrow = true
+    private var wantsDocked = true
+    private var overlayOpen = false
 
-    private var isNarrow: Bool { (width ?? 0) < WindowLayout.bothSidePanesMinWidth }
+    /// Laid-out frames in the window's content (for tests): the module content, and the overlay inspector.
+    @ObservationIgnored var contentFrame: CGRect = .zero
+    @ObservationIgnored var overlayFrame: CGRect = .zero
 
-    func windowResized(to newWidth: CGFloat) {
-        width = newWidth
-        if isNarrow {
-            if sidebarShown, inspectorShown { inspectorShown = false }
-        } else {
-            if sidebarAutoHidden { sidebarShown = true; sidebarAutoHidden = false }
-            if inspectorShown != inspectorWanted { inspectorShown = inspectorWanted }
-        }
+    var dockedInspectorShown: Bool { !isNarrow && wantsDocked }
+    var overlayInspectorShown: Bool { isNarrow && overlayOpen }
+    var inspectorShown: Bool { dockedInspectorShown || overlayInspectorShown }
+
+    func windowResized(to width: CGFloat) {
+        let narrow = width < WindowLayout.dockedInspectorMinWidth
+        guard narrow != isNarrow else { return }
+        isNarrow = narrow
+        overlayOpen = false
     }
 
-    /// The user (toolbar button, or the system) shows or hides the inspector.
     func setInspector(_ shown: Bool) {
-        guard shown != inspectorShown else { return }
-        inspectorWanted = shown
-        if shown, isNarrow, sidebarShown {
-            sidebarShown = false   // before the inspector appears: never all three at once
-            sidebarAutoHidden = true
-        }
-        inspectorShown = shown
-        if !shown, sidebarAutoHidden {
-            sidebarShown = true
-            sidebarAutoHidden = false
-        }
-    }
-
-    func setSidebar(_ shown: Bool) {
-        guard shown != sidebarShown else { return }
-        sidebarAutoHidden = false
-        if shown, isNarrow, inspectorShown { inspectorShown = false }
-        sidebarShown = shown
+        if isNarrow { overlayOpen = shown } else { wantsDocked = shown }
     }
 }

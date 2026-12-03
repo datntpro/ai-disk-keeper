@@ -14,17 +14,20 @@ struct SidebarView: View {
     var body: some View {
         @Bindable var navigation = ctx.suite.navigation
         let sections = ModuleRegistry.sections(includeDisabled: ModuleRegistry.showsUnbuilt)
-        List(selection: $navigation.selection) {
-            ForEach(sections, id: \.0) { section, modules in
-                if let title = section.title {
-                    Section(title, isExpanded: expanded(section)) { rows(section, modules) }
-                } else {
-                    Section { rows(section, modules) }
+        // The footer sits below the list, not in a `safeAreaInset`: on macOS 26 rows scrolled visibly under the gauge.
+        VStack(spacing: 0) {
+            List(selection: $navigation.selection) {
+                ForEach(sections, id: \.0) { section, modules in
+                    if let title = section.title {
+                        Section(title, isExpanded: expanded(section)) { rows(section, modules) }
+                    } else {
+                        Section { rows(section, modules) }
+                    }
                 }
             }
+            .listStyle(.sidebar)
+            SidebarFooter(ctx: ctx)
         }
-        .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) { SidebarFooter(ctx: ctx) }
     }
 
     @ViewBuilder private func rows(_ section: ModuleSection, _ modules: [ModuleDescriptor]) -> some View {

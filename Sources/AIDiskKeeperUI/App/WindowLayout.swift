@@ -1,8 +1,9 @@
 import CoreGraphics
 
-/// Widths of the main window and its three columns. The window must fit a 1024-pt screen (11" MacBook Air, scaled
-/// displays, VMs). Three panes do NOT fit there (AppKit throws a constraint-loop exception when they are forced), so
-/// below `bothSidePanesMinWidth` only one of sidebar / inspector is shown (`WindowPanes`).
+/// Widths of the main window and its columns. The window must fit a 1024-pt screen (11" MacBook Air, scaled
+/// displays, VMs). A system inspector column does not fit there: the split view keeps demanding room for all columns
+/// (even a collapsed sidebar), clipping content or throwing an AppKit constraint-loop exception. So below
+/// `dockedInspectorMinWidth` the inspector floats over the detail column instead (`WindowPanes`).
 enum WindowLayout {
     static let sidebarMinWidth: CGFloat = 190
     static let sidebarIdealWidth: CGFloat = 220
@@ -11,7 +12,7 @@ enum WindowLayout {
     static let inspectorIdealWidth: CGFloat = 300
     static let inspectorMaxWidth: CGFloat = 320
     /// Widest sidebar + narrowest detail + widest inspector, plus margin for dividers and the macOS 26 sidebar inset.
-    static let bothSidePanesMinWidth: CGFloat = 1160
+    static let dockedInspectorMinWidth: CGFloat = 1200
     static let defaultWindowSize = CGSize(width: 1200, height: 760)
     /// Every module view must lay out inside this (`NarrowWidthRenderTests`).
     static let detailMinWidth: CGFloat = 540

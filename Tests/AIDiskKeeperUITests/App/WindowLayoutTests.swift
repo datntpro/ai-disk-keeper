@@ -11,52 +11,43 @@ final class WindowLayoutTests: XCTestCase {
 
     // MARK: Width arithmetic
 
-    func testEveryShownCombinationFits() {
+    func testColumnWidthsFit() {
         let dividers: CGFloat = 2
-        // One side pane at its widest, in the narrowest window.
         XCTAssertLessThanOrEqual(WindowLayout.sidebarMaxWidth + WindowLayout.detailMinWidth + dividers, WindowLayout.windowMinWidth)
-        XCTAssertLessThanOrEqual(WindowLayout.inspectorMaxWidth + WindowLayout.detailMinWidth + dividers, WindowLayout.windowMinWidth)
-        // Both side panes at their widest, at the threshold.
         XCTAssertLessThanOrEqual(WindowLayout.sidebarMaxWidth + WindowLayout.detailMinWidth + WindowLayout.inspectorMaxWidth + dividers,
-                                 WindowLayout.bothSidePanesMinWidth)
-        XCTAssertLessThanOrEqual(WindowLayout.bothSidePanesMinWidth, WindowLayout.defaultWindowSize.width)
+                                 WindowLayout.dockedInspectorMinWidth)
+        XCTAssertLessThanOrEqual(WindowLayout.inspectorIdealWidth, WindowLayout.detailMinWidth, "the overlay fits the detail column")
+        XCTAssertLessThanOrEqual(WindowLayout.dockedInspectorMinWidth, WindowLayout.defaultWindowSize.width)
     }
 
     // MARK: Panes
 
-    func testNarrowWindowNeverShowsBothSidePanes() {
+    func testNarrowWindowOnlyEverOverlaysTheInspector() {
         let p = WindowPanes()
         p.windowResized(to: narrow)
-        XCTAssertTrue(p.sidebarShown)
-        XCTAssertFalse(p.inspectorShown)
+        XCTAssertFalse(p.inspectorShown, "closed until asked for")
         p.setInspector(true)
-        XCTAssertTrue(p.inspectorShown)
-        XCTAssertFalse(p.sidebarShown)
-        p.setSidebar(true)
-        XCTAssertTrue(p.sidebarShown)
-        XCTAssertFalse(p.inspectorShown)
-        p.setInspector(true)
+        XCTAssertTrue(p.overlayInspectorShown)
+        XCTAssertFalse(p.dockedInspectorShown)
         p.setInspector(false)
-        XCTAssertTrue(p.sidebarShown, "closing the inspector brings back the sidebar it displaced")
+        XCTAssertFalse(p.inspectorShown)
     }
 
-    func testPanesFollowTheWindowWidth() {
+    func testInspectorFollowsTheWindowWidth() {
         let p = WindowPanes()
         p.windowResized(to: wide)
-        XCTAssertTrue(p.sidebarShown && p.inspectorShown)
+        XCTAssertTrue(p.dockedInspectorShown)
         p.windowResized(to: narrow)
-        XCTAssertTrue(p.sidebarShown)
         XCTAssertFalse(p.inspectorShown)
+        p.setInspector(true)
         p.windowResized(to: wide)
-        XCTAssertTrue(p.sidebarShown && p.inspectorShown, "auto-hidden panes return")
+        XCTAssertTrue(p.dockedInspectorShown)
+        XCTAssertFalse(p.overlayInspectorShown)
         p.setInspector(false)
         p.windowResized(to: narrow)
+        XCTAssertFalse(p.inspectorShown, "the overlay does not survive a trip through wide")
         p.windowResized(to: wide)
-        XCTAssertFalse(p.inspectorShown, "a pane the user closed stays closed")
-        p.setSidebar(false)
-        p.windowResized(to: narrow)
-        p.windowResized(to: wide)
-        XCTAssertFalse(p.sidebarShown, "a pane the user closed stays closed")
+        XCTAssertFalse(p.dockedInspectorShown, "a column the user closed stays closed")
     }
 
     // MARK: Frame clamping
@@ -110,38 +101,51 @@ final class WindowLayoutTests: XCTestCase {
 
     private func spin() { RunLoop.main.run(until: Date().addingTimeInterval(0.3)) }
 
-    /// The reported crash: narrowest window, Cleanup History, inspector turned on. An AppKit constraint-loop
-    /// exception takes the test process down, so surviving is the assertion; the size checks catch overflow.
-    func testNarrowWindowSurvivesPaneTogglesOnEveryModuleInBothLanguages() {
+    /// The reported failures: at a narrow width, turning the inspector on crashed (Cleanup History) or left the content
+    /// wider than the window, clipped on both sides. An AppKit constraint-loop exception takes the test process down;
+    /// the frame checks catch clipping (the window itself does not grow when content overflows it).
+    func testNarrowWindowContentStaysInsideTheWindowWithTheInspectorOn() {
         defer { L10n.apply(.en) }
         for language in [AppLanguage.en, .vi] {
             L10n.apply(language)
-            let env = environment()
-            env.settings.setOnboardingCompleted(true)   // no sheet over the window
-            let models = AppModels(env: env)
-            let panes = WindowPanes()
-            let size = CGSize(width: WindowLayout.windowMinWidth, height: 680)
-            let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
-                                  styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
-            window.contentViewController = NSHostingController(rootView: RootView(models: models, panes: panes))
-            window.setContentSize(size)
-            window.orderFrontRegardless()
-            spin()
-            for module in [ModuleID.history, .worktrees, .overview] {
-                models.suite.navigation.selection = SidebarSelection(module: module)
+            for width in [WindowLayout.windowMinWidth, 1024] {
+                let env = environment()
+                env.settings.setOnboardingCompleted(true)   // no sheet over the window
+                let models = AppModels(env: env)
+                let panes = WindowPanes()
+                let size = CGSize(width: width, height: 640)
+                let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
+                                      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.contentViewController = NSHostingController(rootView: RootView(models: models, panes: panes))
+                window.setContentSize(size)
+                window.orderFrontRegardless()
                 spin()
-                for shown in [true, false, true] {
-                    panes.setInspector(shown)
+                for module in [ModuleID.history, .worktrees, .overview] {
+                    models.suite.navigation.selection = SidebarSelection(module: module)
                     spin()
-                    window.layoutIfNeeded()
-                    XCTAssertFalse(panes.sidebarShown && panes.inspectorShown, "\(language) \(module)")
+                    for shown in [true, false, true] {
+                        panes.setInspector(shown)
+                        spin()
+                        window.layoutIfNeeded()
+                        let what = "\(language) \(module) \(width) inspector=\(shown)"
+                        let limit = window.frame.width
+                        XCTAssertLessThanOrEqual(limit, size.width + 0.5, "window grew: \(what)")
+                        XCTAssertEqual(panes.overlayInspectorShown, shown, what)
+                        XCTAssertFalse(panes.dockedInspectorShown, what)
+                        let content = panes.contentFrame
+                        XCTAssertGreaterThanOrEqual(content.width, WindowLayout.detailMinWidth - 0.5, "no layout report: \(what)")
+                        XCTAssertGreaterThanOrEqual(content.minX, -0.5, "clipped on the left: \(what) \(content)")
+                        XCTAssertLessThanOrEqual(content.maxX, limit + 0.5, "clipped on the right: \(what) \(content)")
+                        if shown {
+                            let overlay = panes.overlayFrame
+                            XCTAssertGreaterThanOrEqual(overlay.minX, content.minX - 0.5, "\(what) \(overlay)")
+                            XCTAssertLessThanOrEqual(overlay.maxX, limit + 0.5, "inspector clipped: \(what) \(overlay)")
+                        }
+                    }
                 }
-                panes.setSidebar(true)
-                spin()
+                window.close()
             }
-            XCTAssertLessThanOrEqual(window.frame.width, size.width + 0.5, "\(language): content forced the window wider")
-            window.close()
         }
     }
 }

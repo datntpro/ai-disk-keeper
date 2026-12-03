@@ -53,19 +53,22 @@ public struct RootView: View {
 
     private var mainContent: some View {
         let ctx = context
-        return NavigationSplitView(columnVisibility: sidebarVisibility) {
+        return NavigationSplitView {
             SidebarView(ctx: ctx)
                 .navigationSplitViewColumnWidth(min: WindowLayout.sidebarMinWidth, ideal: WindowLayout.sidebarIdealWidth,
                                                 max: WindowLayout.sidebarMaxWidth)
         } detail: {
             VStack(spacing: 0) {
                 content(ctx)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .reportFrame { panes.contentFrame = $0 }
+                    .overlay(alignment: .trailing) { if panes.overlayInspectorShown { overlayInspector(ctx) } }
                 Divider()
                 ScanStatusBar(scan: scan, care: care)
             }
             .frame(minWidth: WindowLayout.detailMinWidth)
         }
-        .inspector(isPresented: inspectorVisibility) {
+        .inspector(isPresented: dockedInspector) {
             inspector(ctx)
                 .inspectorColumnWidth(min: WindowLayout.inspectorMinWidth, ideal: WindowLayout.inspectorIdealWidth,
                                       max: WindowLayout.inspectorMaxWidth)
@@ -74,7 +77,7 @@ public struct RootView: View {
             ScanToolbar(scan: scan, care: care)
             CleanupToolbar(scan: scan, selection: cleanupSelection, holder: env.cleanup, onReview: startReview)
             ToolbarItem {
-                Button { inspectorVisibility.wrappedValue.toggle() } label: { Label(loc("toolbar.details", "Details"), systemImage: "sidebar.trailing") }
+                Button { panes.setInspector(!panes.inspectorShown) } label: { Label(loc("toolbar.details", "Details"), systemImage: "sidebar.trailing") }
                     .help(loc("toolbar.details.help", "Show or hide the detail pane"))
                     .accessibilityLabel(loc("toolbar.details.a11y", "Toggle detail pane"))
             }
@@ -110,16 +113,24 @@ public struct RootView: View {
         }
     }
 
-    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
-        Binding(get: { panes.sidebarShown ? .all : .detailOnly },
-                set: { v in withoutAnimation { panes.setSidebar(v != .detailOnly) } })
+    /// The system also writes this binding when it collapses the column; in a narrow window that must not replace the
+    /// user's wide-window choice.
+    private var dockedInspector: Binding<Bool> {
+        Binding(get: { panes.dockedInspectorShown },
+                set: { shown in if !panes.isNarrow { panes.setInspector(shown) } })
     }
 
-    private var inspectorVisibility: Binding<Bool> {
-        Binding(get: { panes.inspectorShown }, set: { v in withoutAnimation { panes.setInspector(v) } })
+    /// The narrow window's inspector: floats over the trailing side of the module content (see `WindowPanes`).
+    private func overlayInspector(_ ctx: ModuleContext) -> some View {
+        inspector(ctx)
+            .frame(width: WindowLayout.inspectorIdealWidth)
+            .frame(maxHeight: .infinity)
+            .background(.adkSurface)
+            .overlay(alignment: .leading) { Rectangle().fill(.adkLine).frame(width: ADKTheme.hairline) }
+            .reportFrame { panes.overlayFrame = $0 }
     }
 
-    /// Two panes swapping places must land in one layout pass, not animate through a three-pane state.
+    /// A resize that moves the inspector between column and overlay lands in one layout pass.
     private func withoutAnimation(_ change: () -> Void) {
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -173,5 +184,15 @@ public struct RootView: View {
             AccessibilityNotification.Announcement(loc("status.stopped", "Scan stopped. Results are partial.")).post()
         default: break
         }
+    }
+}
+
+private extension View {
+    /// Calls `report` with this view's frame in the window's content whenever it is laid out.
+    func reportFrame(_ report: @escaping (CGRect) -> Void) -> some View {
+        background(GeometryReader { proxy in
+            let frame = proxy.frame(in: .global)
+            Color.clear.onAppear { report(frame) }.onChange(of: frame) { _, new in report(new) }
+        })
     }
 }
