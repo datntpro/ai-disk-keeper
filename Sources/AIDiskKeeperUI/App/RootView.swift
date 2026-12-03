@@ -1,3 +1,4 @@
+import AppKit
 import DiskKeeperCore
 import SwiftUI
 
@@ -118,11 +119,12 @@ public struct RootView: View {
         }
     }
 
-    /// The system also writes this binding when it collapses the column; in a narrow window that must not replace the
-    /// user's wide-window choice.
+    /// The system also writes this binding. Only a write made while a mouse button is down (the user dragging the
+    /// column shut) is a choice: on macOS 15 it writes back the previous state after a programmatic change, which
+    /// undid the change. In a narrow window nothing replaces the user's wide-window choice.
     private var dockedInspector: Binding<Bool> {
         Binding(get: { panes.dockedInspectorShown },
-                set: { shown in if !panes.isNarrow { panes.setInspector(shown) } })
+                set: { shown in if !panes.isNarrow, NSEvent.pressedMouseButtons != 0 { panes.setInspector(shown) } })
     }
 
     /// The narrow window's inspector: floats over the trailing side of the module content (see `WindowPanes`).

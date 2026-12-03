@@ -149,6 +149,7 @@ final class WindowLayoutTests: XCTestCase {
             for shown in [true, false, true] {
                 panes.setInspector(shown)
                 spin()
+                if docked, shown { waitForColumn(panes, in: window) }
                 window.layoutIfNeeded()
                 let what = "\(language) \(module) \(width) inspector=\(shown)"
                 XCTAssertLessThanOrEqual(window.frame.width, width + 0.5, "window grew: \(what)")
@@ -167,6 +168,17 @@ final class WindowLayoutTests: XCTestCase {
                     XCTAssertLessThanOrEqual(content.maxX, inspector.minX + 1, "column over content: \(what) \(content) \(inspector)")
                 }
             }
+        }
+    }
+
+    /// The system slides the docked column in; on a slow CI runner that takes longer than one `spin`.
+    private func waitForColumn(_ panes: WindowPanes, in window: NSWindow) {
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            window.layoutIfNeeded()
+            if let c = frame(panes.contentProbe, in: window), let i = frame(panes.inspectorProbe, in: window),
+               i.maxX <= window.frame.width + 0.5, c.maxX <= i.minX + 1 { return }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         }
     }
 
