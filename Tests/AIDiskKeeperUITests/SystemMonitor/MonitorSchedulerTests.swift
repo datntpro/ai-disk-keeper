@@ -1,4 +1,6 @@
+import AppKit
 import DiskKeeperCore
+import SwiftUI
 import XCTest
 @testable import AIDiskKeeperUI
 
@@ -101,6 +103,74 @@ final class MonitorSchedulerTests: XCTestCase {
         r.monitor.setPopoverOpen(true)
         await r.scheduler.tick()
         XCTAssertEqual(r.counter.count("cpu"), 1)
+    }
+
+    /// The popover opens before its panel is ordered in, and opening triggers an immediate tick.
+    func testOpeningThePopoverIsNotUndoneByTheImmediateTick() async {
+        let r = MonitorRig()
+        let window = FakePopoverWindow()
+        r.monitor.popoverWindow = window
+        r.monitor.setPopoverOpen(true)
+        await r.scheduler.tick()
+        XCTAssertTrue(r.monitor.popoverOpen)
+        r.time.now += MonitorScheduler.popoverHiddenGrace + .seconds(1)
+        await r.scheduler.tick()
+        XCTAssertFalse(r.monitor.popoverOpen, "a window that stays hidden still closes the demand")
+    }
+
+    func testAReopenGetsItsOwnGracePeriod() async {
+        let r = MonitorRig()
+        let window = FakePopoverWindow()
+        r.monitor.popoverWindow = window
+        r.monitor.setPopoverOpen(true)
+        await r.scheduler.tick()
+        r.monitor.setPopoverOpen(false)
+        r.time.now += .seconds(10)
+        r.monitor.setPopoverOpen(true)   // no tick in between: the old "hidden since" must not count
+        await r.scheduler.tick()
+        XCTAssertTrue(r.monitor.popoverOpen)
+    }
+
+    func testAVisibleWindowIsNeverClosedByTheWatchdog() async {
+        let r = MonitorRig()
+        let window = FakePopoverWindow()
+        window.shown = true
+        r.monitor.popoverWindow = window
+        r.monitor.setPopoverOpen(true)
+        for _ in 0..<4 { await r.scheduler.tick(); r.time.now += .seconds(2) }
+        XCTAssertTrue(r.monitor.popoverOpen)
+    }
+
+    func testReopenAfterWatchdogCloseShowsContent() async {
+        let r = MonitorRig()
+        let env = AppEnvironment(pathEnvironment: PathEnvironment(home: "/Users/tester", temporaryDirectory: "/tmp"),
+                                 makeScanEngine: { FakeScanEngine(.scripted([])) })
+        let host = NSHostingView(rootView: MenuBarPopover(model: r.menuBar, monitor: r.monitor, suite: SuiteModel(env: env)))
+        let window = FakePopoverWindow()
+        window.contentView = host
+        // Sleep, don't spin the run loop: an async main-actor test must yield for `DispatchQueue.main.async` to run.
+        func spin() async { host.layoutSubtreeIfNeeded(); try? await Task.sleep(for: .milliseconds(150)); host.layoutSubtreeIfNeeded() }
+        await spin()
+        XCTAssertTrue(r.monitor.popoverWindow === window)
+
+        r.monitor.setPopoverOpen(true)
+        await r.scheduler.tick()
+        r.time.now += .seconds(3)
+        await r.scheduler.tick()
+        XCTAssertFalse(r.monitor.popoverOpen)
+        await spin()
+        let before = PopoverProbe.contentEvaluations
+
+        window.shown = true
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        XCTAssertTrue(r.monitor.popoverOpen)
+        await spin()
+        XCTAssertGreaterThan(PopoverProbe.contentEvaluations, before)
+
+        NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: window)
+        XCTAssertFalse(r.monitor.popoverOpen)
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        XCTAssertTrue(r.monitor.popoverOpen)
     }
 
     func testOneLoopOnly() async {

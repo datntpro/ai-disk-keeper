@@ -20,10 +20,10 @@ struct ADKProminentButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: ADKTheme.Radius.sm, style: .continuous)
         configuration.label
-            .font(.body.weight(.medium))
+            .font(controlSize == .large ? .title3.weight(.semibold) : .body.weight(.medium))
             .foregroundStyle(Color.adkOnAccent)
-            .padding(.horizontal, controlSize == .small ? 8 : 12)
-            .padding(.vertical, controlSize == .small ? 3 : 5)
+            .padding(.horizontal, controlSize == .small ? 8 : controlSize == .large ? 18 : 12)
+            .padding(.vertical, controlSize == .small ? 3 : controlSize == .large ? 9 : 5)
             .background(shape.fill(configuration.isPressed ? Color.adkAccentHover : Color.adkAccent))
             .contentShape(shape)
             .opacity(isEnabled ? 1 : 0.4)

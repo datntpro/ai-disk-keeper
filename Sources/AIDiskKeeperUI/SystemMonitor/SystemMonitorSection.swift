@@ -2,16 +2,71 @@ import AppKit
 import DiskKeeperCore
 import SwiftUI
 
-/// Captures the hosting window so a missed `.onDisappear` can't leave the 2 s sampling on.
+/// Captures the hosting window and reports when it is really on screen. The window, not `.onAppear`, is the truth:
+/// `.onAppear` fires before the `MenuBarExtra` panel is ordered in, and is not repeated while the panel stays up.
 struct WindowAccessor: NSViewRepresentable {
     let onWindow: (NSWindow?) -> Void
+    let onShown: (Bool) -> Void
+
+    func makeCoordinator() -> WindowShownObserver { WindowShownObserver() }
     func makeNSView(context: Context) -> NSView {
         let v = NSView()
-        DispatchQueue.main.async { onWindow(v.window) }
+        capture(v, context.coordinator)
         return v
     }
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { onWindow(nsView.window) }
+    func updateNSView(_ nsView: NSView, context: Context) { capture(nsView, context.coordinator) }
+    static func dismantleNSView(_ nsView: NSView, coordinator: WindowShownObserver) { coordinator.stop() }
+
+    private func capture(_ view: NSView, _ observer: WindowShownObserver) {
+        DispatchQueue.main.async {
+            onWindow(view.window)
+            observer.observe(view.window, onShown: onShown)
+        }
+    }
+}
+
+/// Turns a window's visibility notifications into one "is it shown" callback.
+@MainActor
+final class WindowShownObserver {
+    private weak var window: NSWindow?
+    private var tokens: [NSObjectProtocol] = []
+    private var onShown: ((Bool) -> Void)?
+
+    /// Ordered in and not fully covered.
+    static func isShown(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
+
+    func observe(_ new: NSWindow?, onShown: @escaping (Bool) -> Void) {
+        self.onShown = onShown
+        guard let new, new !== window else { return }
+        removeTokens()
+        window = new
+        add(NSWindow.didChangeOcclusionStateNotification, new) { Self.isShown($0) }
+        // A key window is on screen even if its occlusion state has not caught up yet.
+        add(NSWindow.didBecomeKeyNotification, new) { _ in true }
+        // `isVisible` is still true while closing.
+        add(NSWindow.willCloseNotification, new) { _ in false }
+        // Already up when captured. Never report "hidden" here: the panel may simply not be ordered in yet.
+        if Self.isShown(new) { onShown(true) }
+    }
+
+    func stop() {
+        removeTokens()
+        window = nil
+        onShown = nil
+    }
+
+    private func add(_ name: Notification.Name, _ window: NSWindow, _ shown: @escaping @MainActor @Sendable (NSWindow) -> Bool) {
+        tokens.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let window = self.window else { return }
+                self.onShown?(shown(window))
+            }
+        })
+    }
+
+    private func removeTokens() {
+        for t in tokens { NotificationCenter.default.removeObserver(t) }
+        tokens = []
     }
 }
 

@@ -59,6 +59,36 @@ final class OverviewRenderTests: XCTestCase {
         for s in [ColorScheme.light, .dark] { render(view(stopped, storage), scheme: s, "stopped") }
     }
 
+    /// Owner QA: the Clean Safe button was too small to find. It is prominent in results and must not truncate in the
+    /// narrowest hero: a 1024-pt window with the sidebar at its minimum.
+    func testCleanSafeCTAFitsTheHeroAtA1024PointWindow() async {
+        let storage = await storage()
+        let rig = CareRig()
+        let item = ItemFixtures.item("cache", size: 888_880_000_000)
+        await rig.begin()
+        await rig.send(CareFix.started(), .stageStarted(.rules), .scanEvent(.rules, CareFix.ruleStarted),
+                       .scanEvent(.rules, .itemFound(item)), .scanEvent(.rules, .finished(ItemFixtures.result([item]))),
+                       .finished(CareFix.report(safe: 888_880_000_000)))
+        await rig.waitUntil { rig.model.phase == .results && rig.scan.phase == .finished }
+
+        let window = CGSize(width: 1024, height: 640)
+        let heroWidth = window.width - WindowLayout.sidebarMinWidth - 2 * ADKTheme.Spacing.xl
+        let textColumn = heroWidth - 2 * ADKTheme.Spacing.xl - 88 - ADKTheme.Spacing.xl
+        for language in [AppLanguage.en, .vi] {
+            L10n.apply(language)
+            defer { L10n.apply(.en) }
+            guard let title = CareHero.cleanSafeTitle(rig.model) else { return XCTFail("no CTA in results") }
+            let ideal = NSHostingView(rootView: CareHero.CleanSafeCTA(title: title, defaultAction: true, action: {}).fixedSize()).fittingSize
+            XCTAssertGreaterThan(ideal.height, 28, "a large button")
+            XCTAssertLessThanOrEqual(ideal.width, textColumn, "\(language) \(title) truncates")
+            let hero = CareHero(model: rig.model, storage: storage, showFirstRunNote: false, onReview: {}, onCleanSafe: {})
+            for scheme in [ColorScheme.light, .dark] {
+                let r = ImageRenderer(content: hero.frame(width: heroWidth).environment(\.colorScheme, scheme).background(.adkBg))
+                XCTAssertNotNil(r.cgImage, "\(language) \(scheme)")
+            }
+        }
+    }
+
     func testHeroAtLargeTextRenders() async {
         let storage = await storage()
         let rig = CareRig()

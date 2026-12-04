@@ -1,3 +1,4 @@
+import AppKit
 import DiskKeeperCore
 import Foundation
 import XCTest
@@ -103,4 +104,16 @@ typealias XCTestCaseHost = AnyObject
 
 extension CallCounter {
     func reset(_ k: String) { lock.lock(); counts[k] = 0; lock.unlock() }
+}
+
+/// Stands in for the `MenuBarExtra` panel: the test decides whether it is on screen.
+final class FakePopoverWindow: NSWindow {
+    var shown = false
+    override var isVisible: Bool { shown }
+    override var occlusionState: NSWindow.OcclusionState { shown ? .visible : [] }
+
+    convenience init() {
+        self.init(contentRect: NSRect(x: 0, y: 0, width: 320, height: 600), styleMask: [.borderless], backing: .buffered, defer: true)
+        isReleasedWhenClosed = false
+    }
 }

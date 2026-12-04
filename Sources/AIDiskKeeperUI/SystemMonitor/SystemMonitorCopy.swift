@@ -111,6 +111,9 @@ enum SystemMonitorCopy {
         case .liveStrata: loc("settings.sysmon.layout.strata", "Live strata")
         }
     }
+    static var notchNote: String {
+        loc("settings.sysmon.notchNote", "On Macs with a notch, macOS hides menu bar items that don't fit next to it. If the item disappears, choose Glyph or Live strata, or show fewer metrics.")
+    }
     static func layoutLine(_ name: String) -> String { loc("settings.sysmon.layout", "Layout: \(name)") }
     static func layoutLineWhy(_ name: String) -> String {
         loc("settings.sysmon.layout.why", "Layout: \(name), because there are too many metrics for the bar width")

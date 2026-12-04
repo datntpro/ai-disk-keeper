@@ -17,6 +17,8 @@ final class SystemMonitorModel {
     private(set) var labelImage: NSImage
     private(set) var labelAccessibility: String = ""
     private(set) var popoverOpen = false
+    /// Counts opens, so the scheduler's watchdog restarts its grace period on every reopen.
+    @ObservationIgnored private(set) var popoverOpenings = 0
     var topProcessesExpanded = false { didSet { if oldValue != topProcessesExpanded { demandChanged() } } }
 
     let settings: SettingsModel
@@ -81,6 +83,7 @@ final class SystemMonitorModel {
     func setPopoverOpen(_ open: Bool) {
         guard popoverOpen != open else { return }
         popoverOpen = open
+        if open { popoverOpenings += 1 }
         if !open { topProcessesExpanded = false }
         demandChanged()
     }

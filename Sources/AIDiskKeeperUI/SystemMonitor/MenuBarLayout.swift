@@ -5,14 +5,17 @@ import Foundation
 /// The menu bar item's width budget and step-down rules. Pure: the label and the Settings width preview call the
 /// same function, so they can't disagree.
 enum MenuBarLayout {
-    static let budget: CGFloat = 140
+    /// A safety cap against absurd widths, not a design limit: all four metrics must lay out as chosen in en and vi
+    /// (`testAllMetricsFitAtFullLayoutInEnAndVi`). The menu bar item is variable-width, so macOS itself imposes none.
+    /// Measured worst case with all four metrics: Readout 295 pt, Ridge 337 pt.
+    static let budget: CGFloat = 360
     static let glyphWidth: CGFloat = 18
     static let markWidth: CGFloat = 10
     static let ridgeWidth: CGFloat = 24
     static let spacing: CGFloat = 3
     static let separatorWidth: CGFloat = 1
     // The `spacing` gap on each side of a separator already keeps a full "100%" clear of the line, so the cell stays
-    // `separatorWidth` wide and the T50 width budget behaviour is unchanged.
+    // `separatorWidth` wide.
 
     /// The widest string each cell can show, so digits never move the item.
     /// Widest `Formatting.bytes` outputs (two decimals, every unit, English and Vietnamese). Measured, never guessed.

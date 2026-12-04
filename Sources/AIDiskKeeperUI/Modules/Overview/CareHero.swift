@@ -13,6 +13,14 @@ struct CareHero: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The prominent "Clean Safe" button's title, with exactly the bytes it pre-selects; nil while there is nothing
+    /// to clean (before, scanning, stopped, or no Safe items), when the small disabled button stands in.
+    static func cleanSafeTitle(_ model: CareScanModel) -> String? {
+        let bytes = model.safeBulkBytes
+        guard model.phase == .results, bytes > 0 else { return nil }
+        return OverviewCopy.cleanSafeCTA(Formatting.bytes(bytes))
+    }
+
     /// Under Reduce Motion there is no sweep: a static ring with the percentage as text.
     static func ringStyle(reduceMotion: Bool) -> RingStyle { reduceMotion ? .static : .sweep }
 
@@ -80,31 +88,57 @@ struct CareHero: View {
                         .contentTransition(.numericText())
                         .animation(StrataMotion.animation(reduceMotion: reduceMotion), value: headlineValue)
                     Text(subtitle).font(.callout).foregroundStyle(.adkText2).fixedSize(horizontal: false, vertical: true)
+                    // Right under the number the eye lands on; side by side, or stacked when narrow.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: ADKTheme.Spacing.md) { cleanSafeRow }
+                        VStack(alignment: .leading, spacing: ADKTheme.Spacing.sm) { cleanSafeRow }
+                    }
+                    .padding(.vertical, ADKTheme.Spacing.xs)
                     if showFirstRunNote {
                         Text(loc("index.gate.message", "AI Disk Keeper reads folder sizes only, never file contents. macOS may ask for access to Desktop, Documents and Downloads; if you decline, those folders are shown as locked."))
                             .font(.caption).foregroundStyle(.adkText3).fixedSize(horizontal: false, vertical: true)
                     }
                     CarePhaseChips(model: model)
                         .padding(.top, ADKTheme.Spacing.xs)
-                    HStack(spacing: ADKTheme.Spacing.md) {
-                        Button(OverviewCopy.cleanSafe, action: onCleanSafe)
-                            .disabled(model.phase != .results || model.safeBulkBytes <= 0)
-                        if model.phase == .stopped {
-                            Label(OverviewCopy.stopped, systemImage: "pause.circle").font(.caption.weight(.medium))
-                                .foregroundStyle(.adkReviewInk)
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(.adkReviewSoft, in: Capsule())
-                        }
-                        if model.phase == .results, let line = model.growthLine {
-                            Label(line, systemImage: "chart.line.uptrend.xyaxis").font(.caption).foregroundStyle(.adkText2)
-                        }
-                    }
-                    .padding(.top, ADKTheme.Spacing.xs)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .background(.adkAccentSoft.opacity(0.35), in: RoundedRectangle(cornerRadius: ADKTheme.Radius.lg))
+    }
+
+    struct CleanSafeCTA: View {
+        let title: String
+        let defaultAction: Bool
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                Label(title, systemImage: "sparkles").lineLimit(1).minimumScaleFactor(0.85)
+            }
+            // Not `.borderedProminent`: AppKit would draw a white label on the light dark-mode accent.
+            // Return only opens the dry-run sheet; the sheet's confirm has its own shortcut.
+            .adkProminentButton(defaultAction: defaultAction)
+            .controlSize(.large)
+            .accessibilityHint(OverviewCopy.cleanSafeHint)
+        }
+    }
+
+    @ViewBuilder private var cleanSafeRow: some View {
+        if let title = Self.cleanSafeTitle(model) {
+            CleanSafeCTA(title: title, defaultAction: !model.startFailed, action: onCleanSafe)
+        } else {
+            Button(OverviewCopy.cleanSafe, action: onCleanSafe).disabled(true)
+        }
+        if model.phase == .stopped {
+            Label(OverviewCopy.stopped, systemImage: "pause.circle").font(.caption.weight(.medium))
+                .foregroundStyle(.adkReviewInk)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(.adkReviewSoft, in: Capsule())
+        }
+        if model.phase == .results, let line = model.growthLine {
+            Label(line, systemImage: "chart.line.uptrend.xyaxis").font(.caption).foregroundStyle(.adkText2)
+        }
     }
 
     /// The 88 pt circle: Scan (⌘R), Stop (Esc) while scanning, Review with the reviewable bytes in the results.
@@ -131,14 +165,16 @@ struct CareHero: View {
         }
 
         private func face(_ action: CareScanModel.PrimaryAction) -> some View {
-            Button { perform(action) } label: {
+            // In the results the circle only scrolls, so it steps back and leaves the accent fill to "Clean Safe".
+            let isReview = if case .review = action { true } else { false }
+            return Button { perform(action) } label: {
                 VStack(spacing: 1) {
                     Text(title(action)).font(.headline)
                     Text(caption(action)).font(.caption2).opacity(0.85).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                .foregroundStyle(.adkOnAccent)
+                .foregroundStyle(isReview ? .adkAccent : .adkOnAccent)
                 .frame(width: 88, height: 88)
-                .background(.adkAccent, in: Circle())
+                .background(isReview ? .adkAccentSoft : .adkAccent, in: Circle())
                 .overlay { ring }
                 .overlay { if increasedContrast { Circle().strokeBorder(.adkLineStrong, lineWidth: 2) } }
             }

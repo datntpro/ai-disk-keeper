@@ -46,7 +46,9 @@ final class MenuBarLayoutTests: XCTestCase {
     func testStepDownOrder() {
         let all = entries(MetricID.defaultOrder, upSmall: true)
         let readout = MenuBarLayout.layout(style: .readout, entries: all, measure: MenuBarLayout.measureText)
-        XCTAssertGreaterThan(readout.stepDown, 0, "four metrics don't fit as chosen")
+        XCTAssertEqual(readout.stepDown, 0, "all four metrics lay out as chosen")
+        XCTAssertEqual(readout.mode, .readout)
+        XCTAssertTrue(readout.cells.contains { $0.kind == .separator })
         // a roomy measure keeps step 0 with separators
         let narrow = MenuBarLayout.layout(style: .readout, entries: entries([.cpu]), measure: { _ in 20 })
         XCTAssertEqual(narrow.stepDown, 0)
@@ -57,9 +59,30 @@ final class MenuBarLayoutTests: XCTestCase {
         XCTAssertEqual(MenuBarLayout.layout(style: .liveStrata, entries: entries([.cpu]), measure: MenuBarLayout.measureText).mode, .strata)
     }
 
+    /// Owner QA: with every metric enabled the bar showed only the glyph. The worst-case (reserved) strings must fit as
+    /// chosen, with headroom, in both languages.
+    func testAllMetricsFitAtFullLayoutInEnAndVi() {
+        var s = AppSettings.defaults
+        for m in MetricID.defaultOrder { s.setMetric(m, inMenuBar: true) }
+        s.menuBarShowsFreeSpace = true
+        for language in [AppLanguage.en, .vi] {
+            L10n.apply(language)
+            defer { L10n.apply(.en) }
+            let entries = MenuBarLayout.previewEntries(s)
+            XCTAssertEqual(entries.count, MetricID.defaultOrder.count)
+            for style in MenuBarStyle.allCases where style != .glyph && style != .liveStrata {
+                let r = MenuBarLayout.layout(style: style, entries: entries, measure: MenuBarLayout.measureText,
+                                             measureDisk: MenuBarLayout.measureDiskText)
+                XCTAssertEqual(r.stepDown, 0, "\(style) \(language) width \(r.width)")
+                XCTAssertTrue(r.fits)
+                XCTAssertLessThanOrEqual(r.width, MenuBarLayout.budget - 20, "\(style) \(language)")
+            }
+        }
+    }
+
     func testStepOneDropsSeparatorsAndNegligibleUpload() {
         var found = false
-        for measureWidth in stride(from: 10.0, to: 60.0, by: 2.0) {
+        for measureWidth in stride(from: 10.0, to: 300.0, by: 2.0) {
             let r = MenuBarLayout.layout(style: .readout, entries: entries([.cpu, .memory, .network], upSmall: true), measure: { CGFloat($0.count) * CGFloat(measureWidth) / 10 })
             if r.stepDown == 1 {
                 found = true
@@ -146,7 +169,7 @@ final class MenuBarF5Tests: XCTestCase {
             XCTAssertTrue(two.fits)
 
             let three = layout(.readout, [.disk, .cpu, .memory], loc)
-            XCTAssertLessThanOrEqual(three.stepDown, 2, "Disk+CPU+Memory Readout never falls to Live strata (\(id))")
+            XCTAssertEqual(three.stepDown, 0, "Disk+CPU+Memory Readout is Full (\(id))")
             XCTAssertNotEqual(three.mode, .strata)
             XCTAssertTrue(three.fits)
 
