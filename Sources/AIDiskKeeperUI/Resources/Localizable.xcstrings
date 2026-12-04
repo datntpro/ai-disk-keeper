@@ -16995,6 +16995,22 @@
         }
       }
     },
+    "settings.sysmon.netApps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show apps using the network"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện ứng dụng dùng mạng"
+          }
+        }
+      }
+    },
     "settings.sysmon.notchNote" : {
       "localizations" : {
         "en" : {
@@ -20613,6 +20629,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bộ nhớ"
+          }
+        }
+      }
+    },
+    "sysmon.net.apps.a11y" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: download %@, upload %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: tải xuống %@, tải lên %@"
+          }
+        }
+      }
+    },
+    "sysmon.net.apps.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps using the network"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng đang dùng mạng"
+          }
+        }
+      }
+    },
+    "sysmon.net.apps.webkit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari & web views"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari & web view"
           }
         }
       }
