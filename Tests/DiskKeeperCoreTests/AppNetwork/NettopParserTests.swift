@@ -28,6 +28,12 @@ final class NettopParserTests: XCTestCase {
         ])
     }
 
+    /// A versioned binary name keeps its dots; only the last one precedes the pid.
+    func testDottedVersionName() {
+        XCTAssertEqual(NettopParser.parse(Data("2.1.330.47534,1,2,\n".utf8)),
+                       [NettopRow(pid: 47534, name: "2.1.330", bytesIn: 1, bytesOut: 2)])
+    }
+
     func testGarbageNeverFails() {
         XCTAssertEqual(NettopParser.parse(Data()), [])
         XCTAssertEqual(NettopParser.parse(Data([0xFF, 0xFE, 0x2C, 0x2C, 0x2C])), [])

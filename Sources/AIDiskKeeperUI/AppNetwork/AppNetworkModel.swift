@@ -57,13 +57,13 @@ final class AppNetworkModel {
 
     /// One reading. A failed one hides the rows and keeps the baseline (rates use the real elapsed time).
     func tick() async {
+        let now = clock()   // before the read, so nettop's own latency is not part of the window
         let sample = await sampler.sample()
         if Task.isCancelled { return }
         guard let sample else {
             rows = []
             return
         }
-        let now = clock()
         defer { baseline = (sample, now) }
         guard let baseline else { return }
         let rates = AppNetworkRanking.rates(previous: baseline.rows, current: sample, elapsed: now - baseline.at)

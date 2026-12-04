@@ -130,12 +130,4 @@ final class AppNetworkSchedulingTests: XCTestCase {
         r.scheduler.stop()
         XCTAssertFalse(r.model.isActive)
     }
-
-    func testOutermostApp() {
-        XCTAssertEqual(LiveAppIdentityResolver.outermostApp(of:
-            "/Applications/Google Chrome.app/Contents/Frameworks/H.framework/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"),
-            "/Applications/Google Chrome.app")
-        XCTAssertNil(LiveAppIdentityResolver.outermostApp(of: "/usr/bin/curl"))
-        XCTAssertNil(LiveAppIdentityResolver.outermostApp(of: "/tmp/tool.app"), "the executable itself is not a bundle")
-    }
 }

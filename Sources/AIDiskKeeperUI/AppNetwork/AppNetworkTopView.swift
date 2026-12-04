@@ -18,14 +18,20 @@ struct AppNetworkTopView: View {
 }
 
 struct AppNetworkRowView: View {
+    /// Fits the widest rate ("↓ 999 MB/s", caption, monospaced digits), measured in `AppNetworkRowWidthTests`.
+    static let rateWidth: CGFloat = 60
+    static let spacing: CGFloat = 6
+    static let iconSize: CGFloat = 16
+
     let row: AppNetworkModel.Row
     let units: NetworkUnits
 
     var body: some View {
-        HStack(spacing: 6) {
-            icon.frame(width: 16, height: 16)
-            Text(verbatim: row.usage.name).font(.callout).lineLimit(1).truncationMode(.middle).layoutPriority(1)
-            Spacer(minLength: 0)
+        HStack(spacing: Self.spacing) {
+            icon.frame(width: Self.iconSize, height: Self.iconSize)
+            // The name takes everything the fixed icon and rate columns leave.
+            Text(verbatim: row.usage.name).font(.callout).lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
             rate("↓ ", row.usage.down)
             rate("↑ ", row.usage.up)
         }
@@ -41,12 +47,12 @@ struct AppNetworkRowView: View {
         }
     }
 
-    /// Fixed-size and right-aligned, so a long name truncates and the columns line up.
+    /// Fixed-width and right-aligned, so the columns line up.
     private func rate(_ arrow: String, _ value: Double) -> some View {
         Text(verbatim: arrow + MonitorFormatting.rate(value, units: units))
             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            .lineLimit(1).fixedSize()
-            .frame(minWidth: 72, alignment: .trailing)
+            .lineLimit(1).minimumScaleFactor(0.85)
+            .frame(width: Self.rateWidth, alignment: .trailing)
     }
 
     private func spoken(_ value: Double) -> String {
