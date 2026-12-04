@@ -8,6 +8,10 @@ struct MenuBarSettingsView: View {
     private var s: AppSettings { model.settings }
     private var on: Bool { s.showMenuBarItem }
 
+    /// Above this width a notched Mac may not have room for the item, so the caption explains why it can vanish.
+    static let notchNoteWidth: CGFloat = 200
+    static func showsNotchNote(width: CGFloat) -> Bool { width > notchNoteWidth }
+
     var body: some View {
         Form {
             Section(loc("settings.menubar.section", "Menu bar")) {
@@ -63,6 +67,10 @@ struct MenuBarSettingsView: View {
             }
             if stepped {
                 Text(SystemMonitorCopy.steppedDown).font(.caption).foregroundStyle(Color.adkReviewInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if Self.showsNotchNote(width: layout.width) {
+                Text(SystemMonitorCopy.notchNote).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

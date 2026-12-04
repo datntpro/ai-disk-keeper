@@ -39,6 +39,18 @@ final class MenuBarSettingsTests: XCTestCase {
         XCTAssertEqual(m.settings.monitorOrder, [.disk, .network, .cpu, .memory])
     }
 
+    func testNotchNoteShowsForAWideItemOnly() {
+        let (m, _) = model()
+        m.setMenuBarStyle(.readout)
+        m.setMenuBarShowsFreeSpace(true)
+        m.setMetric(.cpu, inMenuBar: true)
+        XCTAssertFalse(MenuBarSettingsView.showsNotchNote(width: MenuBarLayout.preview(m.settings).width), "Disk+CPU")
+        m.setMetric(.memory, inMenuBar: true)
+        m.setMetric(.network, inMenuBar: true)
+        XCTAssertTrue(MenuBarSettingsView.showsNotchNote(width: MenuBarLayout.preview(m.settings).width), "all four")
+        XCTAssertFalse(MenuBarSettingsView.showsNotchNote(width: 200))
+    }
+
     func testTheSettingsTabRendersWithTheItemOnAndOff() {
         for on in [true, false] {
             for language in [AppLanguage.en, .vi] {

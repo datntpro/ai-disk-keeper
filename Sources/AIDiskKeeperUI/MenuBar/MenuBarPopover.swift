@@ -23,13 +23,21 @@ struct MenuBarPopover: View {
     /// view in it that reads an observable model is laid out again on each tick, so the content exists only while open.
     var body: some View {
         PopoverProbe.shellEvaluations += 1
-        return Group {
-            if monitor.popoverOpen { content }
+        // A stable container, so `.onAppear`/`.onDisappear` do not fire when the branch inside changes.
+        return VStack(spacing: 0) {
+            // A window that is on screen is never left empty, even if the flag was flipped.
+            if monitor.popoverOpen || (monitor.popoverWindow?.isVisible ?? false) { content }
+            else { Color.clear.frame(height: 1) }
         }
         .frame(width: 320)
-        .background(WindowAccessor { monitor.popoverWindow = $0 })
-        .onAppear { model.popoverOpened(); monitor.setPopoverOpen(true); hostLoad?.setPopoverOpen(true) }
-        .onDisappear { monitor.setPopoverOpen(false); hostLoad?.setPopoverOpen(false) }
+        .background(WindowAccessor(onWindow: { monitor.popoverWindow = $0 }, onShown: { setOpen($0) }))
+        .onAppear { model.popoverOpened(); setOpen(true) }
+        .onDisappear { setOpen(false) }
+    }
+
+    private func setOpen(_ open: Bool) {
+        monitor.setPopoverOpen(open)
+        hostLoad?.setPopoverOpen(open)
     }
 
     private var content: some View {
@@ -142,7 +150,6 @@ struct MenuBarPopover: View {
 
     private func openDiskActivity() {
         suite.navigation.selection = .module(.diskActivity)
-        monitor.popoverWindow?.close()   // the popover must not stay open over the window
         openWindow(id: "main")
         NSApp.activate()
         open()

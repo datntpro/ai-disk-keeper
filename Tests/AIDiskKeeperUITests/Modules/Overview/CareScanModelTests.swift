@@ -41,6 +41,34 @@ final class CareScanModelTests: XCTestCase {
         XCTAssertTrue(coordinator.isPresented)
     }
 
+    func testCleanSafeCTAShowsExactlyThePreselectedBytesAndOnlyInResults() async {
+        let rig = CareRig()
+        XCTAssertNil(CareHero.cleanSafeTitle(rig.model), "before a scan")
+        await rig.begin()
+        await rig.send(CareFix.started(), .stageStarted(.rules), .scanEvent(.rules, CareFix.ruleStarted))
+        let items = [ItemFixtures.item("cache1", tier: .safe, size: 500_000_000), ItemFixtures.item("logs", tier: .review, size: 900_000_000)]
+        for i in items { await rig.send(.scanEvent(.rules, .itemFound(i))) }
+        XCTAssertNil(CareHero.cleanSafeTitle(rig.model), "while scanning")
+        await rig.send(.scanEvent(.rules, .finished(ItemFixtures.result(items))), .finished(CareFix.report(safe: 7_000_000_000)))
+        await rig.waitUntil { rig.model.phase == .results && rig.scan.phase == .finished }
+        XCTAssertEqual(rig.model.safeBulkBytes, 500_000_000)
+        XCTAssertEqual(CareHero.cleanSafeTitle(rig.model), OverviewCopy.cleanSafeCTA(Formatting.bytes(500_000_000)),
+                       "the bytes the sheet pre-selects, not the hero's safeBytes")
+    }
+
+    func testCleanSafeCTAIsOffWithNothingSafeAndWhenStopped() async {
+        let none = CareRig()
+        await scanned(none, [ItemFixtures.item("logs", tier: .review, size: 900)])
+        XCTAssertNil(CareHero.cleanSafeTitle(none.model))
+
+        let stopped = CareRig()
+        await stopped.begin()
+        await stopped.send(CareFix.started(), .stageStarted(.rules))
+        stopped.model.stop()
+        await stopped.waitUntil { stopped.model.phase == .stopped }
+        XCTAssertNil(CareHero.cleanSafeTitle(stopped.model))
+    }
+
     func testCleanSafeOnlyWithNothingSafeDoesNothing() async {
         let rig = CareRig()
         await scanned(rig, [ItemFixtures.item("logs", tier: .review, size: 900)])

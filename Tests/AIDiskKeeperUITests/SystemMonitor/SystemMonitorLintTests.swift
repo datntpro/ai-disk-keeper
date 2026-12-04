@@ -29,6 +29,17 @@ final class SystemMonitorLintTests: XCTestCase {
         XCTAssertGreaterThan(checked, 15)
     }
 
+    /// `NSWindow.close()` on a `MenuBarExtra` panel desyncs its presented state: the next click is swallowed.
+    func testThePopoverWindowIsNeverClosedByHand() throws {
+        let ui = root().appendingPathComponent("Sources/AIDiskKeeperUI")
+        let files = FileManager.default.enumerator(at: ui, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" }
+        XCTAssertGreaterThan(files.count, 50)
+        for file in files {
+            XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("popoverWindow?.close()"), file.lastPathComponent)
+        }
+    }
+
     func testOnlyOneMenuBarExtra() throws {
         let app = try String(contentsOf: root().appendingPathComponent("Sources/AIDiskKeeper/AIDiskKeeperApp.swift"), encoding: .utf8)
         XCTAssertEqual(app.components(separatedBy: "MenuBarExtra(").count - 1, 1)

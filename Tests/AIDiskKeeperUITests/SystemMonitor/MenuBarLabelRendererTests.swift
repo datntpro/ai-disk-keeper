@@ -32,6 +32,19 @@ final class MenuBarLabelRendererTests: XCTestCase {
         }
     }
 
+    func testAllFourMetricsRenderAtTheLayoutWidthWithoutClipping() async {
+        let rig = MonitorRig()
+        rig.settings.setMenuBarStyle(.readout)
+        for m in [MetricID.cpu, .memory, .network] { rig.settings.setMetric(m, inMenuBar: true) }
+        rig.settings.setMenuBarShowsFreeSpace(true)
+        rig.monitor.setPopoverOpen(true)
+        for _ in 0..<3 { await rig.scheduler.tick(); rig.time.now += .seconds(2) }
+        let content = rig.monitor.makeContent()
+        XCTAssertEqual(content.layout.stepDown, 0)
+        XCTAssertEqual(content.layout.cells.filter { if case .metric = $0.kind { true } else { false } }.count, 4)
+        XCTAssertEqual(rig.monitor.labelImage.size.width, content.layout.width, accuracy: 0.001)
+    }
+
     func testStrataMetersFollowTheFirstThreeBarMetrics() async {
         let rig = MonitorRig()
         rig.settings.setMenuBarStyle(.liveStrata)

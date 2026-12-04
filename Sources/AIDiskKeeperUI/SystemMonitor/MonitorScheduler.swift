@@ -72,11 +72,14 @@ final class MonitorScheduler {
     private var loop: Task<Void, Never>?
     private var sleeping: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
+    /// Since when the watchdog has seen the open popover's window hidden, and for which opening.
+    private var popoverHidden: (opening: Int, since: Duration)?
     private(set) var loopsStarted = 0
     /// When each metric was last read and at what cadence, to spot a gap that would make the next delta meaningless.
     private var lastSampled: [MetricID: (at: Duration, interval: Duration)] = [:]
 
     static let idleSleep: Duration = .seconds(3600)
+    static let popoverHiddenGrace: Duration = .seconds(1)
 
     init(monitor: SystemMonitorModel, menuBar: MenuBarModel, settings: SettingsModel, sampler: SystemSampler = SystemSampler(), hostLoad: DiskActivityModel? = nil,
          clock: @escaping () -> Duration = MonitorScheduler.liveClock,
@@ -174,9 +177,22 @@ final class MonitorScheduler {
         Set(metrics.filter { m in last[m].map { now - $0.at > $0.interval * 2 + MonitorPlanner.slack } ?? false })
     }
 
-    /// Safety net: `.onDisappear` can be missed by a menu bar window, so a hidden window closes the popover demand.
+    /// Safety net: `.onDisappear` can be missed by a menu bar window, so a window that stays hidden closes the popover
+    /// demand. Never at once: opening triggers an immediate tick before the panel is ordered in.
     private func closePopoverIfHidden() {
-        if monitor.popoverOpen, let w = monitor.popoverWindow, !w.isVisible { monitor.setPopoverOpen(false) }
+        guard monitor.popoverOpen, let w = monitor.popoverWindow, !WindowShownObserver.isShown(w) else {
+            popoverHidden = nil
+            return
+        }
+        let now = clock()
+        guard let hidden = popoverHidden, hidden.opening == monitor.popoverOpenings else {
+            popoverHidden = (monitor.popoverOpenings, now)
+            return
+        }
+        if now - hidden.since > Self.popoverHiddenGrace {
+            popoverHidden = nil
+            monitor.setPopoverOpen(false)
+        }
     }
 
     // MARK: Observers

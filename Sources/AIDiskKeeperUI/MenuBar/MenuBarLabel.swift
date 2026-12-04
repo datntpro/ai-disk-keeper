@@ -7,6 +7,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         Image(nsImage: monitor.labelImage)
+            .fixedSize()   // never let SwiftUI propose a narrower status button than the drawn image
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(monitor.labelAccessibility)
     }

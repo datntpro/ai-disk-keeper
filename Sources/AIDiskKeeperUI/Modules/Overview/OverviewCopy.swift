@@ -28,6 +28,8 @@ enum OverviewCopy {
     static func a11yReview(_ bytes: String) -> String { loc("care.button.a11y.review", "Review \(bytes)") }
 
     static var cleanSafe: String { loc("care.cleanSafe", "Clean Safe only…") }
+    static func cleanSafeCTA(_ bytes: String) -> String { loc("care.cleanSafe.cta", "Clean Safe items · \(bytes)…") }
+    static var cleanSafeHint: String { loc("care.cleanSafe.hint", "Opens a preview. Nothing is deleted until you confirm.") }
     static func growthUp(_ bytes: String) -> String { loc("care.growth.up", "AI tools +\(bytes) since last scan") }
     static func growthDown(_ bytes: String) -> String { loc("care.growth.down", "AI tools \(bytes) smaller since last scan") }
 
