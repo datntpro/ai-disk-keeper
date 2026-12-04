@@ -2467,6 +2467,38 @@
         }
       }
     },
+    "care.cleanSafe.cta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Safe items · %@…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dọn mục An toàn · %@…"
+          }
+        }
+      }
+    },
+    "care.cleanSafe.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a preview. Nothing is deleted until you confirm."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẽ mở bản xem trước. Không xóa gì cho đến khi bạn xác nhận."
+          }
+        }
+      }
+    },
     "care.eyebrow.before" : {
       "localizations" : {
         "en" : {
@@ -16959,6 +16991,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bật “Hiển thị trên thanh menu” để dùng bộ theo dõi."
+          }
+        }
+      }
+    },
+    "settings.sysmon.notchNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Macs with a notch, macOS hides menu bar items that don't fit next to it. If the item disappears, choose Glyph or Live strata, or show fewer metrics."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên máy Mac có tai thỏ, macOS ẩn các mục không đủ chỗ cạnh tai thỏ. Nếu mục biến mất, hãy chọn kiểu Biểu tượng hoặc Strata trực tiếp, hay bớt chỉ số."
           }
         }
       }
