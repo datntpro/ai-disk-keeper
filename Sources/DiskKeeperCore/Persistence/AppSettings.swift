@@ -36,6 +36,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var menuBarRefreshSeconds = 5
     public var networkUnits: NetworkUnits = .bytes
     public var popoverShowsTopProcesses = false
+    /// Top apps by network rate in the popover. Off = `nettop` is never run.
+    public var popoverShowsAppNetwork = true
     public var popoverHistoryMinutes = 1
 
     /// T25: reuse sizes of unchanged items between scans (validated against the file system journal).
@@ -116,7 +118,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         case schemaVersion, hasCompletedOnboarding, projectRoots, excludedPaths, disabledTools, language
         case showMenuBarItem, menuBarShowsFreeSpace, lowSpaceAlertEnabled, lowSpaceThresholdPercent
         case monitorOrder, monitorDisabled, menuBarMetrics, menuBarStyle, menuBarRefreshSeconds, networkUnits
-        case popoverShowsTopProcesses, popoverHistoryMinutes, useScanCache
+        case popoverShowsTopProcesses, popoverShowsAppNetwork, popoverHistoryMinutes, useScanCache
         case publishHostStatus
         case ignoredItemIDs, disabledRuleIDs, tierOverrides, userRulesEnabled
         case scanFrequency, scheduledSafeAlertGB, scheduledGrowthAlertGB, scheduledSkipOnBattery, autoResumeMinutes
@@ -145,6 +147,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         menuBarRefreshSeconds = SamplingPolicy.snapBarSeconds(try c.decodeIfPresent(Int.self, forKey: .menuBarRefreshSeconds) ?? 5)
         networkUnits = (try c.decodeIfPresent(String.self, forKey: .networkUnits)).flatMap(NetworkUnits.init(rawValue:)) ?? .bytes
         popoverShowsTopProcesses = try c.decodeIfPresent(Bool.self, forKey: .popoverShowsTopProcesses) ?? false
+        popoverShowsAppNetwork = try c.decodeIfPresent(Bool.self, forKey: .popoverShowsAppNetwork) ?? true
         popoverHistoryMinutes = Self.snapHistoryMinutes(try c.decodeIfPresent(Int.self, forKey: .popoverHistoryMinutes) ?? 1)
         useScanCache = try c.decodeIfPresent(Bool.self, forKey: .useScanCache) ?? true
         publishHostStatus = try c.decodeIfPresent(Bool.self, forKey: .publishHostStatus) ?? true
@@ -180,6 +183,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Metrics that are sampled and shown, in the user's order.
     public var enabledMetricsInOrder: [MetricID] { monitorOrder.filter { !monitorDisabled.contains($0) } }
     public func isMonitored(_ m: MetricID) -> Bool { m == .disk || !monitorDisabled.contains(m) }
+    /// Whether the popover may sample per-app network use: the setting is on and the network metric is enabled.
+    public var samplesAppNetwork: Bool { popoverShowsAppNetwork && isMonitored(.network) }
     /// Whether `m` is drawn in the bar (disk = the T47 free-space text).
     public func isInMenuBar(_ m: MetricID) -> Bool {
         m == .disk ? menuBarShowsFreeSpace : (menuBarMetrics.contains(m) && isMonitored(m))

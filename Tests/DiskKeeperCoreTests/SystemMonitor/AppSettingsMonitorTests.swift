@@ -15,6 +15,7 @@ final class AppSettingsMonitorTests: XCTestCase {
         XCTAssertEqual(s.menuBarRefreshSeconds, 5)
         XCTAssertEqual(s.networkUnits, .bytes)
         XCTAssertFalse(s.popoverShowsTopProcesses)
+        XCTAssertTrue(s.popoverShowsAppNetwork)
         XCTAssertEqual(s.popoverHistoryMinutes, 1)
         XCTAssertEqual(s.menuBarMetricsInOrder, [.disk], "only the T47 free-space text is in the bar")
         XCTAssertEqual(AppSettings.defaults.menuBarMetricsInOrder, [])

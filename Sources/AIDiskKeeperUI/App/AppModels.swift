@@ -16,6 +16,7 @@ public final class AppModels {
     let monitor: SystemMonitorModel
     let scheduler: MonitorScheduler
     let hostLoad: DiskActivityModel
+    let appNetwork = AppNetworkModel()
     let hostStatus: HostStatusPublisher
     let scheduledScans: ScheduledScanController
 
@@ -45,7 +46,7 @@ public final class AppModels {
             // a scan bumps the scan generation, which clears the selection (invariant 18, T22 B1/B2).
             isBusy: { [cleanup = suite.cleanup, selection = cleanupSelection] in cleanup.isPresented || !selection.selectedIDs.isEmpty },
             onNextRun: { menuBar.nextScheduledScan = $0 })
-        self.scheduler = MonitorScheduler(monitor: monitor, menuBar: menuBar, settings: env.settings, hostLoad: hostLoad)
+        self.scheduler = MonitorScheduler(monitor: monitor, menuBar: menuBar, settings: env.settings, hostLoad: hostLoad, appNetwork: appNetwork)
         self.hostStatus = HostStatusPublisher.make(env: env)
     }
 
@@ -74,6 +75,6 @@ extension AppModels {
 // The menu bar's views are internal to the UI module; the App target gets them as opaque views.
 extension AppModels {
     public var menuBarInserted: Binding<Bool> { MenuBarModel.insertedBinding(env.settings) }
-    public var menuBarPopover: some View { MenuBarPopover(model: menuBar, monitor: monitor, suite: suite, hostLoad: hostLoad, processControl: env.processControl) }
+    public var menuBarPopover: some View { MenuBarPopover(model: menuBar, monitor: monitor, suite: suite, hostLoad: hostLoad, processControl: env.processControl).environment(appNetwork) }
     public var menuBarLabel: some View { MenuBarLabel(monitor: monitor) }
 }

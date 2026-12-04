@@ -1,6 +1,6 @@
 # Privacy Policy / Chính sách quyền riêng tư
 
-Last updated / Cập nhật lần cuối: 2026-12-02
+Last updated / Cập nhật lần cuối: 2026-12-04
 
 - [English](#english)
 - [Tiếng Việt](#tiếng-việt)
@@ -27,6 +27,10 @@ By default, cleanup **moves items to the Trash**, and always shows a preview fir
 ### Local tools the app runs
 To understand and clean your machine, the app may run these command-line tools that are already on your Mac, as you:
 `git`, `gh`, `orca`, `docker` (talks only to your local Docker daemon), `xcrun simctl`, `xcode-select`, `hdiutil`, `launchctl` and `tmutil`.
+While the menu bar popover is open, the app also runs `nettop` (part of macOS, no root needed) every few seconds to
+read how many bytes each app has sent and received, so it can list the apps using the network. It does not see where the
+traffic goes or what is in it. Those names and rates stay in memory only: they are not saved, logged or sent, and are
+dropped when the popover closes. Switch off *Show apps using the network* in **Settings** and `nettop` is never run.
 Their output is used on-device and is not sent anywhere by the app. The app only *reads* Ollama's model files; it does not run `ollama`.
 Hints such as `pnpm`, `npm`, `go` or `tart` commands are shown as text you can copy; the app never runs them.
 
@@ -70,6 +74,10 @@ Mặc định, dọn dẹp **chuyển mục vào Thùng rác** và luôn hiện 
 ### Công cụ cục bộ mà ứng dụng chạy
 Để hiểu và dọn dẹp máy, ứng dụng có thể chạy các công cụ dòng lệnh có sẵn trên máy bạn, với quyền của bạn:
 `git`, `gh`, `orca`, `docker` (chỉ nói chuyện với Docker daemon trên máy), `xcrun simctl`, `xcode-select`, `hdiutil`, `launchctl` và `tmutil`.
+Khi popover trên thanh menu đang mở, ứng dụng còn chạy `nettop` (có sẵn trong macOS, không cần quyền root) vài giây một lần
+để đọc số byte mỗi ứng dụng đã gửi và nhận, rồi liệt kê các ứng dụng đang dùng mạng. Ứng dụng không biết dữ liệu đi tới đâu
+hay chứa gì. Tên và tốc độ chỉ nằm trong bộ nhớ: không được lưu, ghi log hay gửi đi, và bị xóa khi popover đóng.
+Tắt *Hiện ứng dụng dùng mạng* trong **Cài đặt** thì `nettop` không bao giờ được chạy.
 Kết quả chỉ được dùng trên máy và ứng dụng không gửi đi đâu. Ứng dụng chỉ *đọc* tệp mô hình của Ollama, không chạy `ollama`.
 Các gợi ý như lệnh `pnpm`, `npm`, `go` hay `tart` chỉ hiện dưới dạng văn bản để bạn sao chép; ứng dụng không bao giờ chạy chúng.
 

@@ -171,6 +171,7 @@ public final class SettingsModel {
     public func setMenuBarRefresh(seconds: Int) { mutate { $0.menuBarRefreshSeconds = SamplingPolicy.snapBarSeconds(seconds) } }
     public func setNetworkUnits(_ units: NetworkUnits) { mutate { $0.networkUnits = units } }
     public func setShowsTopProcesses(_ on: Bool) { mutate { $0.popoverShowsTopProcesses = on } }
+    public func setShowsAppNetwork(_ on: Bool) { mutate { $0.popoverShowsAppNetwork = on } }
     public func setHistoryMinutes(_ minutes: Int) { mutate { $0.popoverHistoryMinutes = AppSettings.snapHistoryMinutes(minutes) } }
 
     public func setScanFrequency(_ f: ScanFrequency) { mutate { $0.scanFrequency = f } }

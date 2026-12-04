@@ -64,6 +64,7 @@ final class MonitorScheduler {
     private let menuBar: MenuBarModel
     private let settings: SettingsModel
     private let hostLoad: DiskActivityModel?
+    private let appNetwork: AppNetworkModel?
     private let sampler: SystemSampler
     private let clock: () -> Duration
     private let sleeper: (Duration) async -> Void
@@ -82,6 +83,7 @@ final class MonitorScheduler {
     static let popoverHiddenGrace: Duration = .seconds(1)
 
     init(monitor: SystemMonitorModel, menuBar: MenuBarModel, settings: SettingsModel, sampler: SystemSampler = SystemSampler(), hostLoad: DiskActivityModel? = nil,
+         appNetwork: AppNetworkModel? = nil,
          clock: @escaping () -> Duration = MonitorScheduler.liveClock,
          sleeper: @escaping (Duration) async -> Void = MonitorScheduler.liveSleep) {
         self.monitor = monitor
@@ -89,6 +91,7 @@ final class MonitorScheduler {
         self.settings = settings
         self.sampler = sampler
         self.hostLoad = hostLoad
+        self.appNetwork = appNetwork
         self.clock = clock
         self.sleeper = sleeper
     }
@@ -119,6 +122,7 @@ final class MonitorScheduler {
         loop = nil; sleeping = nil
         monitor.onDemandChange = nil
         hostLoad?.stop()
+        appNetwork?.setActive(false)
         let center = NSWorkspace.shared.notificationCenter
         for o in observers { center.removeObserver(o) }
         observers = []
@@ -133,6 +137,7 @@ final class MonitorScheduler {
         // The Disk Activity screen asks for it by itself. There is no background sampling.
         hostLoad?.setPopoverOpen(monitor.popoverOpen && !monitor.systemAsleep && !monitor.displayAsleep)
         hostLoad?.setSuspended(monitor.systemAsleep || monitor.displayAsleep)
+        appNetwork?.setActive(monitor.popoverOpen && !monitor.systemAsleep && !monitor.displayAsleep && settings.settings.samplesAppNetwork)
         sleeping?.cancel()
     }
 
