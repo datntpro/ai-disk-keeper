@@ -115,7 +115,9 @@ struct ItemValidator: Sendable {
                 out.append(.symlinkInParentChain(resolvedParent: resolvedPath))
             }
         } else {
-            out.append(.symlinkInParentChain(resolvedParent: "(unresolvable)"))
+            // A parent that does not exist is `missing`, not a link in the chain.
+            let code = errno
+            out.append(code == ENOENT || code == ENOTDIR ? .missing : .symlinkInParentChain(resolvedParent: "(unresolvable)"))
         }
 
         if let bundle = item.requiresAppQuit {
@@ -135,8 +137,7 @@ struct ItemValidator: Sendable {
     /// Run immediately before the Trash move. The parent path must still name the folder pinned before `fastChecks`
     /// (a swapped ancestor resolves elsewhere), and the item, read through the pinned handle, must still be the planned one.
     /// The move itself then goes through `ParentPin.volumePath`, which resolves the parent by the pinned inode, so a swap
-    /// after this check cannot redirect it. shortcut: where volfs is unavailable the plain path is used and a swap in the
-    /// few instructions after this check is only caught by the post-move device/inode check in `CleanupEngine.runTrash`.
+    /// after this check cannot redirect it. Where volfs is unavailable the engine refuses (fails closed) instead of using the plain path.
     func preMoveBlockers(_ item: ScanItem, pin: ParentPin, expected: ItemFingerprint?) -> [CleanupBlocker] {
         let parent = (item.path as NSString).deletingLastPathComponent
         let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
@@ -160,6 +161,24 @@ struct ItemValidator: Sendable {
             return [.identityChanged]
         }
         return []
+    }
+
+    /// After a permanent delete: nil when the item is gone and the parent path still names the pinned folder, otherwise a
+    /// description of what is wrong (the deletion itself cannot be undone).
+    func postRemovalProblem(_ item: ScanItem, pin: ParentPin) -> String? {
+        var st = stat()
+        if fstatat(pin.fd, (item.path as NSString).lastPathComponent, &st, AT_SYMLINK_NOFOLLOW) == 0 {
+            return "deleted item is still present after removal"
+        }
+        let parent = (item.path as NSString).deletingLastPathComponent
+        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        if fd < 0 { return "parent folder changed during deletion (cannot be verified)" }
+        defer { close(fd) }
+        var now = stat()
+        guard fstat(fd, &now) == 0, Int32(truncatingIfNeeded: now.st_dev) == pin.device, UInt64(now.st_ino) == pin.inode else {
+            return "parent folder changed during deletion (check the folder that was swapped in)"
+        }
+        return nil
     }
 
     /// `.trashApplication`: the whole policy (checks 1-15) in place of the generic path/owner/parent checks.

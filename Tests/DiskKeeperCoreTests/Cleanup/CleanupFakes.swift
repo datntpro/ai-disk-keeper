@@ -48,8 +48,12 @@ final class RecordingRemover: ItemRemover, @unchecked Sendable {
     private let lock = NSLock()
     private var paths: [String] = []
     var removed: [String] { lock.lock(); defer { lock.unlock() }; return paths }
+    /// true = also removes the item, as the real remover does (the engine verifies the item is gone afterwards).
+    private let performsRemoval: Bool
+    init(performsRemoval: Bool = false) { self.performsRemoval = performsRemoval }
     func removeItem(atPath path: String) throws {
         lock.lock(); paths.append(path); lock.unlock()
+        if performsRemoval { try FileManager.default.removeItem(atPath: path) }
     }
 }
 

@@ -56,6 +56,7 @@ public struct TartTmpScanner: Scanner {
                 sizeAllocated: size.allocatedBytes, sizeLogical: size.logicalBytes, fileCount: size.fileCount,
                 lastModified: size.newestModification, tier: fresh ? .keep : .safe, explanation: variant.explanation,
                 ruleID: Self.ruleID, cleanupMethod: .trash,
+                flags: size.containsProtectedContent ? [.containsProtectedContent] : [],
                 reclaimableBytes: reclaim.bytes, reclaimIsEstimate: reclaim.estimate))
         }
     }

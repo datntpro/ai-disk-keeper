@@ -78,6 +78,7 @@ public struct DerivedDataScanner: Scanner {
                 sizeAllocated: size.allocatedBytes, sizeLogical: size.logicalBytes, fileCount: size.fileCount,
                 lastModified: size.newestModification, tier: tier, explanation: variant.explanation,
                 ruleID: Self.ruleID, cleanupMethod: .trash,
+                flags: size.containsProtectedContent ? [.containsProtectedContent] : [],
                 reclaimableBytes: reclaim.bytes, reclaimIsEstimate: reclaim.estimate))
         }
     }

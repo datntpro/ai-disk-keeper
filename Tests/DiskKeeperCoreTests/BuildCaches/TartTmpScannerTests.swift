@@ -36,6 +36,23 @@ final class TartTmpScannerTests: XCTestCase {
         XCTAssertEqual(items.compactMap(TartTmpVariant.of).count, 3)
     }
 
+    /// #168: folders holding `.git` or `.env` carry the flag, so the UI warns before a Review item is trashed.
+    func testProtectedContentIsFlaggedForBothScanners() async throws {
+        let f = try FixtureHome()
+        try dir(f, ".tart/tmp/with-env", days: 3)
+        try f.file(".tart/tmp/with-env/.env", bytes: 10, modified: ago(days: 3))
+        try dir(f, ".tart/tmp/plain", days: 3)
+        let tart = try await scan(f)
+        XCTAssertEqual(tart.filter { $0.flags.contains(.containsProtectedContent) }.map(\.displayName), ["with-env"])
+
+        let g = try FixtureHome()
+        try dir(g, "Library/Developer/Xcode/DerivedData/Proj-abc/Build", days: 30)
+        try g.file("Library/Developer/Xcode/DerivedData/Proj-abc/.env", bytes: 10, modified: ago(days: 30))
+        try dir(g, "Library/Developer/Xcode/DerivedData/Other-def/Build", days: 30)
+        let derived = try await scan(g, derived: true)
+        XCTAssertEqual(derived.filter { $0.flags.contains(.containsProtectedContent) }.map(\.displayName), ["Proj-abc"])
+    }
+
     func testAbsentRootGivesNothing() async throws {
         let items = try await scan(try FixtureHome())
         XCTAssertTrue(items.isEmpty)
