@@ -11,7 +11,8 @@ namespace DiskKeeperApp.ViewModels.Cleanup;
 public interface ICleanupSource
 {
     /// <summary>Dry run. Never mutates anything. See <see cref="CleanupEngine.Plan"/>.</summary>
-    CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default);
+    CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+        IReadOnlySet<string>? bulkIds = null);
 
     /// <summary>Executes an issued plan exactly once. See <see cref="CleanupEngine.Execute"/>.</summary>
     CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default);

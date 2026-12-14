@@ -11,7 +11,8 @@ public class CleanupHistoryViewModelTests
     private sealed class FakeSource : ICleanupSource
     {
         public List<AuditRecord> Records = new();
-        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+            IReadOnlySet<string>? bulkIds = null)
             => throw new NotImplementedException();
         public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
             => throw new NotImplementedException();

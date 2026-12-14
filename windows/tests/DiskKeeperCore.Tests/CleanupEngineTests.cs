@@ -77,6 +77,18 @@ public class CleanupEngineTests
     }
 
     [Fact]
+    public void MixedSelection_gates_only_the_bulk_subset_through_BulkBlocker()
+    {
+        var engine = Engine(new FakeTrash());
+        var handTicked = Item(@"C:\Users\dat\proj\a.bin", tier: RiskTier.Review);
+        var bulkReview = Item(@"C:\Users\dat\proj\b.bin", tier: RiskTier.Review); // wrongly in the bulk set
+        var plan = engine.Plan(new[] { handTicked, bulkReview }, SelectionMode.Individual,
+            bulkIds: new HashSet<string> { bulkReview.Id });
+        Assert.DoesNotContain(plan.Entries[0].Blockers, b => b.Code == BlockerCode.NotBulkSelectable);
+        Assert.Contains(plan.Entries[1].Blockers, b => b.Code == BlockerCode.NotBulkSelectable);
+    }
+
+    [Fact]
     public void SafeItemMayBeBulkSelectedButReviewMayBeIndividual()
     {
         var engine = Engine(new FakeTrash());

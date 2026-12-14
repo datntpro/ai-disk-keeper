@@ -149,7 +149,9 @@ public sealed class ScanViewModel : ObservableObject
         if (_cleanup is null) return;
         var items = _selection.SelectedItems(_raw);
         if (items.Count == 0) return;
-        _ = _cleanup.ReviewAsync(items, _selection.IsBulk ? DiskKeeperCore.Cleanup.SelectionMode.Bulk : DiskKeeperCore.Cleanup.SelectionMode.Individual);
+        _ = _cleanup.ReviewAsync(items,
+            _selection.IsBulk ? DiskKeeperCore.Cleanup.SelectionMode.Bulk : DiskKeeperCore.Cleanup.SelectionMode.Individual,
+            new HashSet<string>(_selection.BulkIds, StringComparer.Ordinal));
     }
 
     private void OnSelectionChanged()
@@ -214,6 +216,7 @@ public sealed class ScanViewModel : ObservableObject
 
         _cts = new CancellationTokenSource();
         IsScanning = true;
+        _cleanup?.CancelPlanning(); // a plan for the previous result set must not outlive it
         ResetState();
         StatusText = _s["scan.scanning"];
         OnPropertyChanged(nameof(IsProgressVisible));

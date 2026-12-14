@@ -30,7 +30,8 @@ public class ScanViewModelCleanupTests
 
     private sealed class NoopCleanupSource : ICleanupSource
     {
-        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+            IReadOnlySet<string>? bulkIds = null)
             => new(Guid.NewGuid(), DateTimeOffset.Now, Array.Empty<CleanupPlanEntry>());
         public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
             => new(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, Array.Empty<CleanupItemResult>(), false, null);
@@ -140,9 +141,12 @@ public class ScanViewModelCleanupTests
     private sealed class ModeRecordingSource : ICleanupSource
     {
         public SelectionMode? LastMode;
-        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
+        public IReadOnlySet<string>? LastBulkIds;
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+            IReadOnlySet<string>? bulkIds = null)
         {
             LastMode = mode;
+            LastBulkIds = bulkIds;
             return new(Guid.NewGuid(), DateTimeOffset.Now, Array.Empty<CleanupPlanEntry>());
         }
         public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
@@ -166,5 +170,20 @@ public class ScanViewModelCleanupTests
         vm2.CleanCommand.Execute(null);
         await Task.Delay(200);
         Assert.Equal(SelectionMode.Individual, src2.LastMode);
+    }
+
+    [Fact]
+    public async Task Hand_tick_plus_SelectAllSafe_sends_only_the_bulk_subset_as_BulkIds()
+    {
+        var src = new ModeRecordingSource();
+        var vm = await ScannedVm(src);
+        vm.VisibleItems.Single(r => r.Tier == RiskTier.Review).IsSelected = true;
+        vm.SelectAllSafeCommand.Execute(null);
+        vm.CleanCommand.Execute(null);
+        await Task.Delay(200);
+        Assert.Equal(SelectionMode.Individual, src.LastMode);
+        Assert.NotNull(src.LastBulkIds);
+        var safeId = vm.VisibleItems.Single(r => r.Tier == RiskTier.Safe).Item.Id;
+        Assert.Equal(new[] { safeId }, src.LastBulkIds!.ToArray());
     }
 }

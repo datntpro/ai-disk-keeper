@@ -95,4 +95,18 @@ public class SelectionModelTests
         model.SelectAllSafe(new[] { safe });
         Assert.False(model.IsBulk);    // mixed with an earlier tick stays Individual
     }
+
+    [Fact]
+    public void Mixed_selection_exposes_only_the_select_all_safe_subset_as_BulkIds()
+    {
+        var tick = Item(@"C:\u\tick", RiskTier.Review);
+        var safe = Item(@"C:\u\safe", RiskTier.Safe);
+        var model = new SelectionModel();
+        model.Toggle(tick);
+        model.SelectAllSafe(new[] { safe, tick });
+        Assert.False(model.IsBulk);
+        Assert.Equal(new[] { safe.Id }, model.BulkIds.ToArray());   // the hand tick stays Individual
+        model.Toggle(safe);                                         // un-ticking drops it from the bulk subset
+        Assert.Empty(model.BulkIds);
+    }
 }

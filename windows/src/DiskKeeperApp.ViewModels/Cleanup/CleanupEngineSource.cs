@@ -19,8 +19,9 @@ public sealed class CleanupEngineSource : ICleanupSource
         _auditPath = auditPath ?? throw new ArgumentNullException(nameof(auditPath));
     }
 
-    public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
-        => _engine.Plan(items, mode, ct);
+    public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+        IReadOnlySet<string>? bulkIds = null)
+        => _engine.Plan(items, mode, ct, bulkIds);
 
     public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
         => _engine.Execute(plan, progress, ct);
