@@ -131,6 +131,92 @@ final class CleanupParentSwapTests: CleanupTestCase {
         print("race-loop: wrong=\(wrong) trashed=\(trashedRight) refused=\(refused) of \(iterations)")
     }
 
+    // MARK: #237 / #168: fail closed when the pinned parent cannot be addressed by inode
+
+    /// volfs "unavailable": the engine must refuse, never fall back to the plain path.
+    func testVolfsUnavailableRefusesAndNeverMoves() async throws {
+        try fx.file("home/cache/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let e = try engine()
+        await e.setVolumeResolver { _, _, _ in nil }
+        let report = try await e.execute(await e.plan([it]))
+        XCTAssertEqual(skippedCodes(report.results[0].outcome), ["identityChanged"], "\(report.results[0].outcome)")
+        XCTAssertTrue(exists("home/cache/x/f"), "the item must stay")
+        XCTAssertTrue(trashContents().isEmpty)
+        XCTAssertEqual(try AuditLog.read(auditURL)[0].result, "skipped")
+    }
+
+    /// The old race, made deterministic: volfs unavailable and the parent swapped for a link to a look-alike at the swap point.
+    func testVolfsUnavailableWithSwapNeverMovesTheDecoy() async throws {
+        try fx.file("home/cache/x/f", bytes: 10); try fx.file("home/other/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let e = try engine()
+        await e.setVolumeResolver { _, _, _ in nil }
+        let plan = await e.plan([it])
+        source.arm { [fx = fx!] in
+            try? FileManager.default.moveItem(atPath: fx.path("home/cache"), toPath: fx.path("home/cache-away"))
+            try? fx.symlink("home/cache", to: fx.path("home/other"))
+        }
+        let report = try await e.execute(plan)
+        guard case .skipped = report.results[0].outcome else { return XCTFail("\(report.results[0].outcome)") }
+        XCTAssertTrue(exists("home/other/x/f"), "the decoy must not move")
+        XCTAssertTrue(trashContents().isEmpty)
+    }
+
+    func testMissingParentIsReportedAsMissing() async throws {
+        try fx.file("home/cache/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let e = try engine()
+        let plan = await e.plan([it])
+        try FileManager.default.removeItem(atPath: fx.path("home/cache"))
+        let report = try await e.execute(plan)
+        XCTAssertEqual(skippedCodes(report.results[0].outcome), ["missing"], "\(report.results[0].outcome)")
+    }
+
+    // MARK: permanent delete post-check
+
+    private func permanentEngine(remover: any ItemRemover) throws -> CleanupEngine {
+        var o = CleanupOptions(); o.requestPermanentDelete = true; o.permanentDeleteEnabled = true
+        return CleanupEngine(pathGuard: try makeGuard(), auditLog: AuditLog(fileURL: auditURL),
+                             trash: DirectoryTrash(root: trashDir), remover: remover, runningApps: FakeRunningApps(), options: o)
+    }
+
+    func testPermanentDeleteVerifiedWhenGone() async throws {
+        try fx.file("home/cache/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let e = try permanentEngine(remover: FileManagerRemover())
+        let report = try await e.execute(await e.plan([it]))
+        XCTAssertEqual(report.results[0].outcome, .deleted)
+        XCTAssertFalse(exists("home/cache/x"))
+        XCTAssertEqual(try AuditLog.read(auditURL)[0].result, "deleted")
+        XCTAssertEqual(try AuditLog.read(auditURL)[0].path, fx.path("home/cache/x"))
+    }
+
+    /// A remover that reports success but leaves the item: not "deleted".
+    func testPermanentDeleteFailsWhenTheItemIsStillThere() async throws {
+        try fx.file("home/cache/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let e = try permanentEngine(remover: RecordingRemover())
+        let report = try await e.execute(await e.plan([it]))
+        guard case .failed = report.results[0].outcome else { return XCTFail("\(report.results[0].outcome)") }
+        XCTAssertEqual(try AuditLog.read(auditURL)[0].result, "failed")
+    }
+
+    /// The parent is swapped while the removal runs: reported as failed, with the decoy untouched.
+    func testPermanentDeleteReportsAParentSwappedDuringRemoval() async throws {
+        try fx.file("home/cache/x/f", bytes: 10); try fx.file("home/other/x/f", bytes: 10)
+        let it = try aged("home/cache/x")
+        let swapper = SwappingRemover { [fx = fx!] in
+            try? FileManager.default.moveItem(atPath: fx.path("home/cache"), toPath: fx.path("home/cache-away"))
+            try? fx.symlink("home/cache", to: fx.path("home/other"))
+        }
+        let e = try permanentEngine(remover: swapper)
+        let report = try await e.execute(await e.plan([it]))
+        guard case .failed(let why) = report.results[0].outcome else { return XCTFail("\(report.results[0].outcome)") }
+        XCTAssertTrue(why.contains("parent folder changed"), why)
+        XCTAssertTrue(exists("home/other/x/f"))
+    }
+
     func testRemoverThroughVolumePathDeletesTheRealTree() throws {
         try fx.file("home/cache/x/deep/f", bytes: 10)
         guard let pin = ParentPin(parentOf: fx.path("home/cache/x")) else { return XCTFail("pin") }
@@ -139,5 +225,14 @@ final class CleanupParentSwapTests: CleanupTestCase {
         guard let vol = pin.volumePath(for: fx.path("home/cache/x"), expected: fp) else { throw XCTSkip("volfs not available here") }
         try FileManagerRemover().removeItem(atPath: vol)
         XCTAssertFalse(exists("home/cache/x"))
+    }
+}
+
+private final class SwappingRemover: ItemRemover, @unchecked Sendable {
+    private let swap: @Sendable () -> Void
+    init(_ swap: @escaping @Sendable () -> Void) { self.swap = swap }
+    func removeItem(atPath path: String) throws {
+        try FileManager.default.removeItem(atPath: path)
+        swap()
     }
 }

@@ -226,7 +226,7 @@ final class CleanupExecuteTests: CleanupTestCase {
 
     func testPermanentDeleteWhenEnabled() async throws {
         try fx.file("home/cache/a", bytes: 10)
-        let remover = RecordingRemover()
+        let remover = RecordingRemover(performsRemoval: true)
         var o = CleanupOptions(); o.requestPermanentDelete = true; o.permanentDeleteEnabled = true
         let engine = try makeEngine(remover: remover, options: o)
         let plan = await engine.plan([try item("home/cache/a")])

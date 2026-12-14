@@ -12,6 +12,9 @@ public actor CleanupEngine {
     private let auditLog: AuditLog
     private let trash: any TrashAdapter
     private let remover: any ItemRemover
+    /// Resolves `/.vol/<dev>/<ino>/<name>` for a pinned parent. nil = `ParentPin.volumePath`. A test seam only: it lets a test
+    /// make volfs "unavailable" or swap the parent at a fixed point.
+    private var volumeResolver: (@Sendable (ParentPin, String, ItemFingerprint?) -> String?)?
     private let toolCommands: ToolCommandPerformer?
     private let archiver: LogArchiver?
     private let archiveSettings: (@Sendable () -> (minAgeDays: Int, keepNewest: Int))?
@@ -68,6 +71,8 @@ public actor CleanupEngine {
         self.userPolicyTrustedSource = userPolicyTrusted
         self.guardRefresh = guardRefresh
     }
+
+    func setVolumeResolver(_ r: (@Sendable (ParentPin, String, ItemFingerprint?) -> String?)?) { volumeResolver = r }
 
     /// A protect added in Settings → Rules after launch guards items that are already listed. If rebuilding fails the
     /// previous guard stays (it was built from rules that loaded).
@@ -429,7 +434,11 @@ public actor CleanupEngine {
         } else {
             // Pinned before the fast checks, re-verified right before the move (parent-swap TOCTOU).
             pin = validator.pinParent(of: item.path)
-            if pin == nil { blockers.append(.symlinkInParentChain(resolvedParent: "(unresolvable)")) }
+            if pin == nil {
+                var pst = stat()
+                let missingParent = lstat((item.path as NSString).deletingLastPathComponent, &pst) != 0 && (errno == ENOENT || errno == ENOTDIR)
+                blockers.append(missingParent ? .missing : .symlinkInParentChain(resolvedParent: "(unresolvable)"))
+            }
             blockers += validator.fastChecks(item, expected: entry.fingerprint).blockers
         }
         blockers = blockers.uniqued()
@@ -443,7 +452,16 @@ public actor CleanupEngine {
         }
 
         // Move through the pinned parent's inode, not the parent's path (#157 M1: a swap after the checks above).
-        let target = pin?.volumePath(for: item.path, expected: entry.fingerprint) ?? item.path
+        // Fail closed (#237, #168): when the pinned parent cannot be addressed by inode (volfs unavailable, or the item no longer
+        // matches), never fall back to the plain path, which a swap of the parent could redirect.
+        let target: String
+        if let pin {
+            let resolve = volumeResolver ?? { $0.volumePath(for: $1, expected: $2) }
+            guard let vol = resolve(pin, item.path, entry.fingerprint) else { return (.skipped([.identityChanged]), nil) }
+            target = vol
+        } else {
+            target = item.path
+        }
         switch entry.action {
         case .compress:
             return (.skipped([.notCompressible]), nil)
@@ -472,6 +490,11 @@ public actor CleanupEngine {
         case .deletePermanently:
             do {
                 try remover.removeItem(atPath: target)
+                // Post-move check: the item must be gone, and the parent path must still be the pinned folder (a swap during
+                // the removal would mean something else was deleted). It cannot be undone, so it is reported, not hidden.
+                if let pin, let problem = validator.postRemovalProblem(item, pin: pin) {
+                    return (.failed(problem), nil)
+                }
                 return (.deleted, nil)
             } catch {
                 return (.failed(error.localizedDescription), nil)
