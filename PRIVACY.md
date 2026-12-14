@@ -1,9 +1,10 @@
 # Privacy Policy / Chính sách quyền riêng tư
 
-Last updated / Cập nhật lần cuối: 2026-12-04
+Last updated / Cập nhật lần cuối: 2026-12-15
 
 - [English](#english)
 - [Tiếng Việt](#tiếng-việt)
+- [Windows (English)](#windows-english) · [Windows (Tiếng Việt)](#windows-tiếng-việt)
 
 ---
 
@@ -98,3 +99,39 @@ Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Toàn quyền 
 ### Liên hệ
 Có câu hỏi, hãy mở issue tại <https://github.com/datntpro/ai-disk-keeper/issues>.
 Nếu chính sách thay đổi, tệp này và ngày cập nhật sẽ được sửa.
+
+---
+
+## Windows (English)
+
+This section covers **AI Disk Keeper for Windows** (Microsoft Store and zip release). The rest of this policy describes the macOS app.
+
+**The Windows app works offline, collects nothing about you and has no telemetry.**
+
+- **Local data only.** It scans folders in your user profile (read-only) to find disk usage left by AI coding tools. File names, paths and sizes are processed on your PC and never uploaded.
+- **Where it stores things.** Settings, history and the audit log are kept in `%LOCALAPPDATA%\AIDiskKeeper`. When installed from the Microsoft Store, this folder is removed when you uninstall the app.
+- **Cleanup goes to the Recycle Bin.** Cleanup always shows a preview first and moves the items you confirm to the Recycle Bin. The app has no permanent-delete option.
+- **Local tools.** It may run `git` and `docker`, read-only, if they are installed (optional). `docker` talks only to your local Docker daemon.
+- **No network.** The Windows app makes no network connections of its own. It has no account, sign-in, advertising or third-party analytics, and nothing is sent to the developer.
+- **Updates** come through the Microsoft Store.
+- **Permissions.** It runs as you, without administrator rights, and does not end other programs' processes.
+
+Questions: <https://github.com/datntpro/ai-disk-keeper/issues>.
+
+---
+
+## Windows (Tiếng Việt)
+
+Phần này áp dụng cho **AI Disk Keeper cho Windows** (Microsoft Store và bản zip). Các phần còn lại của chính sách mô tả ứng dụng macOS.
+
+**Ứng dụng Windows hoạt động ngoại tuyến, không thu thập thông tin gì về bạn và không có telemetry.**
+
+- **Chỉ dữ liệu cục bộ.** Ứng dụng quét các thư mục trong hồ sơ người dùng (chỉ đọc) để tìm dung lượng do công cụ AI lập trình để lại. Tên tệp, đường dẫn và kích thước chỉ được xử lý trên máy của bạn, không bao giờ được tải lên.
+- **Nơi lưu dữ liệu.** Cài đặt, lịch sử và nhật ký thao tác nằm trong `%LOCALAPPDATA%\AIDiskKeeper`. Khi cài từ Microsoft Store, thư mục này bị xóa khi bạn gỡ cài đặt.
+- **Dọn dẹp chuyển vào Thùng rác.** Luôn hiện bản xem trước, rồi chuyển các mục bạn xác nhận vào Thùng rác. Ứng dụng không có tùy chọn xóa vĩnh viễn.
+- **Công cụ cục bộ.** Ứng dụng có thể chạy `git` và `docker` ở chế độ chỉ đọc nếu đã cài (không bắt buộc). `docker` chỉ nói chuyện với Docker daemon trên máy.
+- **Không dùng mạng.** Ứng dụng Windows không tự kết nối mạng. Không tài khoản, không đăng nhập, không quảng cáo, không phân tích của bên thứ ba, và không có gì được gửi cho nhà phát triển.
+- **Cập nhật** qua Microsoft Store.
+- **Quyền.** Chạy với quyền của bạn, không cần quyền quản trị và không tắt tiến trình của chương trình khác.
+
+Có câu hỏi: <https://github.com/datntpro/ai-disk-keeper/issues>.
