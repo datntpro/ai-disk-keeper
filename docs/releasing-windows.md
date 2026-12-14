@@ -105,6 +105,13 @@ the default unpackaged build, `ci-windows.yml` and the zip release are unchanged
   `wack-report` artifact.
 - **WACK**: **run WACK locally before submitting** (Windows App Cert Kit on a real Windows 10/11 machine, on the
   `.msix`), because the hosted runner is not a reliable WACK host.
-- **Guard**: the build fails on `RmShutdown`, `Process.Kill`, `requireAdministrator` or `runas` under `windows/src`.
+- **Guard**: the build fails on `RmShutdown`, `.Kill(`, `TerminateProcess`, `taskkill`, `requireAdministrator` or `runas`
+  under `windows/src` (the one allowlisted hit is `ProcessRunner.cs` stopping its own timed-out `git`/`docker` child).
+- **WACK "Blocked executables"**: the optional WACK warning is expected, because the app launches `git` and `docker`
+  (read-only, optional). It is not a certification blocker.
+- **Screenshots**: run the `screenshots-windows` workflow (manual dispatch) to get the six 1920x1080 Store shots in
+  English and Vietnamese as the `store-screenshots` artifact. `windows/tools/screenshots/capture.ps1` drives the app
+  against the throwaway profile described by `windows/tests/fixtures/store-home/files.json` (`ADK_LANG`, `ADK_THEME`,
+  `ADK_SHOT`); the same script runs on a Windows VM.
 - **Assets**: `windows/src/DiskKeeperApp/Assets/*.png` are rendered from `Packaging/Icon/strata-mark.svg` by
   `windows/tools/render-msix-assets.sh` (needs `rsvg-convert`) and committed.
