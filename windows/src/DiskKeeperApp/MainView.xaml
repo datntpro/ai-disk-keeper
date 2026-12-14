@@ -63,9 +63,20 @@
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
                 <Button Command="{x:Bind ViewModel.ScanCommand}"
                         Content="{x:Bind ViewModel.ScanButtonText, Mode=OneWay}"
-                        Style="{ThemeResource AccentButtonStyle}" anim:PressFeedback.IsEnabled="True" />
+                        ToolTipService.ToolTip="{x:Bind ViewModel.ScanTooltip, Mode=OneWay}"
+                        Style="{ThemeResource AccentButtonStyle}" anim:PressFeedback.IsEnabled="True">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="R" Modifiers="Control" />
+                    </Button.KeyboardAccelerators>
+                </Button>
                 <Button Command="{x:Bind ViewModel.StopCommand}"
-                        Content="{x:Bind ViewModel.StopButtonText, Mode=OneWay}" anim:PressFeedback.IsEnabled="True" />
+                        Content="{x:Bind ViewModel.StopButtonText, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.StopTooltip, Mode=OneWay}"
+                        anim:PressFeedback.IsEnabled="True">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Escape" />
+                    </Button.KeyboardAccelerators>
+                </Button>
                 <ProgressRing IsActive="{x:Bind ViewModel.IsProgressVisible, Mode=OneWay}"
                               Width="20" Height="20" VerticalAlignment="Center" />
                 <TextBlock VerticalAlignment="Center" Opacity="0.8"
@@ -131,7 +142,8 @@
                           ContainerContentChanging="OnScanContainerChanging">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ScanItemRow">
-                            <Grid Padding="4,8,4,8" ColumnSpacing="12" anim:PressFeedback.IsEnabled="True">
+                            <Grid Padding="4,8,4,8" ColumnSpacing="12" anim:PressFeedback.IsEnabled="True"
+                                  AutomationProperties.Name="{x:Bind AccessibleName}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
@@ -143,6 +155,9 @@
                                 <CheckBox Grid.Column="0" MinWidth="0" VerticalAlignment="Top"
                                           IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                           IsEnabled="{x:Bind CanSelect}"
+                                          AutomationProperties.Name="{x:Bind SelectAccessibleName}"
+                                          AutomationProperties.HelpText="{x:Bind LockedReason}"
+                                          ToolTipService.ToolTip="{x:Bind LockedReason}"
                                           anim:CheckTick.IsEnabled="True" />
 
                                 <!-- Tier badge: colour + glyph + label (colour is never the only signal) -->
@@ -150,7 +165,8 @@
                                         Padding="8,3,8,3"
                                         Background="{x:Bind TierColorHex, Converter={StaticResource HexToBrush}}">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="{x:Bind TierGlyph}" Foreground="White" />
+                                        <TextBlock Text="{x:Bind TierGlyph}" Foreground="White"
+                                                   AutomationProperties.AccessibilityView="Raw" />
                                         <TextBlock Text="{x:Bind TierLabel}" Foreground="White" />
                                     </StackPanel>
                                 </Border>

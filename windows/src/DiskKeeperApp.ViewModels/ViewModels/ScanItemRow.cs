@@ -38,6 +38,12 @@ public sealed class ScanItemRow : ObservableObject
         Flags = BuildFlags(item, s);
         FlagsText = string.Join(" · ", Flags);
         HasFlags = Flags.Count > 0;
+        LockedReason = CanSelect
+            ? string.Empty
+            : s[item.Tier.IsSelectable() ? "a11y.locked.reportOnly" : "a11y.locked.keep"];
+        IsLocked = !CanSelect;
+        AccessibleName = s.Format("a11y.row", Name, TierLabel, SizeHuman);
+        SelectAccessibleName = s.Format("a11y.select", Name, TierLabel, SizeHuman);
     }
 
     public ScanItem Item { get; }
@@ -58,6 +64,14 @@ public sealed class ScanItemRow : ObservableObject
 
     /// <summary>True when the item may be cleaned at all (not a Keep / report-only item).</summary>
     public bool CanSelect { get; }
+    /// <summary>Why the checkbox is disabled (shown as a tooltip and read by screen readers); empty when selectable.</summary>
+    public string LockedReason { get; }
+    public bool IsLocked { get; }
+    /// <summary>Screen-reader name for the row: name, tier, size.</summary>
+    public string AccessibleName { get; }
+    /// <summary>Screen-reader name for the selection checkbox.</summary>
+    public string SelectAccessibleName { get; }
+
     /// <summary>True when the item may be included by "Select all Safe" (Safe tier only).</summary>
     public bool IsBulkSelectable { get; }
 

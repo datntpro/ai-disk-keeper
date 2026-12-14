@@ -114,6 +114,11 @@ public sealed class ScanViewModel : ObservableObject
     public string Title => _s["app.title"];
     public string ScanButtonText => _isScanning ? _s["scan.scanning"] : _s["scan.start"];
     public string StopButtonText => _s["scan.stop"];
+    public string ScanTooltip => _s["shortcut.scan"];
+    public string StopTooltip => _s["shortcut.stop"];
+
+    /// <summary>Raised with a short message a screen reader should announce (scan started / finished).</summary>
+    public event Action<string>? Announced;
     public string ReadOnlyNote => _s["scan.readOnlyNote"];
     public string LanguageToggleLabel => _s["lang.toggle"];
     public string EmptyText => _raw.Count == 0 ? _s["list.empty"] : _s["list.emptyGroup"];
@@ -211,6 +216,7 @@ public sealed class ScanViewModel : ObservableObject
         ResetState();
         StatusText = _s["scan.scanning"];
         OnPropertyChanged(nameof(IsProgressVisible));
+        Announced?.Invoke(_s["a11y.scanStarted"]);
 
         ScanResult? final = null;
         bool cancelled = false;
@@ -336,6 +342,9 @@ public sealed class ScanViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProgressVisible));
         ProgressText = string.Empty;
         StatusText = cancelled ? _s["scan.cancelled"] : _s["scan.finished"];
+        Announced?.Invoke(cancelled
+            ? _s["scan.cancelled"]
+            : _s.Format("a11y.scanFinished", _raw.Count, Bytes.Human(_raw.Sum(i => i.SizeAllocated))));
         OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(WarningText));
