@@ -93,17 +93,24 @@ jobs:
             "-p:AppxPackageDir=$env:GITHUB_WORKSPACE\store-out\"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Locate package
+      - name: Assemble .msixupload
         run: |
-          Get-ChildItem store-out -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
-          $up = Get-ChildItem store-out -Recurse -Filter *.msixupload | Select-Object -First 1
-          if (-not $up) { throw 'no .msixupload produced' }
-          Write-Host "msixupload: $($up.FullName)"
-          New-Item -ItemType Directory -Force pkg | Out-Null
-          Copy-Item $up.FullName pkg/
-          $bundle = Get-ChildItem store-out -Recurse -Include *.msixbundle,*.appxbundle | Select-Object -First 1
-          if (-not $bundle) { throw 'no bundle produced' }
-          Copy-Item $bundle.FullName pkg/
+          # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies), not a
+          # .msixupload. A .msixupload is just a zip of the package and its symbols, so build it here.
+          Get-ChildItem store-out -Recurse -File -Include *.msix,*.msixsym | Select-Object FullName, Length | Format-Table -AutoSize
+          $msix = Get-ChildItem store-out -Recurse -Filter *_x64.msix | Select-Object -First 1
+          if (-not $msix) { throw 'no x64 .msix produced' }
+          $sym = Get-ChildItem $msix.Directory.FullName -Filter *.msixsym | Select-Object -First 1
+          New-Item -ItemType Directory -Force pkg, smoke | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'DiskKeeperApp.zip'
+          Compress-Archive -Path (@($msix.FullName) + @($sym.FullName | Where-Object { $_ })) -DestinationPath $zip -Force
+          Copy-Item $zip "pkg/AIDiskKeeper_$($env:VERSION)_x64.msixupload"
+          Copy-Item $msix.FullName smoke/
+          $dep = Join-Path $msix.Directory.FullName 'Dependencies\x64'
+          if (Test-Path $dep) { Copy-Item $dep smoke/Dependencies -Recurse }
+          Get-ChildItem pkg, smoke -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
 
       - name: Test (prints test count)
         run: |
@@ -119,11 +126,11 @@ jobs:
           path: pkg/*.msixupload
           if-no-files-found: error
 
-      - name: Upload bundle (for the smoke job)
+      - name: Upload test copy (for the smoke job)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: store-bundle
-          path: pkg/*bundle
+          name: store-msix
+          path: smoke/
           if-no-files-found: error
           retention-days: 3
 
@@ -135,12 +142,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: store-bundle
+          name: store-msix
           path: bundle
 
       - name: Sign a copy with an ephemeral test certificate
         run: |
-          $bundle = Get-ChildItem bundle -Filter *bundle | Select-Object -First 1
+          $bundle = Get-ChildItem bundle -Filter *.msix | Select-Object -First 1
           $cert = New-SelfSignedCertificate -Type Custom -Subject $env:EXPECTED_PUBLISHER `
             -KeyUsage DigitalSignature -FriendlyName 'ADK CI test (ephemeral)' `
             -CertStoreLocation Cert:\CurrentUser\My `
@@ -153,6 +160,7 @@ jobs:
             Where-Object FullName -Match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
           New-Item -ItemType Directory -Force signed | Out-Null
           Copy-Item $bundle.FullName signed/
+          Copy-Item bundle/Dependencies signed/Dependencies -Recurse -ErrorAction SilentlyContinue
           $copy = Join-Path signed $bundle.Name
           $plain = [System.Net.NetworkCredential]::new('', $pwd).Password
           & $signtool.FullName sign /fd SHA256 /f "$env:RUNNER_TEMP\test.pfx" /p $plain $copy
@@ -165,7 +173,8 @@ jobs:
           $inst = "$env:RUNNER_TEMP\windowsappruntimeinstall-x64.exe"
           Invoke-WebRequest 'https://aka.ms/windowsappsdk/1.6/latest/windowsappruntimeinstall-x64.exe' -OutFile $inst
           Start-Process $inst -ArgumentList '--quiet' -Wait
-          Add-AppxPackage -Path $env:SIGNED
+          $deps = @(Get-ChildItem (Join-Path (Split-Path $env:SIGNED) 'Dependencies') -Filter *.msix -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Add-AppxPackage -Path $env:SIGNED -DependencyPath $deps
           $pkg = Get-AppxPackage -Name $env:EXPECTED_IDENTITY
           if (-not $pkg) { throw 'package not installed' }
           Write-Host "Installed $($pkg.PackageFullName) family $($pkg.PackageFamilyName)"
