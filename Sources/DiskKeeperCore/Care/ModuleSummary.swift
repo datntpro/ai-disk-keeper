@@ -79,10 +79,10 @@ public struct CareReport: Sendable {
 /// Nothing is ever re-tiered.
 enum CareCounting {
     static func contribution(of item: ScanItem) -> (bytes: Int64, counted: Bool) {
-        guard item.category == .duplicate else { return (item.sizeAllocated, true) }
+        guard item.category == .duplicate else { return (item.countedBytes, true) }
         if item.flags.contains(.suggestedKeeper) { return (0, false) }
         if item.flags.contains(.sharedStorage) { return (0, true) }
-        return (item.sizeAllocated, true)
+        return (item.countedBytes, true)
     }
 }
 
@@ -113,7 +113,9 @@ struct CareTally {
         stageSummaries[stage, default: [:]][module, default: ModuleSummary(module: module)]
             .add(bytes: bytes, tier: item.tier)
         summaries[module, default: ModuleSummary(module: module)].add(bytes: bytes, tier: item.tier)
-        guard let net else { return }
+        guard var net else { return }
+        // Report-only model weights are disk usage (module badge), not reclaimable: out of the headline.
+        if item.isReportOnlyModel { net = 0 }
         switch item.tier {
         case .safe: totals.safeBytes += net
         case .review: totals.reviewBytes += net

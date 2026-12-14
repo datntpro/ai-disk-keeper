@@ -212,7 +212,7 @@ public actor ScanEngine {
         }
         claimOwner[physical] = item.ruleID
         items.append(item)
-        bytesFound += item.sizeAllocated
+        bytesFound += item.countedBytes
         dirty = true
         continuation?.yield(.itemFound(item))
         emitProgressIfDue()
@@ -277,7 +277,7 @@ public actor ScanEngine {
         let original = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let changed = current.filter { original[$0.id] != $0 }
         items = current
-        bytesFound = current.reduce(0) { $0 + $1.sizeAllocated }
+        bytesFound = current.reduce(0) { $0 + $1.countedBytes }
         if !changed.isEmpty { continuation?.yield(.itemsAdjusted(changed)) }
     }
 

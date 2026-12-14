@@ -25,6 +25,14 @@ final class BiggestWinsTests: XCTestCase {
         XCTAssertEqual(top.map(\.path), ["/h/Library/App", "/h/other", "/h/Library/AppX"])   // "/AppX" is not inside "/App"
     }
 
+    func testReportOnlyModelWeightsNeverCountAsWins() {
+        let ollama = ScanItem(url: URL(fileURLWithPath: "/m/llama"), displayName: "llama", tool: .ollama, category: .modelWeights,
+                              sizeAllocated: 5000, sizeLogical: 5000, fileCount: 1, lastModified: nil, tier: .review,
+                              explanation: "Why.", ruleID: "models.ollama", cleanupMethod: CleanupMethod.none)
+        XCTAssertEqual(ollama.headlineBytes, 0)
+        XCTAssertEqual(BiggestWins.top([ollama, item("/a/1", 100)]).map(\.path), ["/a/1"])
+    }
+
     func testZeroByteItemsNeverWin() {
         XCTAssertTrue(BiggestWins.top([item("/a", 0)]).isEmpty)
     }

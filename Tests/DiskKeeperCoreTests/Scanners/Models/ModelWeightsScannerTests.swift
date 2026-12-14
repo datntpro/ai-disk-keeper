@@ -57,6 +57,67 @@ final class ModelWeightsScannerTests: XCTestCase {
         XCTAssertTrue(items.allSatisfy { $0.cleanupMethod == CleanupMethod.none }, "Ollama is report-only")
     }
 
+    func testSharedBlobIsCountedOnceInAggregateTotals() async throws {
+        let f = try FixtureHome()
+        let shared = (digest("a"), 20_000)
+        try ollama(f, "registry.ollama.ai/library/llama3/latest", layers: [(digest("c"), 100), shared, (digest("d"), 50_000)])
+        try ollama(f, "registry.ollama.ai/library/llama3/8b", layers: [(digest("e"), 100), shared])
+        let items = try await scan(f)
+        XCTAssertEqual(items.count, 2)
+        let blobs = ["c", "a", "d", "e"].map { c -> Int64 in
+            var st = stat()
+            XCTAssertEqual(lstat(f.abs(".ollama/models/blobs/sha256-" + String(repeating: c, count: 64)), &st), 0)
+            return Int64(st.st_blocks) * 512
+        }
+        let store = blobs.reduce(0, +)
+        // Rows keep the full model size (the shared blob is in both)...
+        XCTAssertGreaterThan(items.reduce(0) { $0 + $1.sizeAllocated }, store)
+        // ...but the aggregate counts it once: the sum equals the blob store.
+        XCTAssertEqual(items.reduce(0) { $0 + $1.countedBytes }, store)
+        // Counted on the first model by name ("llama3:8b"); the other carries only what is not already counted.
+        let eight = try XCTUnwrap(items.first { $0.displayName == "llama3:8b" })
+        XCTAssertEqual(eight.countedBytes, eight.sizeAllocated)
+        // What deleting everything unique would free is the sum of the unique blobs.
+        XCTAssertEqual(items.reduce(0) { $0 + ($1.reclaimableBytes ?? 0) }, blobs[0] + blobs[2] + blobs[3])
+        var usage = UsageTotals()
+        items.forEach { usage.add($0) }
+        XCTAssertEqual(usage.allocatedBytes, store)
+    }
+
+    func testCountedBytesRoundTripsAndOldCachesDecode() throws {
+        let item = ScanItem(url: URL(fileURLWithPath: "/m"), displayName: "m", tool: .ollama, category: .modelWeights,
+                            sizeAllocated: 100, sizeLogical: 100, fileCount: 1, lastModified: nil, tier: .review,
+                            explanation: "x", ruleID: "models.ollama", cleanupMethod: CleanupMethod.none, countedBytes: 40)
+        let back = try JSONDecoder().decode(ScanItem.self, from: JSONEncoder().encode(item))
+        XCTAssertEqual(back.countedBytes, 40)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as! [String: Any]
+        json["countedBytes"] = nil
+        let old = try JSONDecoder().decode(ScanItem.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.countedBytes, 100, "an old cached scan counts the full size")
+        XCTAssertEqual(ScanItem(url: URL(fileURLWithPath: "/m"), displayName: "m", tool: .ollama, category: .modelWeights,
+                                sizeAllocated: 10, sizeLogical: 10, fileCount: 1, lastModified: nil, tier: .review,
+                                explanation: "x", ruleID: "r", countedBytes: 99).countedBytes, 10)
+    }
+
+    func testCareHeadlineExcludesReportOnlyModelsButTheModuleBadgeKeepsThem() {
+        func model(_ name: String, counted: Int64) -> ScanItem {
+            ScanItem(url: URL(fileURLWithPath: "/h/.ollama/models/manifests/\(name)"), displayName: name, tool: .ollama,
+                     category: .modelWeights, sizeAllocated: 100, sizeLogical: 100, fileCount: 1, lastModified: nil,
+                     tier: .review, explanation: "x", ruleID: "models.ollama", cleanupMethod: CleanupMethod.none,
+                     countedBytes: counted)
+        }
+        let cache = ScanItem(url: URL(fileURLWithPath: "/h/.cache/huggingface/transformers"), displayName: "t", tool: .huggingFace,
+                             category: .modelWeights, sizeAllocated: 30, sizeLogical: 30, fileCount: 1, lastModified: nil,
+                             tier: .review, explanation: "x", ruleID: "models.huggingface.legacy")
+        var tally = CareTally()
+        tally.begin(.rules, modules: [.modelsDocker])
+        tally.add(model("a", counted: 100), physical: "/h/.ollama/models/manifests/a", stage: .rules)
+        tally.add(model("b", counted: 20), physical: "/h/.ollama/models/manifests/b", stage: .rules)
+        tally.add(cache, physical: "/h/.cache/huggingface/transformers", stage: .rules)
+        XCTAssertEqual(tally.summaries[.modelsDocker]?.totalBytes, 150, "badge: shared blob once, plus the cleanable cache")
+        XCTAssertEqual(tally.totals.totalBytes, 30, "headline: only what we can actually free")
+    }
+
     func testOllamaModelsEnvOverrideAndHostileDigestIsIgnored() async throws {
         let f = try FixtureHome()
         f.env.variables["OLLAMA_MODELS"] = f.abs("elsewhere/models")
@@ -96,6 +157,7 @@ final class ModelWeightsScannerTests: XCTestCase {
         var items = try await scan(f)
         XCTAssertEqual(items.map(\.displayName).sorted(), ["A/B", "transformers (legacy cache)"])
         XCTAssertEqual(items.first { $0.ruleID == "models.huggingface.legacy" }?.sizeLogical, 6_000)
+        XCTAssertEqual(items.first { $0.displayName == "A/B" }?.sizeLogical, 4_000, "HF_HOME/hub is honoured, ~/.cache is not")
 
         f.env.variables["HF_HUB_CACHE"] = f.abs("custom-hub")
         try f.file("custom-hub/models--C--D/blobs/z", bytes: 1_000)

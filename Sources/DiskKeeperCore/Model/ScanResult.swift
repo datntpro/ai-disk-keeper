@@ -18,7 +18,7 @@ public struct UsageTotals: Codable, Sendable, Hashable {
 
     public mutating func add(_ item: ScanItem) {
         itemCount += 1
-        allocatedBytes += item.sizeAllocated
+        allocatedBytes += item.countedBytes
         logicalBytes += item.sizeLogical
         fileCount += item.fileCount
     }

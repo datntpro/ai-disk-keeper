@@ -12,7 +12,7 @@ struct OverviewStrata: View {
     static func segments(items: [ScanItem], appsBytes: Int64, used: Int64, scanned: Bool) -> [StrataSegment] {
         guard scanned else { return [StrataSegment(id: "overview.used", layer: .other, bytes: max(0, used), label: OverviewCopy.strataUsed)] }
         var byLayer: [StrataLayer: Int64] = [:]
-        for item in items { byLayer[StrataLayer(category: item.category), default: 0] += item.sizeAllocated }
+        for item in items { byLayer[StrataLayer(category: item.category), default: 0] += item.countedBytes }
         byLayer[.apps, default: 0] += appsBytes
         var out: [StrataSegment] = []
         var found: Int64 = 0

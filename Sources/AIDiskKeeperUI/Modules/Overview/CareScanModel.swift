@@ -260,7 +260,7 @@ final class CareScanModel {
     private func note(_ item: ScanItem) {
         let counted = !(item.category == .duplicate && (item.flags.contains(.suggestedKeeper) || item.flags.contains(.sharedStorage)))
         guard counted else { return }
-        foundBytes += item.sizeAllocated
+        foundBytes += item.headlineBytes
         if item.category == .duplicate, let g = item.groupID, groupIDs.insert(g).inserted { duplicateGroupCount = groupIDs.count }
         candidates.append(item)
         if candidates.count > 200 {
@@ -334,17 +334,17 @@ final class CareScanModel {
             let module = CareModule(category: item.category)
             if var s = summaries[module] {
                 switch item.tier {
-                case .safe: s.safeBytes = max(0, s.safeBytes - item.sizeAllocated)
-                case .review: s.reviewBytes = max(0, s.reviewBytes - item.sizeAllocated)
-                case .keep: s.keepBytes = max(0, s.keepBytes - item.sizeAllocated)
+                case .safe: s.safeBytes = max(0, s.safeBytes - item.countedBytes)
+                case .review: s.reviewBytes = max(0, s.reviewBytes - item.countedBytes)
+                case .keep: s.keepBytes = max(0, s.keepBytes - item.countedBytes)
                 }
                 s.itemCount = max(0, s.itemCount - 1)
                 summaries[module] = s
             }
             switch item.tier {
-            case .safe: t.safeBytes = max(0, t.safeBytes - item.sizeAllocated)
-            case .review: t.reviewBytes = max(0, t.reviewBytes - item.sizeAllocated)
-            case .keep: t.keepBytes = max(0, t.keepBytes - item.sizeAllocated)
+            case .safe: t.safeBytes = max(0, t.safeBytes - item.headlineBytes)
+            case .review: t.reviewBytes = max(0, t.reviewBytes - item.headlineBytes)
+            case .keep: t.keepBytes = max(0, t.keepBytes - item.headlineBytes)
             }
         }
         totals = t

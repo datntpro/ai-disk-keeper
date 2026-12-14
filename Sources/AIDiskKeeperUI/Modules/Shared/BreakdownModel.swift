@@ -25,9 +25,9 @@ struct BreakdownRow: Identifiable, Equatable {
 
     mutating func add(_ item: ScanItem) {
         switch item.tier {
-        case .safe: safe += item.sizeAllocated
-        case .review: review += item.sizeAllocated
-        case .keep: keep += item.sizeAllocated
+        case .safe: safe += item.countedBytes
+        case .review: review += item.countedBytes
+        case .keep: keep += item.countedBytes
         }
     }
 
