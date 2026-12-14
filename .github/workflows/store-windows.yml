@@ -180,6 +180,13 @@ jobs:
           Write-Host "Installed $($pkg.PackageFullName) family $($pkg.PackageFamilyName)"
           if ($pkg.PackageFamilyName -ne $env:EXPECTED_PFN) { throw "PFN mismatch: $($pkg.PackageFamilyName)" }
 
+      - name: Package contents (diagnostics)
+        run: |
+          $loc = (Get-AppxPackage -Name $env:EXPECTED_IDENTITY).InstallLocation
+          Get-ChildItem $loc -Recurse -File | Where-Object { $_.Extension -in '.pri','.xbf','.png','.json','.exe','.dll' -and $_.FullName -notmatch '\\(Microsoft|System)\.' } |
+            ForEach-Object { $_.FullName.Substring($loc.Length) } | Sort-Object | Select-Object -First 120
+          Get-Content (Join-Path $loc 'AppxManifest.xml') -Raw
+
       - name: Launch for 20 s with an empty profile
         run: |
           $start = Get-Date
