@@ -205,7 +205,7 @@ public class CleanupFlowViewModelTests
         Assert.Equal(0, vm.FreedBytes);
 
         vm.SetLanguage(AppLanguage.Vietnamese);
-        Assert.Equal("Chưa dọn mục nào", vm.ResultTitle);
+        Assert.Equal("Không có mục nào được dọn", vm.ResultTitle);
     }
 
     [Fact]
