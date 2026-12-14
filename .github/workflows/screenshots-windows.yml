@@ -53,6 +53,15 @@ jobs:
             -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -p:PublishReadyToRun=false `
             -p:PublishDir=$env:GITHUB_WORKSPACE/dist/app/
 
+      # The MSBuild publish leaves the app's compiled XAML (DiskKeeperApp.pri + *.xbf) in bin/ and does not copy
+      # it next to the exe; without it MainWindow fails with XamlParseException. Copy it for this run.
+      - name: Add compiled XAML to the published app
+        shell: pwsh
+        run: |
+          $bin = 'windows/src/DiskKeeperApp/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64'
+          Copy-Item "$bin/DiskKeeperApp.pri" dist/app/ -Force
+          Get-ChildItem $bin -Filter *.xbf | Copy-Item -Destination dist/app/ -Force
+
       - name: List publish output
         shell: pwsh
         run: |
