@@ -298,3 +298,27 @@ public class RestartManagerFolderTests
         finally { Directory.Delete(root, true); }
     }
 }
+
+public class TempMoveExperiment
+{
+    [Fact]
+    public void Experiment_move_under_real_cwd_holder()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var root = Path.Combine(Path.GetTempPath(), "adk-exp-" + Guid.NewGuid().ToString("N"));
+        var sub = Path.Combine(root, "sub");
+        Directory.CreateDirectory(sub);
+        File.WriteAllText(Path.Combine(sub, "f.txt"), "x");
+        var ready = Path.Combine(Path.GetTempPath(), "adk-exp-r-" + Guid.NewGuid().ToString("N"));
+        var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
+            new[] { "-NoProfile", "-Command", $"New-Item -ItemType File -Path '{ready}' | Out-Null; Start-Sleep -Seconds 60" })
+        { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = sub })!;
+        try
+        {
+            for (int i = 0; i < 300 && !File.Exists(ready); i++) Thread.Sleep(100);
+            var r = DiskKeeperCore.Cleanup.RecycleBinTrashAdapter.Instance.TrashToRecycleBin(root);
+            Assert.Fail($"EXPERIMENT success={r.Success} err={r.Error} existsAfter={Directory.Exists(root)} subExists={Directory.Exists(sub)}");
+        }
+        finally { try { child.Kill(); } catch { } }
+    }
+}
