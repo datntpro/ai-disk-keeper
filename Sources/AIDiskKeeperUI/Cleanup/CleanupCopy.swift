@@ -292,7 +292,8 @@ public enum CleanupCopy {
 
     /// Maps one stored audit reason *code* back to the user sentence `sentence(for:)` produces. The Cleanup History
     /// keeps only the code (`CleanupBlocker.auditReason`), not the blocker's associated values, so codes whose
-    /// sentence interpolates a value the log didn't keep (an app name, a path) fall back to `leftAlone`. The
+    /// sentence interpolates a value the log didn't keep (an app name, a path) use a value-free `history.blocker.*`
+    /// sentence instead; only an unknown or legacy code falls back to `leftAlone`. The
     /// `appBundleRefused:<case>` code still resolves to its specific wording.
     public static func historyReason(_ code: String) -> String {
         let refusalPrefix = "appBundleRefused:"

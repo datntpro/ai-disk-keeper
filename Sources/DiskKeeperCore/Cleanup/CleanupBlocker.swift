@@ -130,51 +130,102 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
     /// Compressed archive failed round-trip SHA-256 / CRC verification; original untouched.
     case archiveVerifyFailed
 
+    /// One case per blocker, so every code the audit log can hold is enumerable (``allAuditCodes``). ``code``
+    /// maps each blocker to its `Code` with no `default`: a new `CleanupBlocker` case fails to compile until it has
+    /// a `Code`, and `CaseIterable` then lists it automatically.
+    public enum Code: String, CaseIterable, Sendable {
+        case keepTier
+        case notActionable
+        case methodNotSupported
+        case protectedPath
+        case missing
+        case isSymlink
+        case notOwnedByUser
+        case symlinkInParentChain
+        case identityChanged
+        case changedSinceScan
+        case appRunning
+        case appStateUnknown
+        case nestedInAnotherItem
+        case duplicate
+        case permanentDeleteDisabled
+        case sizingFailed
+        case wouldRemoveAllCopies
+        case survivorChanged
+        case duplicateGroupUnknown
+        case appBundleRefused
+        case requiresAdmin
+        case needsAppManagementPermission
+        case toolCommandUnavailable
+        case auditIntentNotWritten
+        case toolCommandNotAllowed
+        case toolUnavailable
+        case toolNotRunning
+        case inUseByTool
+        case inUse
+        case inUseUnknown
+        case modifiedRecently
+        case containsProtectedContent
+        case ignoredByUser
+        case userPolicyUnavailable
+        case worktreeNotSafe
+        case toolRefused
+        case notCompressible
+        case tooRecentToArchive
+        case keptRecentSession
+        case datalessFile
+        case insufficientSpaceForArchive
+        case archiveVerifyFailed
+    }
+
     /// Stable machine code used in audit lines and tests.
-    public var code: String {
+    public var code: String { codeCase.rawValue }
+
+    /// The typed form of ``code``.
+    public var codeCase: Code {
         switch self {
-        case .keepTier: "keepTier"
-        case .notActionable: "notActionable"
-        case .methodNotSupported: "methodNotSupported"
-        case .protectedPath: "protectedPath"
-        case .missing: "missing"
-        case .isSymlink: "isSymlink"
-        case .notOwnedByUser: "notOwnedByUser"
-        case .symlinkInParentChain: "symlinkInParentChain"
-        case .identityChanged: "identityChanged"
-        case .changedSinceScan: "changedSinceScan"
-        case .appRunning: "appRunning"
-        case .appStateUnknown: "appStateUnknown"
-        case .nestedInAnotherItem: "nestedInAnotherItem"
-        case .duplicate: "duplicate"
-        case .permanentDeleteDisabled: "permanentDeleteDisabled"
-        case .sizingFailed: "sizingFailed"
-        case .wouldRemoveAllCopies: "wouldRemoveAllCopies"
-        case .survivorChanged: "survivorChanged"
-        case .duplicateGroupUnknown: "duplicateGroupUnknown"
-        case .appBundleRefused: "appBundleRefused"
-        case .requiresAdmin: "requiresAdmin"
-        case .needsAppManagementPermission: "needsAppManagementPermission"
-        case .toolCommandUnavailable: "toolCommandUnavailable"
-        case .auditIntentNotWritten: "auditIntentNotWritten"
-        case .toolCommandNotAllowed: "toolCommandNotAllowed"
-        case .toolUnavailable: "toolUnavailable"
-        case .toolNotRunning: "toolNotRunning"
-        case .inUseByTool: "inUseByTool"
-        case .inUse: "inUse"
-        case .inUseUnknown: "inUseUnknown"
-        case .modifiedRecently: "modifiedRecently"
-        case .containsProtectedContent: "containsProtectedContent"
-        case .ignoredByUser: "ignoredByUser"
-        case .userPolicyUnavailable: "userPolicyUnavailable"
-        case .worktreeNotSafe: "worktreeNotSafe"
-        case .toolRefused: "toolRefused"
-        case .notCompressible: "notCompressible"
-        case .tooRecentToArchive: "tooRecentToArchive"
-        case .keptRecentSession: "keptRecentSession"
-        case .datalessFile: "datalessFile"
-        case .insufficientSpaceForArchive: "insufficientSpaceForArchive"
-        case .archiveVerifyFailed: "archiveVerifyFailed"
+        case .keepTier: .keepTier
+        case .notActionable: .notActionable
+        case .methodNotSupported: .methodNotSupported
+        case .protectedPath: .protectedPath
+        case .missing: .missing
+        case .isSymlink: .isSymlink
+        case .notOwnedByUser: .notOwnedByUser
+        case .symlinkInParentChain: .symlinkInParentChain
+        case .identityChanged: .identityChanged
+        case .changedSinceScan: .changedSinceScan
+        case .appRunning: .appRunning
+        case .appStateUnknown: .appStateUnknown
+        case .nestedInAnotherItem: .nestedInAnotherItem
+        case .duplicate: .duplicate
+        case .permanentDeleteDisabled: .permanentDeleteDisabled
+        case .sizingFailed: .sizingFailed
+        case .wouldRemoveAllCopies: .wouldRemoveAllCopies
+        case .survivorChanged: .survivorChanged
+        case .duplicateGroupUnknown: .duplicateGroupUnknown
+        case .appBundleRefused: .appBundleRefused
+        case .requiresAdmin: .requiresAdmin
+        case .needsAppManagementPermission: .needsAppManagementPermission
+        case .toolCommandUnavailable: .toolCommandUnavailable
+        case .auditIntentNotWritten: .auditIntentNotWritten
+        case .toolCommandNotAllowed: .toolCommandNotAllowed
+        case .toolUnavailable: .toolUnavailable
+        case .toolNotRunning: .toolNotRunning
+        case .inUseByTool: .inUseByTool
+        case .inUse: .inUse
+        case .inUseUnknown: .inUseUnknown
+        case .modifiedRecently: .modifiedRecently
+        case .containsProtectedContent: .containsProtectedContent
+        case .ignoredByUser: .ignoredByUser
+        case .userPolicyUnavailable: .userPolicyUnavailable
+        case .worktreeNotSafe: .worktreeNotSafe
+        case .toolRefused: .toolRefused
+        case .notCompressible: .notCompressible
+        case .tooRecentToArchive: .tooRecentToArchive
+        case .keptRecentSession: .keptRecentSession
+        case .datalessFile: .datalessFile
+        case .insufficientSpaceForArchive: .insufficientSpaceForArchive
+        case .archiveVerifyFailed: .archiveVerifyFailed
         }
     }
 
@@ -234,54 +285,13 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
 }
 
 extension CleanupBlocker {
-    /// One sample per case, so every audit code can be enumerated (tests, History copy). The `switch` below has no
-    /// `default`: adding a `CleanupBlocker` case fails to compile here until it is listed in `samples`.
-    static var samples: [CleanupBlocker] {
-        let change = ChangeDetail(scannedBytes: 0, currentBytes: 0, scannedModified: nil, currentModified: nil)
-        let all: [CleanupBlocker] = [
-            .keepTier, .notActionable, .methodNotSupported(""),
-            .protectedPath(.systemLocation, message: "", pattern: nil, whyID: nil),
-            .missing, .isSymlink, .notOwnedByUser(uid: 0), .symlinkInParentChain(resolvedParent: ""),
-            .identityChanged, .changedSinceScan(change), .appRunning(bundleID: ""), .appStateUnknown(bundleID: ""),
-            .nestedInAnotherItem(otherItemID: ""), .duplicate, .permanentDeleteDisabled, .sizingFailed(""),
-            .wouldRemoveAllCopies(groupID: ""), .survivorChanged(groupID: ""), .duplicateGroupUnknown(groupID: ""),
-            .appBundleRefused(.invalidPath), .requiresAdmin(bundleID: ""), .needsAppManagementPermission(bundleID: ""),
-            .toolCommandUnavailable, .auditIntentNotWritten, .toolCommandNotAllowed(reason: ""),
-            .toolUnavailable(tool: ""), .toolNotRunning(tool: "", target: ""), .inUseByTool(detail: ""),
-            .inUse(process: "", pid: 0), .inUseUnknown, .modifiedRecently, .containsProtectedContent(names: []),
-            .ignoredByUser, .userPolicyUnavailable, .worktreeNotSafe(reason: .notEligible), .toolRefused(tool: "", reason: ""),
-            .notCompressible, .tooRecentToArchive(minAgeDays: 0), .keptRecentSession(keepNewest: 0),
-            .datalessFile, .insufficientSpaceForArchive, .archiveVerifyFailed,
-        ]
-        for b in all { _ = Self.coveredCase(b) }
-        return all
-    }
-
-    /// Compile-time completeness guard for ``samples`` (no `default`).
-    private static func coveredCase(_ b: CleanupBlocker) -> Bool {
-        switch b {
-        case .keepTier, .notActionable, .methodNotSupported, .protectedPath, .missing, .isSymlink, .notOwnedByUser,
-             .symlinkInParentChain, .identityChanged, .changedSinceScan, .appRunning, .appStateUnknown,
-             .nestedInAnotherItem, .duplicate, .permanentDeleteDisabled, .sizingFailed, .wouldRemoveAllCopies,
-             .survivorChanged, .duplicateGroupUnknown, .appBundleRefused, .requiresAdmin,
-             .needsAppManagementPermission, .toolCommandUnavailable, .auditIntentNotWritten, .toolCommandNotAllowed,
-             .toolUnavailable, .toolNotRunning, .inUseByTool, .inUse, .inUseUnknown, .modifiedRecently,
-             .containsProtectedContent, .ignoredByUser, .userPolicyUnavailable, .worktreeNotSafe, .toolRefused,
-             .notCompressible, .tooRecentToArchive, .keptRecentSession, .datalessFile, .insufficientSpaceForArchive,
-             .archiveVerifyFailed: true
-        }
-    }
-
-    /// Every `auditReason` the engine can write: one per case, plus one `appBundleRefused:<case>` per refusal.
+    /// Every `auditReason` the engine can write: one per `Code`, with `appBundleRefused` expanded to one
+    /// `appBundleRefused:<refusal>` per ``AppBundleRefusal``.
     public static var allAuditCodes: [String] {
-        var codes: [String] = []
-        for b in samples {
-            if case .appBundleRefused = b {
-                codes += AppBundleRefusal.allCases.map { CleanupBlocker.appBundleRefused($0).auditReason }
-            } else {
-                codes.append(b.auditReason)
-            }
+        Code.allCases.flatMap { code -> [String] in
+            code == .appBundleRefused
+                ? AppBundleRefusal.allCases.map { CleanupBlocker.appBundleRefused($0).auditReason }
+                : [code.rawValue]
         }
-        return codes
     }
 }
