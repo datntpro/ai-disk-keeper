@@ -2612,6 +2612,7 @@
       }
     },
     "care.modules.caption" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2623,6 +2624,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con số là dung lượng mỗi mô-đun có thể giải phóng"
+          }
+        }
+      }
+    },
+    "care.modules.caption2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers are what each module can reclaim; Models & Docker shows disk usage"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Số liệu là dung lượng mỗi mô-đun có thể giải phóng; Mô hình & Docker hiển thị dung lượng đang dùng"
           }
         }
       }
@@ -11966,7 +11983,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "transformers (bộ nhớ đệm cũ)"
+            "value" : "transformers (cache cũ)"
           }
         }
       }
