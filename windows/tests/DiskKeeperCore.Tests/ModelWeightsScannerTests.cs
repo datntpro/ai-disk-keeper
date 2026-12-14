@@ -53,6 +53,30 @@ public class ModelWeightsScannerTests : IDisposable
     }
 
     [WindowsOnlyFact]
+    public async Task Three_models_and_digestless_layers_sum_to_unique_bytes()
+    {
+        string root = Path.Combine(_home, ".ollama", "models", "manifests", "registry.ollama.ai", "library");
+        void Write(string model, string layers)
+        {
+            var f = Path.Combine(root, model, "latest");
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            File.WriteAllText(f, "{\"layers\":[" + layers + "]}");
+        }
+        // big is in all three; mid in b and c; the digest-less 7-byte layers are never shared.
+        Write("a", "{\"digest\":\"sha256:big\",\"size\":1000},{\"size\":7}");
+        Write("b", "{\"digest\":\"sha256:big\",\"size\":1000},{\"digest\":\"sha256:mid\",\"size\":300},{\"size\":7}");
+        Write("c", "{\"digest\":\"sha256:big\",\"size\":1000},{\"digest\":\"sha256:mid\",\"size\":300},{\"size\":7}");
+
+        var sink = new CollectingSink();
+        await new ModelWeightsScanner().ScanAsync(ScanTestKit.Context(_home, _temp), sink, CancellationToken.None);
+
+        Assert.Equal(1007, sink.Items.Single(i => i.DisplayName == "a:latest").CountedSize);
+        Assert.Equal(307, sink.Items.Single(i => i.DisplayName == "b:latest").CountedSize);
+        Assert.Equal(7, sink.Items.Single(i => i.DisplayName == "c:latest").CountedSize);
+        Assert.Equal(1000 + 300 + 21, sink.Items.Sum(i => i.CountedSize));
+    }
+
+    [WindowsOnlyFact]
     public async Task Lists_each_model_as_one_review_item()
     {
         // Ollama: one manifest = one model; size summed from manifest layer sizes.

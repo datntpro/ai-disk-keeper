@@ -132,4 +132,20 @@ public class InUseAdjusterTests
 
         Assert.True(AdjusterValidation.IsMonotonic(before, after));
     }
+
+    [Fact]
+    public async Task Adjusted_item_keeps_counted_bytes_and_localized_explanation()
+    {
+        var now = DateTimeOffset.Parse("2026-11-30T12:00:00Z");
+        var item = ScanItem.Create(@"C:\Users\test\m\latest", "latest", ToolId.Ollama, ItemCategory.ModelWeights,
+            100, 100, 1, now.AddMinutes(-5), RiskTier.Review, "en", "model.ollama", cleanup: CleanupMethod.None,
+            countedBytes: 40, localizedExplanation: new Dictionary<string, string> { ["vi"] = "vi text" });
+
+        var (items, _) = await new InUseAdjuster(new FakeProbe(true)).AdjustAsync(new[] { item }, Ctx(now), default);
+
+        var outItem = Assert.Single(items);
+        Assert.Equal(RiskTier.Keep, outItem.Tier);   // modified within the hour
+        Assert.Equal(40, outItem.CountedBytes);
+        Assert.Equal("vi text", outItem.LocalizedExplanation["vi"]);
+    }
 }

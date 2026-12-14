@@ -55,6 +55,9 @@ public class ParityScanCopyTests
             Item(@"C:\Users\d\cache", 1000, CleanupMethod.Trash, "r.cache"),
             // Two models sharing a 900-byte blob: counted once.
             Item(@"C:\m\alpha", 1000, CleanupMethod.None, "model.ollama", counted: 1000, tool: ToolId.Ollama, category: ItemCategory.ModelWeights),
+            // A Keep-tier item with a cleanup path is not reclaimable either.
+            ScanItem.Create(@"C:\Users\d\recent", "recent", ToolId.Codex, ItemCategory.AiToolData, 5000, 5000, 1,
+                DateTimeOffset.UnixEpoch, RiskTier.Keep, "x", "r.recent", cleanup: CleanupMethod.Trash),
             Item(@"C:\m\beta", 950, CleanupMethod.None, "model.ollama", counted: 50, tool: ToolId.Ollama, category: ItemCategory.ModelWeights),
         };
         var events = new List<ScanEvent> { new ScanStarted(Guid.NewGuid(), DateTimeOffset.UnixEpoch, new[] { "rules" }) };
@@ -64,8 +67,7 @@ public class ParityScanCopyTests
 
         await vm.RunScanAsync();
 
-        Assert.Contains(Bytes.Human(1000), vm.TotalsSummary);              // reclaimable = the cache only
-        Assert.DoesNotContain(Bytes.Human(2950), vm.TotalsSummary);
+        Assert.Contains($"{Bytes.Human(1000)} reclaimable", vm.TotalsSummary);   // the cache only
         var ollama = vm.Groups.Single(g => g.Key.Contains("ollama", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(1050, ollama.Bytes);                                  // disk usage counts the shared blob once
     }

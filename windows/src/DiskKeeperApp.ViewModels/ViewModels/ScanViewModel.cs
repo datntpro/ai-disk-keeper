@@ -361,8 +361,8 @@ public sealed class ScanViewModel : ObservableObject
         foreach (RiskTier t in Enum.GetValues<RiskTier>()) perTier[t] = 0;
         foreach (var item in _raw)
         {
-            // Report-only items (no cleanup path, e.g. model weights) are not reclaimable space.
-            if (item.Cleanup.IsActionable) bytes += item.CountedSize;
+            // Reclaimable = what can be ticked: Keep-tier and report-only items (e.g. model weights) are left out.
+            if (item.IsSelectable) bytes += item.CountedSize;
             perTier[item.Tier]++;
         }
         TotalsSummary = _s.Format("totals.summary", _raw.Count, Bytes.Human(bytes),
