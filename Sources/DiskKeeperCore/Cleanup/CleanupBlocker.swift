@@ -232,3 +232,56 @@ public enum CleanupBlocker: Codable, Sendable, Hashable {
         }
     }
 }
+
+extension CleanupBlocker {
+    /// One sample per case, so every audit code can be enumerated (tests, History copy). The `switch` below has no
+    /// `default`: adding a `CleanupBlocker` case fails to compile here until it is listed in `samples`.
+    static var samples: [CleanupBlocker] {
+        let change = ChangeDetail(scannedBytes: 0, currentBytes: 0, scannedModified: nil, currentModified: nil)
+        let all: [CleanupBlocker] = [
+            .keepTier, .notActionable, .methodNotSupported(""),
+            .protectedPath(.systemLocation, message: "", pattern: nil, whyID: nil),
+            .missing, .isSymlink, .notOwnedByUser(uid: 0), .symlinkInParentChain(resolvedParent: ""),
+            .identityChanged, .changedSinceScan(change), .appRunning(bundleID: ""), .appStateUnknown(bundleID: ""),
+            .nestedInAnotherItem(otherItemID: ""), .duplicate, .permanentDeleteDisabled, .sizingFailed(""),
+            .wouldRemoveAllCopies(groupID: ""), .survivorChanged(groupID: ""), .duplicateGroupUnknown(groupID: ""),
+            .appBundleRefused(.invalidPath), .requiresAdmin(bundleID: ""), .needsAppManagementPermission(bundleID: ""),
+            .toolCommandUnavailable, .auditIntentNotWritten, .toolCommandNotAllowed(reason: ""),
+            .toolUnavailable(tool: ""), .toolNotRunning(tool: "", target: ""), .inUseByTool(detail: ""),
+            .inUse(process: "", pid: 0), .inUseUnknown, .modifiedRecently, .containsProtectedContent(names: []),
+            .ignoredByUser, .userPolicyUnavailable, .worktreeNotSafe(reason: .notEligible), .toolRefused(tool: "", reason: ""),
+            .notCompressible, .tooRecentToArchive(minAgeDays: 0), .keptRecentSession(keepNewest: 0),
+            .datalessFile, .insufficientSpaceForArchive, .archiveVerifyFailed,
+        ]
+        for b in all { _ = Self.coveredCase(b) }
+        return all
+    }
+
+    /// Compile-time completeness guard for ``samples`` (no `default`).
+    private static func coveredCase(_ b: CleanupBlocker) -> Bool {
+        switch b {
+        case .keepTier, .notActionable, .methodNotSupported, .protectedPath, .missing, .isSymlink, .notOwnedByUser,
+             .symlinkInParentChain, .identityChanged, .changedSinceScan, .appRunning, .appStateUnknown,
+             .nestedInAnotherItem, .duplicate, .permanentDeleteDisabled, .sizingFailed, .wouldRemoveAllCopies,
+             .survivorChanged, .duplicateGroupUnknown, .appBundleRefused, .requiresAdmin,
+             .needsAppManagementPermission, .toolCommandUnavailable, .auditIntentNotWritten, .toolCommandNotAllowed,
+             .toolUnavailable, .toolNotRunning, .inUseByTool, .inUse, .inUseUnknown, .modifiedRecently,
+             .containsProtectedContent, .ignoredByUser, .userPolicyUnavailable, .worktreeNotSafe, .toolRefused,
+             .notCompressible, .tooRecentToArchive, .keptRecentSession, .datalessFile, .insufficientSpaceForArchive,
+             .archiveVerifyFailed: true
+        }
+    }
+
+    /// Every `auditReason` the engine can write: one per case, plus one `appBundleRefused:<case>` per refusal.
+    public static var allAuditCodes: [String] {
+        var codes: [String] = []
+        for b in samples {
+            if case .appBundleRefused = b {
+                codes += AppBundleRefusal.allCases.map { CleanupBlocker.appBundleRefused($0).auditReason }
+            } else {
+                codes.append(b.auditReason)
+            }
+        }
+        return codes
+    }
+}
