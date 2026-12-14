@@ -26,6 +26,9 @@ param(
     [int] $TimeoutSeconds = 150
 )
 $ErrorActionPreference = 'Stop'
+$WorkDir = [IO.Path]::GetFullPath($WorkDir)
+$OutDir = [IO.Path]::GetFullPath($OutDir)
+$AppExe = [IO.Path]::GetFullPath($AppExe)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 
 Add-Type -TypeDefinition @'
