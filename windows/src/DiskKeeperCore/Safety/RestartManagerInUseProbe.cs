@@ -27,16 +27,21 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
     public const int FilesPerQuery = 256;
 
     /// <summary>Files to register for one item. <see cref="Failed"/> = they could not be listed (unknown, not "free").</summary>
-    /// <param name="Dirs">The folder itself and every sub-folder walked: Restart Manager cannot see directory handles, so these are checked separately.</param>
-    public readonly record struct ResourceSet(IReadOnlyList<string> Files, bool Failed, IReadOnlyList<string>? Dirs = null);
+    public readonly record struct ResourceSet(IReadOnlyList<string> Files, bool Failed);
 
     /// <summary>Outcome of one Restart Manager query. <see cref="Ok"/> false = the API errored (unknown, not "free").</summary>
     public readonly record struct RmResult(bool Ok, ProcessHold? Holder);
 
     public delegate RmResult RmQuery(IReadOnlyList<string> resources, int selfPid);
 
-    /// <summary>Does another process hold an open handle on this directory (a working directory, a watcher)? Restart Manager cannot tell.</summary>
-    public delegate RmResult DirQuery(string directory, int selfPid);
+    /// <summary>Outcome of the directory-handle query. <see cref="Ok"/> false = it could not tell (unknown, not "free").</summary>
+    public readonly record struct DirResult(bool Ok, IReadOnlyDictionary<string, ProcessHold> Holders);
+
+    /// <summary>
+    /// Which other processes hold an open handle on (or inside) each directory: a working directory, a watcher.
+    /// Restart Manager cannot see these, and Windows lets the Recycle Bin move succeed under them.
+    /// </summary>
+    public delegate DirResult DirQuery(IReadOnlyList<string> directories, int selfPid, CancellationToken ct);
 
     public static readonly RestartManagerInUseProbe Instance = new();
 
@@ -64,6 +69,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         var holders = new Dictionary<string, ProcessHold>(StringComparer.Ordinal);
         var unknown = new HashSet<string>(StringComparer.Ordinal);
         int self = Environment.ProcessId;
+        var directories = new List<string>(); // folders that passed the file check and still need the directory-handle check
         foreach (var path in paths)
         {
             ct.ThrowIfCancellationRequested();
@@ -72,21 +78,14 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             {
                 var set = _resources(path, ct);
                 if (set.Failed) { unknown.Add(path); continue; }
-                bool noDirs = set.Dirs is null || set.Dirs.Count == 0;
-                if (set.Files.Count == 0 && noDirs) continue; // the item does not exist: the Missing blocker owns that
-                r = set.Files.Count == 0 ? new RmResult(true, null) : QueryChunked(set.Files, self);
-                // Restart Manager cannot see directory handles: ask about the folder and each sub-folder separately,
-                // and only when no file holder was found already. Any error is unknown, never "free".
-                if (r.Ok && r.Holder is null && _dirQuery is not null && set.Dirs is not null)
+                if (set.Files.Count == 0)
                 {
-                    foreach (var dir in set.Dirs)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        var d = _dirQuery(dir, self);
-                        if (!d.Ok) { r = new RmResult(false, null); break; }
-                        if (d.Holder is not null) { r = d; break; }
-                    }
+                    // Missing (the Missing blocker owns that), or a fully walked folder with no files: nothing for
+                    // Restart Manager, but an existing folder still gets the directory-handle check.
+                    if (_dirQuery is not null && IsDirectory(path)) directories.Add(path);
+                    continue;
                 }
+                r = QueryChunked(set.Files, self);
             }
             catch (OperationCanceledException) { throw; }
             catch { unknown.Add(path); continue; }
@@ -94,8 +93,30 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             // Fail closed (#212): an RM error is "unknown", never "nothing holds it".
             if (!r.Ok) unknown.Add(path);
             else if (r.Holder is { } holder) holders[path] = holder;
+            else if (_dirQuery is not null && IsDirectory(path)) directories.Add(path);
+        }
+
+        // Restart Manager cannot see directory handles, so ask about the folders separately, in one pass. Any failure
+        // is unknown, never "free".
+        if (directories.Count > 0)
+        {
+            DirResult d;
+            try { d = _dirQuery!(directories, self, ct); }
+            catch (OperationCanceledException) { throw; }
+            catch { d = new DirResult(false, new Dictionary<string, ProcessHold>()); }
+            foreach (var dir in directories)
+            {
+                if (!d.Ok) unknown.Add(dir);
+                else if (d.Holders.TryGetValue(dir, out var hold)) holders[dir] = hold;
+            }
         }
         return InUseSnapshot.FromHolders(holders, unknown);
+    }
+
+    private static bool IsDirectory(string path)
+    {
+        try { return Directory.Exists(path); }
+        catch { return false; }
     }
 
     /// <summary>Queries in chunks; any errored chunk makes the whole item unknown, the first holder found wins.</summary>
@@ -142,7 +163,6 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         catch { return new ResourceSet(Array.Empty<string>(), true); }
 
         var files = new List<string>(); // only the files inside: Restart Manager works on files, not directories (#264)
-        var dirs = new List<string> { path }; // directories are checked for open handles separately
         try
         {
             var options = new EnumerationOptions
@@ -165,26 +185,30 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             foreach (var (entryPath, isDir, isReparse) in entries)
             {
                 onEntry?.Invoke();
-                if (ct.IsCancellationRequested) return new ResourceSet(files, true, dirs); // cancelled: unknown, not "free"
+                if (ct.IsCancellationRequested) return new ResourceSet(files, true); // cancelled: unknown, not "free"
                 if (isReparse)
                 {
                     // Counted against the file budget but neither followed nor registered.
-                    if (++fileCount > fileBudget) return new ResourceSet(files, true, dirs);
+                    if (++fileCount > fileBudget) return new ResourceSet(files, true);
                     continue;
                 }
                 if (isDir)
                 {
-                    if (++dirCount > dirBudget) return new ResourceSet(files, true, dirs);
-                    dirs.Add(entryPath);
+                    if (++dirCount > dirBudget) return new ResourceSet(files, true);
                     continue;
                 }
-                if (++fileCount > fileBudget) return new ResourceSet(files, true, dirs); // budget exceeded: unknown, not "free"
+                if (++fileCount > fileBudget) return new ResourceSet(files, true); // budget exceeded: unknown, not "free"
                 files.Add(entryPath);
             }
         }
-        catch { return new ResourceSet(files, true, dirs); } // could not list the directory: unknown, not "free"
-        return new ResourceSet(files, false, dirs);
+        catch { return new ResourceSet(files, true); } // could not list the directory: unknown, not "free"
+        return new ResourceSet(files, false);
     }
+
+    private static DirResult QueryDirectoryHandles(IReadOnlyList<string> directories, int self, CancellationToken ct)
+        => OperatingSystem.IsWindows()
+            ? DirectoryHandleScanner.Query(directories, self, ct)
+            : new DirResult(false, new Dictionary<string, ProcessHold>());
 
     private static RmResult QueryRestartManager(IReadOnlyList<string> resources, int self)
     {
@@ -226,64 +250,6 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             RmEndSession(session);
         }
     }
-
-    /// <summary>Process ids that cannot be a user's program: the idle process and the System process (kernel/driver handles).</summary>
-    private static bool IsSystemPid(int pid) => pid <= 4;
-
-    private static RmResult QueryDirectoryHandles(string directory, int self)
-    {
-        if (!OperatingSystem.IsWindows()) return new RmResult(false, null);
-        try { return QueryDirectoryHandlesWindows(directory, self); }
-        catch { return new RmResult(false, null); }
-    }
-
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static RmResult QueryDirectoryHandlesWindows(string directory, int self)
-    {
-        const uint FILE_READ_ATTRIBUTES = 0x80, ShareAll = 7, OPEN_EXISTING = 3, FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
-        const int FileProcessIdsUsingFileInformation = 47;
-        const int STATUS_INFO_LENGTH_MISMATCH = unchecked((int)0xC0000004);
-
-        string name = directory.Length >= 2 && directory[1] == ':' && !directory.StartsWith(@"\\?\", StringComparison.Ordinal)
-            ? @"\\?\" + directory : directory;
-        using var handle = CreateFileW(name, FILE_READ_ATTRIBUTES, ShareAll, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
-        if (handle.IsInvalid) return new RmResult(false, null);
-
-        int size = 4096;
-        for (int attempt = 0; attempt < 8; attempt++, size *= 4)
-        {
-            IntPtr buf = Marshal.AllocHGlobal(size);
-            try
-            {
-                int status = NtQueryInformationFile(handle, out _, buf, (uint)size, FileProcessIdsUsingFileInformation);
-                if (status == STATUS_INFO_LENGTH_MISMATCH) continue;
-                if (status != 0) return new RmResult(false, null);
-                int count = Marshal.ReadInt32(buf, 0);
-                for (int i = 0; i < count; i++)
-                {
-                    int pid = (int)(long)Marshal.ReadIntPtr(buf, IntPtr.Size + i * IntPtr.Size);
-                    if (pid == self || IsSystemPid(pid)) continue;
-                    string app = string.Empty;
-                    try { app = System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch { }
-                    return new RmResult(true, new ProcessHold(pid, app));
-                }
-                return new RmResult(true, null);
-            }
-            finally { Marshal.FreeHGlobal(buf); }
-        }
-        return new RmResult(false, null); // list kept growing: unknown
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IoStatusBlock { public IntPtr Status; public IntPtr Information; }
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(
-        string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
-
-    [DllImport("ntdll.dll")]
-    private static extern int NtQueryInformationFile(
-        Microsoft.Win32.SafeHandles.SafeFileHandle file, out IoStatusBlock io, IntPtr info, uint length, int infoClass);
 
     // MARK: Restart Manager interop
 

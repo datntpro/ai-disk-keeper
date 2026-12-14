@@ -229,7 +229,7 @@ public class RestartManagerFolderTests
     }
 
     [Fact]
-    public void Directory_handle_holder_makes_the_folder_in_use_and_a_failed_directory_query_makes_it_unknown()
+    public void Directory_handle_holder_makes_the_folder_in_use_and_a_failed_or_throwing_directory_query_makes_it_unknown()
     {
         // Portable: the directory-handle query is a seam, so its handling is tested without Windows.
         var root = Path.Combine(Path.GetTempPath(), "adk-rmf-" + Guid.NewGuid().ToString("N"));
@@ -237,22 +237,38 @@ public class RestartManagerFolderTests
         File.WriteAllText(Path.Combine(root, "sub", "f.txt"), "x");
         try
         {
-            var queried = new List<string>();
+            IReadOnlyList<string>? asked = null;
             RestartManagerInUseProbe Probe(RestartManagerInUseProbe.DirQuery dq) => new(
                 (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 10, 10, ct), (_, _) => new(true, null), supported: true, dq);
+            static RestartManagerInUseProbe.DirResult Free() => new(true, new Dictionary<string, ProcessHold>());
 
-            var held = Probe((d, _) => { queried.Add(d); return d.EndsWith("sub") ? new(true, new ProcessHold(7, "x.exe")) : new(true, null); })
+            var held = Probe((dirs, _, _) =>
+                {
+                    asked = dirs;
+                    return new(true, new Dictionary<string, ProcessHold> { [dirs[0]] = new ProcessHold(7, "x.exe") });
+                })
                 .Probe(new[] { root }, CancellationToken.None);
             Assert.Equal(7, held.Holders[root].Pid);
-            Assert.Equal(2, queried.Count); // the folder itself and its sub-folder
+            Assert.Equal(new[] { root }, asked);
 
-            var failed = Probe((_, _) => new(false, null)).Probe(new[] { root }, CancellationToken.None);
+            var failed = Probe((_, _, _) => new(false, new Dictionary<string, ProcessHold>())).Probe(new[] { root }, CancellationToken.None);
             Assert.Contains(root, failed.Unknown);
             Assert.Empty(failed.Holders);
 
-            var free = Probe((_, _) => new(true, null)).Probe(new[] { root }, CancellationToken.None);
+            var thrown = Probe((_, _, _) => throw new InvalidOperationException("boom")).Probe(new[] { root }, CancellationToken.None);
+            Assert.Contains(root, thrown.Unknown);
+
+            var free = Probe((_, _, _) => Free()).Probe(new[] { root }, CancellationToken.None);
             Assert.DoesNotContain(root, free.Unknown);
             Assert.Empty(free.Holders);
+
+            // An empty folder gets the directory-handle check too (nothing for Restart Manager, but a cwd can be in it).
+            var empty = Path.Combine(root, "empty");
+            Directory.CreateDirectory(empty);
+            Directory.Delete(Path.Combine(root, "sub"), true);
+            var emptyHeld = Probe((dirs, _, _) => new(true, new Dictionary<string, ProcessHold> { [empty] = new ProcessHold(9, "y.exe") }))
+                .Probe(new[] { empty }, CancellationToken.None);
+            Assert.Equal(9, emptyHeld.Holders[empty].Pid);
         }
         finally { Directory.Delete(root, true); }
     }
