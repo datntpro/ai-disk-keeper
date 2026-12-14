@@ -160,9 +160,9 @@ public class RestartManagerFolderTests
             var sub = Path.Combine(root, "sub");
             // CreateFile on the directory with FILE_FLAG_BACKUP_SEMANTICS, sharing read+write but not delete (like a watcher).
             var script =
-                "Add-Type -Namespace Adk -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"kernel32.dll\", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)] public static extern System.IntPtr CreateFileW(string n, uint a, uint s, System.IntPtr sa, uint d, uint f, System.IntPtr t);'; " +
-                $"$h=[Adk.Native]::CreateFileW('{Q(sub)}', 0x80000000, 3, [IntPtr]::Zero, 3, 0x02000000, [IntPtr]::Zero); " +
-                "if ($h -eq [IntPtr](-1)) { exit 3 }; ";
+                "$ErrorActionPreference = 'Stop'; Add-Type -Namespace Adk -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"kernel32.dll\", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)] public static extern System.IntPtr CreateFileW(string n, uint a, uint s, System.IntPtr sa, uint d, uint f, System.IntPtr t);'; " +
+                $"$h=[Adk.Native]::CreateFileW('{Q(sub)}', [uint32]1, [uint32]3, [IntPtr]::Zero, [uint32]3, [uint32]0x02000000, [IntPtr]::Zero); " +
+                "if ($h -eq [IntPtr]::Zero -or $h -eq [IntPtr](-1)) { exit 3 }; ";
             using var holder = new Holder(ready => script +
                 $"New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120");
             AssertHeldFolderIsReportedInUse(root);
