@@ -23,7 +23,8 @@ internal static class DirectoryHandleScanner
     private const int StatusInfoLengthMismatch = unchecked((int)0xC0000004);
     private const uint FileReadAttributes = 0x80, ShareAll = 7, OpenExisting = 3, BackupSemantics = 0x02000000;
     private const uint ProcessDupHandle = 0x40, DuplicateSameAccess = 2;
-    private const uint FileTypeDisk = 1;
+    // GetFileType: directory handles report 0 (unknown) or 1 (disk); consoles (2) and pipes (3) are skipped.
+    private const uint FileTypeChar = 2, FileTypePipe = 3;
     /// <summary>Counters of the last scan, for diagnostics in test failures.</summary>
     internal static volatile string LastStats = "not run";
 
@@ -130,7 +131,7 @@ internal static class DirectoryHandleScanner
                     {
                         uint ft = GetFileType(dup);
                         types[Math.Min(ft, 3u)]++;
-                        if (ft != FileTypeDisk) { accesses[access] = accesses.GetValueOrDefault(access) + 1; continue; }
+                        if (ft is FileTypeChar or FileTypePipe) { accesses[access] = accesses.GetValueOrDefault(access) + 1; continue; } // pipes can block
                         nDisk++;
                         var path = FinalPath(dup);
                         if (path is null) continue;
