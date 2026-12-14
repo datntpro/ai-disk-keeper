@@ -2611,23 +2611,6 @@
         }
       }
     },
-    "care.modules.caption" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numbers are what each module can reclaim"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con số là dung lượng mỗi mô-đun có thể giải phóng"
-          }
-        }
-      }
-    },
     "care.modules.caption2" : {
       "localizations" : {
         "en" : {
