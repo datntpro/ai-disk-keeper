@@ -86,6 +86,27 @@ public class DockerScannerTests
     }
 
     [Fact]
+    public async Task Fixed_docker_items_carry_vietnamese_text_and_dynamic_ones_do_too()
+    {
+        var runner = new CannedRunner(new ProcessResult(0, DfJson, "", TimedOut: false));
+        var layout = new DockerWindowsLayout(Array.Empty<string>(), @"C:\docker.exe", enginePipeAvailable: true);
+        var sink = new CollectingSink();
+        await new DockerScanner(layout: _ => layout, runner: runner).ScanAsync(Ctx(), sink, CancellationToken.None);
+
+        var cache = Assert.Single(sink.Items, i => i.RuleId == "docker.buildcache");
+        Assert.Equal(DockerScanner.BuildCacheTitleVi, cache.LocalizedTitle["vi"]);
+        Assert.Equal("Docker build cache", cache.DisplayName);
+        Assert.All(sink.Items, i => Assert.False(string.IsNullOrWhiteSpace(i.LocalizedExplanation.GetValueOrDefault("vi"))));
+        // Images and named volumes are named after the object (repo:tag, volume name): no title translation.
+        Assert.All(sink.Items.Where(i => i.RuleId == "docker.image"), i => Assert.Empty(i.LocalizedTitle));
+        Assert.All(sink.Items.Where(i => i.RuleId == "docker.volume" && !i.DisplayName.StartsWith("anonymous")),
+            i => Assert.Empty(i.LocalizedTitle));
+        // An anonymous volume is named by the scanner ("anonymous volume (id)"), so it gets a Vietnamese title.
+        var anon = Assert.Single(sink.Items, i => i.DisplayName.StartsWith("anonymous volume ("));
+        Assert.StartsWith("Volume ẩn danh (", anon.LocalizedTitle["vi"]);
+    }
+
+    [Fact]
     public async Task No_cli_calls_when_engine_pipe_absent()
     {
         var runner = new CannedRunner(new ProcessResult(0, DfJson, "", TimedOut: false));
@@ -132,6 +153,8 @@ public class DockerScannerTests
             var disk = Assert.Single(sink.Items);
             Assert.Equal("docker.disk", disk.RuleId);
             Assert.Equal(RiskTier.Keep, disk.Tier);
+            Assert.Equal(DockerScanner.DiskTitleVi, disk.LocalizedTitle["vi"]);
+            Assert.False(string.IsNullOrWhiteSpace(disk.LocalizedExplanation["vi"]));
             Assert.Equal(CleanupKind.None, disk.Cleanup.Kind);
             Assert.False(disk.IsVirtual);
             Assert.True(disk.SizeAllocated >= 4096);

@@ -253,8 +253,8 @@ public sealed class Strings
         ["select.clear"] = "Bỏ chọn",
         ["select.none"] = "Chưa chọn mục nào.",
         ["select.summary"] = "Đã chọn {0} · {1} · Cần xem {2}",
-        ["tab.scan"] = "Mục",
-        ["tab.history"] = "Nhật ký",
+        ["tab.scan"] = "Các mục",
+        ["tab.history"] = "Lịch sử",
         ["cleanup.clean"] = "Dọn…",
 
         // Cleanup flow: preview

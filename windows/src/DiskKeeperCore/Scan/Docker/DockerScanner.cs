@@ -112,6 +112,11 @@ public sealed class DockerScanner : IScanner
         catch { return -1; }
     }
 
+    internal const string DiskTitleVi = "Ổ dữ liệu Docker Desktop";
+    internal const string BuildCacheTitleVi = "Cache build Docker";
+
+    private static Dictionary<string, string> Vi(string text) => new() { ["vi"] = text };
+
     private static ScanItem DiskImageItem(string path, long size)
         => ScanItem.Create(
             path: path,
@@ -128,7 +133,11 @@ public sealed class DockerScanner : IScanner
                 + "Keeper never opens, compacts or deletes it.",
             ruleId: "docker.disk",
             cleanup: CleanupMethod.None,
-            flags: new[] { ItemFlag.SharedStorage });
+            flags: new[] { ItemFlag.SharedStorage },
+            localizedExplanation: Vi("Docker lưu toàn bộ image, container và volume trong ổ đĩa ảo này. Xóa các đối tượng "
+                + "Docker sẽ giải phóng dung lượng bên trong nó; tệp trên đĩa chỉ nhỏ lại khi Docker thu gọn. AI Disk "
+                + "Keeper không bao giờ mở, thu gọn hay xóa tệp này."),
+            localizedTitle: Vi(DiskTitleVi));
 
     // MARK: CLI objects (virtual, report-only)
 
@@ -144,7 +153,9 @@ public sealed class DockerScanner : IScanner
             string name = dangling ? $"<none> ({id})" : $"{image.Get("Repository")}:{image.Get("Tag")}";
             yield return Virtual("image", id.Length == 0 ? name : id, name, size, RiskTier.Review, "docker.image",
                 dangling ? $"Dangling Docker image {name}; nothing uses it."
-                         : $"Unused Docker image {name}; no container uses it.");
+                         : $"Unused Docker image {name}; no container uses it.",
+                explanationVi: dangling ? $"Image Docker {name} không có tên; không có gì dùng đến."
+                                        : $"Image Docker {name} không được dùng; không container nào dùng nó.");
         }
 
         foreach (var volume in usage.Volumes)
@@ -158,7 +169,10 @@ public sealed class DockerScanner : IScanner
             yield return Virtual("volume", vname, DisplayVolume(vname, anonymous), size,
                 anonymous ? RiskTier.Review : RiskTier.Keep, "docker.volume",
                 anonymous ? $"Unused anonymous Docker volume ({ShortId(vname)})."
-                          : $"Unused Docker volume {vname}. It may hold data you created.");
+                          : $"Unused Docker volume {vname}. It may hold data you created.",
+                explanationVi: anonymous ? $"Volume Docker ẩn danh ({ShortId(vname)}) không được dùng."
+                                         : $"Volume Docker {vname} không được dùng. Có thể chứa dữ liệu bạn đã tạo.",
+                titleVi: anonymous ? $"Volume ẩn danh ({ShortId(vname)})" : null);
         }
 
         long reclaimable = 0;
@@ -167,11 +181,12 @@ public sealed class DockerScanner : IScanner
                 reclaimable += DockerSize.ParseBytes(entry.Get("Size")) ?? 0;
         if (reclaimable > 0)
             yield return Virtual("buildcache", "all", "Docker build cache", reclaimable, RiskTier.Review,
-                "docker.buildcache", "Reclaimable Docker build cache.");
+                "docker.buildcache", "Reclaimable Docker build cache.",
+                explanationVi: "Cache build Docker có thể thu hồi.", titleVi: BuildCacheTitleVi);
     }
 
     private static ScanItem Virtual(string kind, string objectId, string displayName, long size, RiskTier tier,
-                                    string ruleId, string explanation)
+                                    string ruleId, string explanation, string explanationVi, string? titleVi = null)
     {
         string path = VirtualItemPath.Make(Namespace, kind, objectId);
         return ScanItem.Create(
@@ -186,7 +201,9 @@ public sealed class DockerScanner : IScanner
             tier: tier,
             explanation: explanation,
             ruleId: ruleId,
-            cleanup: CleanupMethod.None);
+            cleanup: CleanupMethod.None,
+            localizedExplanation: Vi(explanationVi),
+            localizedTitle: titleVi is null ? null : Vi(titleVi));
     }
 
     // MARK: helpers
