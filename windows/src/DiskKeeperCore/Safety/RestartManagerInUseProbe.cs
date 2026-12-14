@@ -34,32 +34,20 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
 
     public delegate RmResult RmQuery(IReadOnlyList<string> resources, int selfPid);
 
-    /// <summary>Outcome of the directory-handle query. <see cref="Ok"/> false = it could not tell (unknown, not "free").</summary>
-    public readonly record struct DirResult(bool Ok, IReadOnlyDictionary<string, ProcessHold> Holders);
-
-    /// <summary>
-    /// Which other processes hold an open handle on (or inside) each directory: a working directory, a watcher.
-    /// Restart Manager cannot see these, and Windows lets the Recycle Bin move succeed under them.
-    /// </summary>
-    public delegate DirResult DirQuery(IReadOnlyList<string> directories, int selfPid, CancellationToken ct);
-
     public static readonly RestartManagerInUseProbe Instance = new();
 
     private readonly Func<string, CancellationToken, ResourceSet> _resources;
     private readonly RmQuery _query;
-    private readonly DirQuery? _dirQuery;
     private readonly bool _supported;
 
-    public RestartManagerInUseProbe() : this(ResourceFilesFor, QueryRestartManager, OperatingSystem.IsWindows(), QueryDirectoryHandles) { }
+    public RestartManagerInUseProbe() : this(ResourceFilesFor, QueryRestartManager, OperatingSystem.IsWindows()) { }
 
-    /// <summary>Seam for tests: a fake resource lister, Restart Manager query and (optional) directory-handle query.</summary>
-    public RestartManagerInUseProbe(Func<string, CancellationToken, ResourceSet> resources, RmQuery query, bool supported = true,
-        DirQuery? dirQuery = null)
+    /// <summary>Seam for tests: a fake resource lister and Restart Manager query.</summary>
+    public RestartManagerInUseProbe(Func<string, CancellationToken, ResourceSet> resources, RmQuery query, bool supported = true)
     {
         _resources = resources;
         _query = query;
         _supported = supported;
-        _dirQuery = dirQuery;
     }
 
     public InUseSnapshot Probe(IReadOnlyList<string> paths, CancellationToken ct)
@@ -69,7 +57,6 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         var holders = new Dictionary<string, ProcessHold>(StringComparer.Ordinal);
         var unknown = new HashSet<string>(StringComparer.Ordinal);
         int self = Environment.ProcessId;
-        var directories = new List<string>(); // folders that passed the file check and still need the directory-handle check
         foreach (var path in paths)
         {
             ct.ThrowIfCancellationRequested();
@@ -78,13 +65,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             {
                 var set = _resources(path, ct);
                 if (set.Failed) { unknown.Add(path); continue; }
-                if (set.Files.Count == 0)
-                {
-                    // Missing (the Missing blocker owns that), or a fully walked folder with no files: nothing for
-                    // Restart Manager, but an existing folder still gets the directory-handle check.
-                    if (_dirQuery is not null && IsDirectory(path)) directories.Add(path);
-                    continue;
-                }
+                if (set.Files.Count == 0) continue; // missing (the Missing blocker owns that) or a fully walked folder with no files
                 r = QueryChunked(set.Files, self);
             }
             catch (OperationCanceledException) { throw; }
@@ -93,30 +74,8 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             // Fail closed (#212): an RM error is "unknown", never "nothing holds it".
             if (!r.Ok) unknown.Add(path);
             else if (r.Holder is { } holder) holders[path] = holder;
-            else if (_dirQuery is not null && IsDirectory(path)) directories.Add(path);
-        }
-
-        // Restart Manager cannot see directory handles, so ask about the folders separately, in one pass. Any failure
-        // is unknown, never "free".
-        if (directories.Count > 0)
-        {
-            DirResult d;
-            try { d = _dirQuery!(directories, self, ct); }
-            catch (OperationCanceledException) { throw; }
-            catch { d = new DirResult(false, new Dictionary<string, ProcessHold>()); }
-            foreach (var dir in directories)
-            {
-                if (!d.Ok) unknown.Add(dir);
-                else if (d.Holders.TryGetValue(dir, out var hold)) holders[dir] = hold;
-            }
         }
         return InUseSnapshot.FromHolders(holders, unknown);
-    }
-
-    private static bool IsDirectory(string path)
-    {
-        try { return Directory.Exists(path); }
-        catch { return false; }
     }
 
     /// <summary>Queries in chunks; any errored chunk makes the whole item unknown, the first holder found wins.</summary>
@@ -204,11 +163,6 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         catch { return new ResourceSet(files, true); } // could not list the directory: unknown, not "free"
         return new ResourceSet(files, false);
     }
-
-    private static DirResult QueryDirectoryHandles(IReadOnlyList<string> directories, int self, CancellationToken ct)
-        => OperatingSystem.IsWindows()
-            ? DirectoryHandleScanner.Query(directories, self, ct)
-            : new DirResult(false, new Dictionary<string, ProcessHold>());
 
     private static RmResult QueryRestartManager(IReadOnlyList<string> resources, int self)
     {

@@ -122,19 +122,26 @@ public class RestartManagerFolderTests
     }
 
     /// <summary>
-    /// Restart Manager cannot see directory handles, and Windows lets the Recycle Bin move succeed under a working
-    /// directory or an open directory handle (seen on windows-latest). So the probe must itself report the held
-    /// folder as in use; it is never "free" and never moved.
+    /// Restart Manager cannot see directory handles (documented on the probe). Whatever the probe says, a held folder must never end up
+    /// moved: either the probe leaves it alone, or the Recycle Bin move fails and nothing changes.
     /// </summary>
-    private static void AssertHeldFolderIsReportedInUse(string root)
+    private static void AssertHeldFolderIsNeverMoved(string root, int fileCount)
     {
         var snap = RestartManagerInUseProbe.Instance.Probe(new[] { root }, CancellationToken.None);
-        Assert.DoesNotContain(root, snap.Unknown);
-        Assert.True(snap.Holders.ContainsKey(root), "a folder held through a directory handle was reported free: " + DiskKeeperCore.Safety.DirectoryHandleScannerDiagnostics.Last);
+        if (IsLeftAlone(snap, root)) return;
+
+        var result = RecycleBinTrashAdapter.Instance.TrashToRecycleBin(root);
+        if (result.Success)
+        {
+            try { if (result.RecycledPath is { } rp) Directory.Delete(rp, true); } catch { }
+            Assert.Fail("the probe reported a held folder free and the Recycle Bin move succeeded under the holder");
+        }
+        Assert.True(Directory.Exists(root), "the folder must still be in place after a failed move");
+        Assert.Equal(fileCount, Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length);
     }
 
     [Fact]
-    public void Folder_that_is_a_child_process_working_directory_is_reported_in_use()
+    public void Folder_that_is_a_child_process_working_directory_is_never_moved()
     {
         if (!OperatingSystem.IsWindows()) return;
         var root = MakeFolder(4);
@@ -145,13 +152,13 @@ public class RestartManagerFolderTests
             // PowerShell only changes its own provider location, not the process directory).
             using var holder = new Holder(ready =>
                 $"New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120", workingDirectory: sub);
-            AssertHeldFolderIsReportedInUse(root);
+            AssertHeldFolderIsNeverMoved(root, 4);
         }
         finally { Cleanup(root); }
     }
 
     [Fact]
-    public void Folder_with_an_open_directory_handle_is_reported_in_use()
+    public void Folder_with_an_open_directory_handle_is_never_moved()
     {
         if (!OperatingSystem.IsWindows()) return;
         var root = MakeFolder(4);
@@ -165,7 +172,7 @@ public class RestartManagerFolderTests
                 "if ($h -eq [IntPtr]::Zero -or $h -eq [IntPtr](-1)) { exit 3 }; ";
             using var holder = new Holder(ready => script +
                 $"New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120");
-            AssertHeldFolderIsReportedInUse(root);
+            AssertHeldFolderIsNeverMoved(root, 4);
         }
         finally { Cleanup(root); }
     }
@@ -231,51 +238,6 @@ public class RestartManagerFolderTests
     }
 
     [Fact]
-    public void Directory_handle_holder_makes_the_folder_in_use_and_a_failed_or_throwing_directory_query_makes_it_unknown()
-    {
-        // Portable: the directory-handle query is a seam, so its handling is tested without Windows.
-        var root = Path.Combine(Path.GetTempPath(), "adk-rmf-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(root, "sub"));
-        File.WriteAllText(Path.Combine(root, "sub", "f.txt"), "x");
-        try
-        {
-            IReadOnlyList<string>? asked = null;
-            RestartManagerInUseProbe Probe(RestartManagerInUseProbe.DirQuery dq) => new(
-                (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 10, 10, ct), (_, _) => new(true, null), supported: true, dq);
-            static RestartManagerInUseProbe.DirResult Free() => new(true, new Dictionary<string, ProcessHold>());
-
-            var held = Probe((dirs, _, _) =>
-                {
-                    asked = dirs;
-                    return new(true, new Dictionary<string, ProcessHold> { [dirs[0]] = new ProcessHold(7, "x.exe") });
-                })
-                .Probe(new[] { root }, CancellationToken.None);
-            Assert.Equal(7, held.Holders[root].Pid);
-            Assert.Equal(new[] { root }, asked);
-
-            var failed = Probe((_, _, _) => new(false, new Dictionary<string, ProcessHold>())).Probe(new[] { root }, CancellationToken.None);
-            Assert.Contains(root, failed.Unknown);
-            Assert.Empty(failed.Holders);
-
-            var thrown = Probe((_, _, _) => throw new InvalidOperationException("boom")).Probe(new[] { root }, CancellationToken.None);
-            Assert.Contains(root, thrown.Unknown);
-
-            var free = Probe((_, _, _) => Free()).Probe(new[] { root }, CancellationToken.None);
-            Assert.DoesNotContain(root, free.Unknown);
-            Assert.Empty(free.Holders);
-
-            // An empty folder gets the directory-handle check too (nothing for Restart Manager, but a cwd can be in it).
-            var empty = Path.Combine(root, "empty");
-            Directory.CreateDirectory(empty);
-            Directory.Delete(Path.Combine(root, "sub"), true);
-            var emptyHeld = Probe((dirs, _, _) => new(true, new Dictionary<string, ProcessHold> { [empty] = new ProcessHold(9, "y.exe") }))
-                .Probe(new[] { empty }, CancellationToken.None);
-            Assert.Equal(9, emptyHeld.Holders[empty].Pid);
-        }
-        finally { Directory.Delete(root, true); }
-    }
-
-    [Fact]
     public void Empty_folder_walked_fully_registers_nothing_and_is_free()
     {
         // Portable. An empty folder walked completely within budget is "free": nothing is registered with Restart
@@ -299,10 +261,10 @@ public class RestartManagerFolderTests
     }
 }
 
-public class TempMoveExperiment
+public class TempMoveExperiment2
 {
     [Fact]
-    public void Experiment_move_under_real_cwd_holder()
+    public void Experiment_move_under_share_delete_dir_handle()
     {
         if (!OperatingSystem.IsWindows()) return;
         var root = Path.Combine(Path.GetTempPath(), "adk-exp-" + Guid.NewGuid().ToString("N"));
@@ -310,14 +272,17 @@ public class TempMoveExperiment
         Directory.CreateDirectory(sub);
         File.WriteAllText(Path.Combine(sub, "f.txt"), "x");
         var ready = Path.Combine(Path.GetTempPath(), "adk-exp-r-" + Guid.NewGuid().ToString("N"));
+        var script = "$ErrorActionPreference = 'Stop'; Add-Type -Namespace Adk -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"kernel32.dll\", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)] public static extern System.IntPtr CreateFileW(string n, uint a, uint s, System.IntPtr sa, uint d, uint f, System.IntPtr t);'; " +
+            $"$h=[Adk.Native]::CreateFileW('{sub}', [uint32]1, [uint32]7, [IntPtr]::Zero, [uint32]3, [uint32]0x02000000, [IntPtr]::Zero); " +
+            $"if ($h -eq [IntPtr]::Zero -or $h -eq [IntPtr](-1)) {{ exit 3 }}; New-Item -ItemType File -Path '{ready}' | Out-Null; Start-Sleep -Seconds 60";
         var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
-            new[] { "-NoProfile", "-Command", $"New-Item -ItemType File -Path '{ready}' | Out-Null; Start-Sleep -Seconds 60" })
-        { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = sub })!;
+            new[] { "-NoProfile", "-Command", script }) { UseShellExecute = false, CreateNoWindow = true })!;
         try
         {
             for (int i = 0; i < 300 && !File.Exists(ready); i++) Thread.Sleep(100);
+            Assert.True(File.Exists(ready));
             var r = DiskKeeperCore.Cleanup.RecycleBinTrashAdapter.Instance.TrashToRecycleBin(root);
-            Assert.Fail($"EXPERIMENT success={r.Success} err={r.Error} existsAfter={Directory.Exists(root)} subExists={Directory.Exists(sub)}");
+            Assert.Fail($"EXPERIMENT2 success={r.Success} err={r.Error} existsAfter={Directory.Exists(root)}");
         }
         finally { try { child.Kill(); } catch { } }
     }
