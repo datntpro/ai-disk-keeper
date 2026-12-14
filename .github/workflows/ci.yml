@@ -58,6 +58,11 @@ jobs:
       - name: Test
         run: swift test --build-system swiftbuild --parallel
 
+      # #241: the XCTest run above never executes `@Test` (Swift Testing) suites, so run them
+      # explicitly. Includes the process-kill safety suites (H5AttackTests, ProcessControlTests).
+      - name: Test (Swift Testing)
+        run: swift test --build-system swiftbuild --disable-xctest --enable-swift-testing
+
   bench:
     name: Benchmarks (non-blocking)
     # Never gates a PR: perf numbers on shared runners are noisy (#110). Runs on pushes to main and by hand.
