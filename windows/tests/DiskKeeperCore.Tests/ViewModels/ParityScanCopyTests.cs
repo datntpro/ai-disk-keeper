@@ -80,3 +80,19 @@ public class ParityScanCopyTests
         }
     }
 }
+
+public class StoreWordingTests
+{
+    [Fact]
+    public void Category_and_safe_tier_copy_avoid_junk_and_trash()
+    {
+        var en = Strings.For(AppLanguage.English);
+        var vi = Strings.For(AppLanguage.Vietnamese);
+        Assert.Equal("Temporary files", en["category.systemJunk"]);
+        Assert.Equal("Tệp tạm", vi["category.systemJunk"]);
+        Assert.Contains("Recycle Bin", en["tier.safe.long"]);
+        Assert.DoesNotContain("Trash", en["tier.safe.long"]);
+        foreach (var s in new[] { en, vi })
+            Assert.DoesNotContain("junk", s["category.systemJunk"], StringComparison.OrdinalIgnoreCase);
+    }
+}
