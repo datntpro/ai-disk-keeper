@@ -8,7 +8,7 @@ namespace DiskKeeperApp.ViewModels.Cleanup;
 /// sentence. The engine's own <see cref="CleanupBlocker.Message"/> is English only; this maps the stable
 /// <see cref="BlockerCode"/> to a vi/en string and folds in the detail where it helps (the holding process,
 /// the failure text, the protected file names). The switch has no <c>default</c> on purpose: adding a
-/// <see cref="BlockerCode"/> fails the build here until it gets a string.
+/// <see cref="BlockerCode"/> fails the exhaustiveness test in BlockerLocalizationTests until it gets a case and a string.
 /// </summary>
 public static class BlockerPresentation
 {
@@ -37,6 +37,10 @@ public static class BlockerPresentation
                 return s.Format(key, (detail ?? "").Replace("|", ", "));
             case BlockerCode.ProtectedContentScanIncomplete:
                 return s.Format(key, detail ?? "?");
+            case BlockerCode.SymlinkInParentChain when detail is not null:
+                // CleanupBlocker.ParentChanged reuses this code with the reason as detail: the parent did not
+                // necessarily become a link, so do not claim it did.
+                return s["blocker.parentChanged"];
             case BlockerCode.KeepTier:
             case BlockerCode.NotActionable:
             case BlockerCode.ToolCommandUnavailable:

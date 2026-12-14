@@ -220,4 +220,30 @@ public class CleanupFlowViewModelTests
         Assert.True(vm.HasTrashed);
         Assert.Equal("Cleanup finished", vm.ResultTitle);
     }
+
+    [Fact]
+    public async Task Mixed_run_is_a_success_and_counts_both()
+    {
+        var src = new FakeSource
+        {
+            OnExecute = (plan, _, _) =>
+            {
+                var results = plan.Entries.Select((e, i) => new CleanupItemResult(
+                    e.Item.Id, e.Item.Path, e.Item.SizeAllocated, e.Action,
+                    i == 0 ? new CleanupOutcome.Trashed(e.Item.Path + @"\$r")
+                           : new CleanupOutcome.Skipped(new[] { CleanupBlocker.InUse("node.exe", 7) }),
+                    DateTimeOffset.Now)).ToList();
+                return new CleanupReport(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, results, false, null);
+            },
+        };
+        var vm = Flow(src);
+        await vm.ReviewAsync(new[] { Item(@"C:\u\a"), Item(@"C:\u\b") });
+        await vm.ConfirmAsync();
+
+        Assert.False(vm.IsAllSkipped);
+        Assert.True(vm.HasTrashed);
+        Assert.Equal("Cleanup finished", vm.ResultTitle);
+        Assert.Contains("Moved 1", vm.ResultSummaryText);
+        Assert.Contains("Skipped 1", vm.ResultSummaryText);
+    }
 }

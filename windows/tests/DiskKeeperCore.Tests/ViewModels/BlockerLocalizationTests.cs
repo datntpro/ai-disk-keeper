@@ -32,6 +32,11 @@ public class BlockerLocalizationTests
         Assert.DoesNotContain(token, enText);
         Assert.DoesNotContain(token, viText);
         Assert.NotEqual(enText, viText);
+        // A code with a string but no case in the presentation switch would fall through to the generic line.
+        Assert.NotEqual(en["blocker.unknown"], enText);
+        Assert.NotEqual(vi["blocker.unknown"], viText);
+        // CodeStringFor must have an explicit token, not the PascalCase enum-name fallback.
+        Assert.NotEqual(code.ToString(), token);
     }
 
     [Fact]
@@ -73,5 +78,29 @@ public class BlockerLocalizationTests
         Assert.DoesNotContain("protectedContentScanIncomplete", vi.DetailText);
         Assert.Contains("Giữ lại", vi.DetailText);
         Assert.Contains("Marked Keep", en.DetailText);
+    }
+
+    [Fact]
+    public void Parent_changed_does_not_claim_the_parent_is_a_link()
+    {
+        var b = CleanupBlocker.ParentChanged("unpinnable");
+        foreach (var lang in new[] { AppLanguage.English, AppLanguage.Vietnamese })
+        {
+            var s = Strings.For(lang);
+            Assert.Equal(s["blocker.parentChanged"], BlockerPresentation.Localize(b, s));
+            Assert.Equal(s["blocker.parentChanged"], BlockerPresentation.FromAuditCode(b.AuditReason, s));
+            Assert.NotEqual(s["blocker.symlinkInParentChain"], BlockerPresentation.Localize(b, s));
+        }
+        // The plain symlink blocker keeps its own sentence.
+        var en = Strings.For(AppLanguage.English);
+        Assert.Equal(en["blocker.symlinkInParentChain"], BlockerPresentation.Localize(CleanupBlocker.SymlinkInParentChain("D:\\x"), en));
+    }
+
+    [Fact]
+    public void Null_audit_reason_does_not_throw()
+    {
+        Assert.False(CleanupBlocker.TryParseCode(null!, out _, out _));
+        Assert.Equal(Strings.For(AppLanguage.English)["blocker.unknown"],
+            BlockerPresentation.FromAuditCode(null!, Strings.For(AppLanguage.English)));
     }
 }

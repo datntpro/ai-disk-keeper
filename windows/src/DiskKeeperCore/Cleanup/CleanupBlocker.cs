@@ -122,6 +122,7 @@ public sealed record CleanupBlocker
     /// <summary>Parses an audit reason token (<c>code</c> or <c>code:detail</c>) back to its code and detail.</summary>
     public static bool TryParseCode(string auditReason, out BlockerCode code, out string? detail)
     {
+        if (auditReason is null) { code = default; detail = null; return false; }
         int colon = auditReason.IndexOf(':');
         string token = colon < 0 ? auditReason : auditReason[..colon];
         detail = colon < 0 ? null : auditReason[(colon + 1)..];

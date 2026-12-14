@@ -147,9 +147,10 @@ public sealed class Strings
         ["blocker.trashFailed"] = "Could not move to the Recycle Bin: {0}",
         ["blocker.trashUnsupported"] = "The Recycle Bin is not available on this volume.",
         ["blocker.protectedContentScanIncomplete"] = "Could not finish checking this folder for protected files (more than {0} items), so it was left alone.",
+        ["blocker.parentChanged"] = "The parent folder changed or could not be checked, so it was left alone.",
         ["blocker.unknown"] = "It was left alone for a safety reason this version does not describe.",
         ["cleanup.result.titleNone"] = "Nothing was cleaned",
-        ["cleanup.result.noneHint"] = "Every selected item was left alone or could not be moved. Nothing was changed.",
+        ["cleanup.result.noneHint"] = "Every selected item was left alone or could not be moved. Nothing was moved to the Recycle Bin.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> Vietnamese = new Dictionary<string, string>
@@ -271,8 +272,9 @@ public sealed class Strings
         ["blocker.trashFailed"] = "Không chuyển vào Thùng rác được: {0}",
         ["blocker.trashUnsupported"] = "Thùng rác không khả dụng trên ổ đĩa này.",
         ["blocker.protectedContentScanIncomplete"] = "Không kiểm tra hết được thư mục này xem có tệp được bảo vệ không (hơn {0} mục) nên được giữ nguyên.",
+        ["blocker.parentChanged"] = "Thư mục cha đã thay đổi hoặc không kiểm tra được nên được giữ nguyên.",
         ["blocker.unknown"] = "Mục được giữ nguyên vì một lý do an toàn mà phiên bản này không mô tả.",
-        ["cleanup.result.titleNone"] = "Chưa dọn mục nào",
-        ["cleanup.result.noneHint"] = "Mọi mục đã chọn đều được giữ nguyên hoặc không chuyển được. Không có gì bị thay đổi.",
+        ["cleanup.result.titleNone"] = "Không có mục nào được dọn",
+        ["cleanup.result.noneHint"] = "Mọi mục đã chọn đều được giữ nguyên hoặc không chuyển được. Không có mục nào được chuyển vào Thùng rác.",
     };
 }
