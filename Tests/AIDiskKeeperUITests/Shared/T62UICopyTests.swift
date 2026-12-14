@@ -8,7 +8,7 @@ final class T62UICopyTests: XCTestCase {
         let now = Date()
         let d = now.addingTimeInterval(-5 * 86_400)
         for lang in [AppLanguage.en, .vi] {
-            for e in [WorktreeEvidence.idle(d), .recentActivity(d)] {
+            for e in [WorktreeEvidence.idle(since: d), .recentActivity(at: d)] {
                 let text = L10n.withLanguage(lang) { WorktreeCopy.evidence(e, now: now) }
                 XCTAssertFalse(text.lowercased().contains("ago ago"), text)
                 XCTAssertFalse(text.contains("trước trước"), text)
