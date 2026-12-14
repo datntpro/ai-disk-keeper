@@ -43,4 +43,10 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- MSIX tile/logo assets (rendered by windows/tools/render-msix-assets.sh). Only the Store build
+         (-p:WindowsPackageType=MSIX) reads them via Package.appxmanifest; the unpackaged build ignores them. -->
+    <Content Include="Assets\*.png" />
+  </ItemGroup>
+
 </Project>
