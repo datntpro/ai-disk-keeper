@@ -8,11 +8,14 @@
     xmlns:vm="using:DiskKeeperApp.ViewModels"
     xmlns:cl="using:DiskKeeperApp.ViewModels.Cleanup">
 
+    <!-- Converters live on the root: x:Bind's generated LookupConverter reads the root's Resources, and the
+         packaged (MSIX) app threw "Cannot find a resource ... BoolToVisibility" at startup when they were on the Grid. -->
+    <UserControl.Resources>
+        <conv:HexToBrushConverter x:Key="HexToBrush" />
+        <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
     <Grid>
-        <Grid.Resources>
-            <conv:HexToBrushConverter x:Key="HexToBrush" />
-            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
-        </Grid.Resources>
 
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="260" />
