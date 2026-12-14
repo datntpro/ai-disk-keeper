@@ -260,30 +260,3 @@ public class RestartManagerFolderTests
         finally { Directory.Delete(root, true); }
     }
 }
-
-public class TempMoveExperiment2
-{
-    [Fact]
-    public void Experiment_move_under_share_delete_dir_handle()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var root = Path.Combine(Path.GetTempPath(), "adk-exp-" + Guid.NewGuid().ToString("N"));
-        var sub = Path.Combine(root, "sub");
-        Directory.CreateDirectory(sub);
-        File.WriteAllText(Path.Combine(sub, "f.txt"), "x");
-        var ready = Path.Combine(Path.GetTempPath(), "adk-exp-r-" + Guid.NewGuid().ToString("N"));
-        var script = "$ErrorActionPreference = 'Stop'; Add-Type -Namespace Adk -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"kernel32.dll\", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)] public static extern System.IntPtr CreateFileW(string n, uint a, uint s, System.IntPtr sa, uint d, uint f, System.IntPtr t);'; " +
-            $"$h=[Adk.Native]::CreateFileW('{sub}', [uint32]1, [uint32]7, [IntPtr]::Zero, [uint32]3, [uint32]0x02000000, [IntPtr]::Zero); " +
-            $"if ($h -eq [IntPtr]::Zero -or $h -eq [IntPtr](-1)) {{ exit 3 }}; New-Item -ItemType File -Path '{ready}' | Out-Null; Start-Sleep -Seconds 60";
-        var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
-            new[] { "-NoProfile", "-Command", script }) { UseShellExecute = false, CreateNoWindow = true })!;
-        try
-        {
-            for (int i = 0; i < 300 && !File.Exists(ready); i++) Thread.Sleep(100);
-            Assert.True(File.Exists(ready));
-            var r = DiskKeeperCore.Cleanup.RecycleBinTrashAdapter.Instance.TrashToRecycleBin(root);
-            Assert.Fail($"EXPERIMENT2 success={r.Success} err={r.Error} existsAfter={Directory.Exists(root)}");
-        }
-        finally { try { child.Kill(); } catch { } }
-    }
-}
