@@ -93,12 +93,6 @@ jobs:
             "-p:AppxPackageDir=$env:GITHUB_WORKSPACE\store-out\"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: XAML payload diagnostics
-        run: |
-          Get-ChildItem $env:APP_DIR -Recurse -Filter *.xbf | ForEach-Object { $_.FullName.Substring($PWD.Path.Length) }
-          Write-Host '--- AppX layout dirs ---'
-          Get-ChildItem $env:APP_DIR -Recurse -Directory -Filter AppX | ForEach-Object { $_.FullName; (Get-ChildItem $_.FullName -File | Select-Object -First 40 | ForEach-Object Name) }
-
       - name: Assemble .msixupload
         run: |
           # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies), not a
@@ -186,13 +180,6 @@ jobs:
           Write-Host "Installed $($pkg.PackageFullName) family $($pkg.PackageFamilyName)"
           if ($pkg.PackageFamilyName -ne $env:EXPECTED_PFN) { throw "PFN mismatch: $($pkg.PackageFamilyName)" }
 
-      - name: Package contents (diagnostics)
-        run: |
-          $loc = (Get-AppxPackage -Name $env:EXPECTED_IDENTITY).InstallLocation
-          Get-ChildItem $loc -Recurse -File | Where-Object { $_.Extension -in '.pri','.xbf','.png','.json','.exe','.dll' -and $_.FullName -notmatch '\\(Microsoft|System)\.' } |
-            ForEach-Object { $_.FullName.Substring($loc.Length) } | Sort-Object | Select-Object -First 120
-          Get-Content (Join-Path $loc 'AppxManifest.xml') -Raw
-
       - name: Launch for 20 s with an empty profile
         run: |
           $start = Get-Date
@@ -207,7 +194,6 @@ jobs:
             Write-Host '--- AppModel-Runtime events ---'
             Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppModel-Runtime/Admin'; StartTime = $start } -ErrorAction SilentlyContinue |
               Select-Object -First 10 | ForEach-Object { $_.Message }
-            if (Test-Path C:\Users\Public\adk-crash.txt) { Write-Host '--- adk-crash.txt ---'; Get-Content C:\Users\Public\adk-crash.txt }
             throw 'app is not running after 20 s (crashed or failed to start)'
           }
           Write-Host "running, pid $($p.Id -join ',')"
