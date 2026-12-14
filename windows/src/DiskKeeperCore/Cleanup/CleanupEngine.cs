@@ -83,7 +83,7 @@ public sealed class CleanupEngine
     /// with an earlier executable item is blocked here.
     /// </summary>
     public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode = SelectionMode.Individual,
-        CancellationToken ct = default)
+        CancellationToken ct = default, IReadOnlySet<string>? bulkIds = null)
     {
         var inUse = TakeInUseSnapshot(items, ct);
         var entries = new List<CleanupPlanEntry>(items.Count);
@@ -100,7 +100,9 @@ public sealed class CleanupEngine
 
             var blockers = new List<CleanupBlocker>();
             blockers.AddRange(_validator.PolicyBlockers(item));
-            if (_validator.BulkBlocker(item, mode) is { } bulk) blockers.Add(bulk);
+            // A mixed selection (hand ticks + "Select all Safe") still gates the bulk subset item by item (#235).
+            var itemMode = bulkIds is not null && bulkIds.Contains(item.Id) ? SelectionMode.Bulk : mode;
+            if (_validator.BulkBlocker(item, itemMode) is { } bulk) blockers.Add(bulk);
 
             ItemFingerprint? fingerprint = null;
             ItemFingerprint? parentFingerprint = null;

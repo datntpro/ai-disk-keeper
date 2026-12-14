@@ -38,6 +38,7 @@ public sealed class CleanupFlowViewModel : ObservableObject
     private CleanupStage _stage = CleanupStage.Idle;
     private IReadOnlyList<ScanItem> _items = Array.Empty<ScanItem>();
     private SelectionMode _mode = SelectionMode.Individual;
+    private IReadOnlySet<string>? _bulkIds;
     private CleanupPlan? _plan;
     private CleanupReport? _report;
     private string _noticeText = string.Empty;
@@ -126,12 +127,14 @@ public sealed class CleanupFlowViewModel : ObservableObject
     // MARK: Flow
 
     /// <summary>idle | finished | failed → planning → previewing, for the given user selection.</summary>
-    public async Task ReviewAsync(IReadOnlyList<ScanItem> items, SelectionMode mode = SelectionMode.Individual)
+    public async Task ReviewAsync(IReadOnlyList<ScanItem> items, SelectionMode mode = SelectionMode.Individual,
+        IReadOnlySet<string>? bulkIds = null)
     {
         if (_stage is not (CleanupStage.Idle or CleanupStage.Finished or CleanupStage.Failed)) return;
         if (items.Count == 0) return;
         _items = items.ToList();
         _mode = mode;
+        _bulkIds = bulkIds;
         _auditFailureText = string.Empty;
         await MakePlanAsync(notice: null);
     }
@@ -150,12 +153,13 @@ public sealed class CleanupFlowViewModel : ObservableObject
         SetStage(CleanupStage.Planning);
         var items = _items;
         var mode = _mode;
+        var bulkIds = _bulkIds;
 
         CleanupPlan plan;
         try
         {
             // "Select all Safe" plans as Bulk so the engine's bulk gate runs (#213 L5); hand-ticked items are Individual.
-            plan = await Task.Run(() => _source.Plan(items, mode)).ConfigureAwait(false);
+            plan = await Task.Run(() => _source.Plan(items, mode, default, bulkIds)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

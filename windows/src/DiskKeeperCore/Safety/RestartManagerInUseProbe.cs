@@ -17,6 +17,12 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
     /// <summary>A directory item is probed file-by-file up to this many files (recursive). More = unknown, so blocked.</summary>
     public const int MaxFilesPerItem = 4096;
 
+    /// <summary>
+    /// A directory item may contain at most this many sub-directories (recursive). Empty directories cost a walk
+    /// step but no file budget, so they need their own cap; more = unknown, so blocked (#235).
+    /// </summary>
+    public const int MaxDirsPerItem = 4096;
+
     /// <summary>Files registered per Restart Manager session; a large item is queried in several sessions.</summary>
     public const int FilesPerQuery = 256;
 
@@ -30,14 +36,14 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
 
     public static readonly RestartManagerInUseProbe Instance = new();
 
-    private readonly Func<string, ResourceSet> _resources;
+    private readonly Func<string, CancellationToken, ResourceSet> _resources;
     private readonly RmQuery _query;
     private readonly bool _supported;
 
     public RestartManagerInUseProbe() : this(ResourceFilesFor, QueryRestartManager, OperatingSystem.IsWindows()) { }
 
     /// <summary>Seam for tests: a fake resource lister and Restart Manager query.</summary>
-    public RestartManagerInUseProbe(Func<string, ResourceSet> resources, RmQuery query, bool supported = true)
+    public RestartManagerInUseProbe(Func<string, CancellationToken, ResourceSet> resources, RmQuery query, bool supported = true)
     {
         _resources = resources;
         _query = query;
@@ -57,7 +63,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             RmResult r;
             try
             {
-                var set = _resources(path);
+                var set = _resources(path, ct);
                 if (set.Failed) { unknown.Add(path); continue; }
                 if (set.Files.Count == 0) continue; // the item does not exist: the Missing blocker owns that
                 r = QueryChunked(set.Files, self);
@@ -86,17 +92,24 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         return new RmResult(true, holder);
     }
 
-    private static ResourceSet ResourceFilesFor(string path) => ResourceFilesFor(path, MaxFilesPerItem);
+    private static ResourceSet ResourceFilesFor(string path, CancellationToken ct)
+        => ResourceFilesFor(path, MaxFilesPerItem, MaxDirsPerItem, ct);
+
+    /// <summary>File-budget-only overload (no directory cap, not cancellable). Kept for callers and tests.</summary>
+    public static ResourceSet ResourceFilesFor(string path, int budget)
+        => ResourceFilesFor(path, budget, int.MaxValue, CancellationToken.None);
 
     /// <summary>
     /// The files to register for <paramref name="path"/>: the file itself, or for a directory the directory plus
-    /// every file beneath it (reparse points are not followed). Over <paramref name="budget"/> files, or any
-    /// listing error, is <see cref="ResourceSet.Failed"/> = unknown, never "free".
+    /// every file beneath it (reparse points are not followed). Over <paramref name="fileBudget"/> files, over
+    /// <paramref name="dirBudget"/> sub-directories, a cancelled <paramref name="ct"/>, or any listing error is
+    /// <see cref="ResourceSet.Failed"/> = unknown, never "free" (#235).
     /// </summary>
-    public static ResourceSet ResourceFilesFor(string path, int budget)
+    public static ResourceSet ResourceFilesFor(string path, int fileBudget, int dirBudget, CancellationToken ct)
     {
         try
         {
+            if (ct.IsCancellationRequested) return new ResourceSet(Array.Empty<string>(), true);
             if (File.Exists(path)) return new ResourceSet(new[] { path }, false);
             if (!Directory.Exists(path)) return new ResourceSet(Array.Empty<string>(), false);
         }
@@ -111,11 +124,19 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
                 RecurseSubdirectories = true,
                 AttributesToSkip = FileAttributes.ReparsePoint,
             };
-            int count = 0;
-            foreach (var f in Directory.EnumerateFiles(path, "*", options))
+            var entries = new System.IO.Enumeration.FileSystemEnumerable<(string Path, bool IsDir)>(
+                path, (ref System.IO.Enumeration.FileSystemEntry e) => (e.ToFullPath(), e.IsDirectory), options);
+            int fileCount = 0, dirCount = 0;
+            foreach (var (entryPath, isDir) in entries)
             {
-                if (++count > budget) return new ResourceSet(files, true); // budget exceeded: unknown, not "free"
-                files.Add(f);
+                if (ct.IsCancellationRequested) return new ResourceSet(files, true); // cancelled: unknown, not "free"
+                if (isDir)
+                {
+                    if (++dirCount > dirBudget) return new ResourceSet(files, true);
+                    continue;
+                }
+                if (++fileCount > fileBudget) return new ResourceSet(files, true); // budget exceeded: unknown, not "free"
+                files.Add(entryPath);
             }
         }
         catch { return new ResourceSet(files, true); } // could not list the directory: unknown, not "free"

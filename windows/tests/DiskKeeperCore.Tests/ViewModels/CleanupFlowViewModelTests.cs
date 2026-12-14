@@ -20,7 +20,8 @@ public class CleanupFlowViewModelTests
         public List<AuditRecord> History = new();
         public int PlanCalls, ExecuteCalls;
 
-        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default)
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+            IReadOnlySet<string>? bulkIds = null)
         {
             PlanCalls++;
             return OnPlan?.Invoke(items, mode) ?? PlanWith(items, allExecutable: true);

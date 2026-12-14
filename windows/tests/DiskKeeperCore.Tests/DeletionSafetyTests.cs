@@ -123,9 +123,9 @@ public class DeletionSafetyTests
 
     // MARK: #212 Restart Manager probe (portable, fake RM)
 
-    private static RestartManagerInUseProbe Rm(Func<string, RestartManagerInUseProbe.ResourceSet>? res,
+    private static RestartManagerInUseProbe Rm(Func<string, CancellationToken, RestartManagerInUseProbe.ResourceSet>? res,
         RestartManagerInUseProbe.RmQuery query)
-        => new(res ?? (p => new RestartManagerInUseProbe.ResourceSet(new[] { p }, false)), query, supported: true);
+        => new(res ?? ((p, _) => new RestartManagerInUseProbe.ResourceSet(new[] { p }, false)), query, supported: true);
 
     [Fact]
     public void RmError_marks_path_unknown_not_free()
@@ -139,7 +139,7 @@ public class DeletionSafetyTests
     [Fact]
     public void RmThrow_and_unlistable_directory_are_unknown()
     {
-        var snap = Rm(p => p.EndsWith("dir") ? new(Array.Empty<string>(), true) : new(new[] { p }, false),
+        var snap = Rm((p, _) => p.EndsWith("dir") ? new(Array.Empty<string>(), true) : new(new[] { p }, false),
             (_, _) => throw new InvalidOperationException()).Probe(new[] { @"C:\dir", @"C:\f" }, default);
         Assert.Contains(@"C:\dir", snap.Unknown);
         Assert.Contains(@"C:\f", snap.Unknown);
@@ -555,6 +555,50 @@ public class DeletionSafetyTests
     }
 
     [Fact]
+    public void ResourceFiles_many_empty_directories_exceed_dir_budget_and_fail()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adk-rm-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            for (int i = 0; i < 20; i++) Directory.CreateDirectory(Path.Combine(root, $"d{i}", "e"));
+            // 40 empty dirs, zero files: the file budget alone would call this "free".
+            Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 10, CancellationToken.None).Failed);
+            Assert.False(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 40, CancellationToken.None).Failed);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ResourceFiles_cancelled_token_is_unknown_never_free()
+    {
+        var root = MakeTree(top: 50, nested: 50);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+            Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 1000, cts.Token).Failed);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Probe_with_cancelled_token_throws_and_reports_nothing_free()
+    {
+        var root = MakeTree(top: 5, nested: 5);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+            var probe = new RestartManagerInUseProbe(
+                (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 1000, 1000, ct),
+                (_, _) => new(true, null), supported: true);
+            Assert.Throws<OperationCanceledException>(() => probe.Probe(new[] { root }, cts.Token));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void ResourceFiles_over_budget_is_unknown()
     {
         var root = MakeTree(top: 5, nested: 5);
@@ -571,7 +615,7 @@ public class DeletionSafetyTests
     {
         var files = Enumerable.Range(0, RestartManagerInUseProbe.FilesPerQuery * 2 + 5).Select(i => $@"C:\d\f{i}").ToList();
         var queries = new List<int>();
-        var probe = Rm(_ => new(files, false), (r, _) =>
+        var probe = Rm((_, _) => new(files, false), (r, _) =>
         {
             queries.Add(r.Count);
             return r.Contains(@"C:\d\f" + (files.Count - 1)) ? new(true, new ProcessHold(9, "x.exe")) : new(true, null);
@@ -586,11 +630,11 @@ public class DeletionSafetyTests
     {
         var files = Enumerable.Range(0, RestartManagerInUseProbe.FilesPerQuery + 1).Select(i => $@"C:\d\f{i}").ToList();
         int n = 0;
-        var snap = Rm(_ => new(files, false), (_, _) => ++n == 2 ? new(false, null) : new(true, null))
+        var snap = Rm((_, _) => new(files, false), (_, _) => ++n == 2 ? new(false, null) : new(true, null))
             .Probe(new[] { @"C:\d" }, default);
         Assert.Contains(@"C:\d", snap.Unknown);
 
-        var over = Rm(_ => new(Array.Empty<string>(), true), (_, _) => new(true, null)).Probe(new[] { @"C:\big" }, default);
+        var over = Rm((_, _) => new(Array.Empty<string>(), true), (_, _) => new(true, null)).Probe(new[] { @"C:\big" }, default);
         Assert.Contains(@"C:\big", over.Unknown);
     }
 
