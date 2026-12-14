@@ -9,6 +9,7 @@ on:
     paths:
       - 'windows/**'
       - 'Packaging/Icon/**'
+      - 'global.json'
       - '.github/workflows/store-windows.yml'
   workflow_dispatch:
   push:
@@ -54,11 +55,16 @@ jobs:
 
       - name: Guard (no process kill / elevation / RM shutdown)
         run: |
-          # Allowlist: ProcessRunner.cs kills only its own timed-out git/docker child (never a user process).
-          $hits = Get-ChildItem windows/src -Recurse -Include *.cs,*.xaml,*.manifest,*.appxmanifest,*.csproj |
-            Where-Object { $_.Name -ne 'ProcessRunner.cs' } |
-            Select-String -CaseSensitive -Pattern 'RmShutdown|Process\.Kill|requireAdministrator|\brunas\b'
-          if ($hits) { $hits | ForEach-Object { Write-Error "$($_.Path):$($_.LineNumber): $($_.Line.Trim())" }; exit 1 }
+          # Allowlist by full path: ProcessRunner.cs kills only its own timed-out git/docker child (never a
+          # user process). It must have exactly one hit, so a second kill added there is caught too.
+          $allowed = (Resolve-Path 'windows/src/DiskKeeperCore/Git/ProcessRunner.cs').Path
+          $pattern = 'RmShutdown|\.Kill\(|TerminateProcess|taskkill|requireAdministrator|\brunas\b'
+          $all = Get-ChildItem windows/src -Recurse -Include *.cs,*.xaml,*.manifest,*.appxmanifest,*.csproj |
+            Select-String -CaseSensitive -Pattern $pattern
+          $own = @($all | Where-Object { $_.Path -eq $allowed })
+          $others = @($all | Where-Object { $_.Path -ne $allowed })
+          if ($others.Count -gt 0) { $others | ForEach-Object { Write-Host "::error file=$($_.Path),line=$($_.LineNumber)::forbidden: $($_.Line.Trim())" }; exit 1 }
+          if ($own.Count -ne 1) { throw "ProcessRunner.cs must have exactly 1 allowlisted hit, found $($own.Count)" }
           Write-Host 'guard ok'
 
       - name: Resolve and check version
@@ -71,7 +77,12 @@ jobs:
             throw "Identity mismatch: $($id.Name) / $($id.Publisher)"
           }
           $version = $id.Version
-          if ($env:GITHUB_REF -match '^refs/tags/win-v(\d+)\.(\d+)\.(\d+)$') {
+          if ($env:GITHUB_REF.StartsWith('refs/tags/win-v')) {
+            # Strict: win-vX.Y.Z only (no pre-release suffix, no 4th part, no leading zeros, each part <= 65535).
+            if ($env:GITHUB_REF -notmatch '^refs/tags/win-v(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$') {
+              throw "Tag '$env:GITHUB_REF' is not win-vX.Y.Z; MSIX versions cannot carry a suffix or 4th part"
+            }
+            foreach ($i in 1..3) { if ([int]$Matches[$i] -gt 65535) { throw "version part $($Matches[$i]) > 65535" } }
             $version = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
             $text = (Get-Content $manifest -Raw) -replace '(<Identity[^>]*?\sVersion=")[^"]*(")', "`${1}$version`${2}"
             Set-Content $manifest $text -NoNewline
@@ -79,6 +90,13 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+\.0$') { throw "MSIX version '$version' must be x.y.z.0 (Store reserves the 4th part)" }
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "MSIX version $version"
+
+      - name: Test (prints test count)
+        run: |
+          dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release 2>&1 | Tee-Object test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $line = Select-String -Path test.log -Pattern '^(Passed|Failed)!' | Select-Object -Last 1
+          "### Tests`n$($line.Line)" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Restore
         run: msbuild $env:APP_DIR/DiskKeeperApp.csproj -t:Restore -p:Configuration=Release -p:Platform=x64 -p:WindowsPackageType=MSIX -p:EnableMsixTooling=true
@@ -95,8 +113,9 @@ jobs:
 
       - name: Assemble .msixupload
         run: |
-          # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies), not a
-          # .msixupload. A .msixupload is just a zip of the package and its symbols, so build it here.
+          # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies); AppxBundle has
+          # no effect here and no bundle is produced. A .msixupload is a zip of the package and its symbols, so
+          # build it here. The bare unsigned .msix is uploaded too (Partner Center also accepts it directly).
           Get-ChildItem store-out -Recurse -File -Include *.msix,*.msixsym | Select-Object FullName, Length | Format-Table -AutoSize
           $msix = Get-ChildItem store-out -Recurse -Filter *_x64.msix | Select-Object -First 1
           if (-not $msix) { throw 'no x64 .msix produced' }
@@ -106,24 +125,30 @@ jobs:
           Compress-Archive -Path (@($msix.FullName) + @($sym.FullName | Where-Object { $_ })) -DestinationPath $zip -Force
           Copy-Item $zip "pkg/AIDiskKeeper_$($env:VERSION)_x64.msixupload"
           Copy-Item $msix.FullName smoke/
+          Copy-Item $msix.FullName "pkg/AIDiskKeeper_$($env:VERSION)_x64.msix"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            if ($z.Entries | Where-Object { $_.FullName -eq 'AppxSignature.p7x' }) { throw 'the Store package must be unsigned (found AppxSignature.p7x)' }
+          } finally { $z.Dispose() }
           $dep = Join-Path $msix.Directory.FullName 'Dependencies\x64'
           if (Test-Path $dep) { Copy-Item $dep smoke/Dependencies -Recurse }
           Get-ChildItem pkg, smoke -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
         env:
           VERSION: ${{ steps.ver.outputs.version }}
 
-      - name: Test (prints test count)
-        run: |
-          dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release 2>&1 | Tee-Object test.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $line = Select-String -Path test.log -Pattern '^(Passed|Failed)!' | Select-Object -Last 1
-          "### Tests`n$($line.Line)" >> $env:GITHUB_STEP_SUMMARY
-
       - name: Upload Store package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: store-msixupload
           path: pkg/*.msixupload
+          if-no-files-found: error
+
+      - name: Upload bare unsigned .msix
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: store-msix-unsigned
+          path: pkg/*.msix
           if-no-files-found: error
 
       - name: Upload test copy (for the smoke job)
@@ -152,8 +177,8 @@ jobs:
             -KeyUsage DigitalSignature -FriendlyName 'ADK CI test (ephemeral)' `
             -CertStoreLocation Cert:\CurrentUser\My `
             -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-          $pwd = ConvertTo-SecureString -String ([guid]::NewGuid().ToString()) -Force -AsPlainText
-          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.pfx" -Password $pwd | Out-Null
+          $certPwd = ConvertTo-SecureString -String ([guid]::NewGuid().ToString()) -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.pfx" -Password $certPwd | Out-Null
           Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
           Import-Certificate -FilePath "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
@@ -162,7 +187,7 @@ jobs:
           Copy-Item $bundle.FullName signed/
           Copy-Item bundle/Dependencies signed/Dependencies -Recurse -ErrorAction SilentlyContinue
           $copy = Join-Path signed $bundle.Name
-          $plain = [System.Net.NetworkCredential]::new('', $pwd).Password
+          $plain = [System.Net.NetworkCredential]::new('', $certPwd).Password
           & $signtool.FullName sign /fd SHA256 /f "$env:RUNNER_TEMP\test.pfx" /p $plain $copy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "SIGNED=$((Resolve-Path $copy).Path)" >> $env:GITHUB_ENV
@@ -180,7 +205,7 @@ jobs:
           Write-Host "Installed $($pkg.PackageFullName) family $($pkg.PackageFamilyName)"
           if ($pkg.PackageFamilyName -ne $env:EXPECTED_PFN) { throw "PFN mismatch: $($pkg.PackageFamilyName)" }
 
-      - name: Launch for 20 s with an empty profile
+      - name: Launch for 20 s
         run: |
           $start = Get-Date
           Start-Process explorer.exe "shell:AppsFolder\$env:EXPECTED_PFN!App"
@@ -202,19 +227,33 @@ jobs:
 
       - name: AppData cleanup is not virtualized (R7)
         run: |
-          # A full-trust packaged process must delete a pre-existing real %LOCALAPPDATA% file (not a
-          # package-private copy). Run a helper inside the package identity and check the real file is gone.
-          $dir = Join-Path $env:LOCALAPPDATA 'adk-ci-fixture'
+          # Run a helper inside the package identity. (1) Positive control: a NEW file it creates under
+          # %LOCALAPPDATA% must land in the package's LocalCache, not the real path; that proves the helper
+          # really runs in package context. (2) It sends a pre-existing REAL file to the Recycle Bin (the
+          # same API family the app uses); that real file must be gone afterwards.
+          $local = $env:LOCALAPPDATA
+          $dir = Join-Path $local 'adk-ci-fixture'
           New-Item -ItemType Directory -Force $dir | Out-Null
-          $f = Join-Path $dir 'cache.bin'
-          Set-Content $f 'fixture'
-          $cmd = "Remove-Item -LiteralPath '$f' -Force"
+          $real = Join-Path $dir 'cache.bin'
+          Set-Content $real 'fixture'
+          $newName = 'adk-ci-control.txt'
+          $newReal = Join-Path $local $newName
+          $newVirtual = Join-Path $local "Packages\$env:EXPECTED_PFN\LocalCache\Local\$newName"
+          Remove-Item $newReal, $newVirtual -ErrorAction SilentlyContinue
+          $helper = Join-Path $env:RUNNER_TEMP 'r7-helper.ps1'
+          @"
+          Add-Type -AssemblyName Microsoft.VisualBasic
+          [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('$real', 'OnlyErrorDialogs', 'SendToRecycleBin')
+          Set-Content -LiteralPath '$newReal' 'control'
+          "@ | Set-Content $helper
           Invoke-CommandInDesktopPackage -PackageFamilyName $env:EXPECTED_PFN -AppId App `
-            -Command 'powershell.exe' -Args "-NoProfile -Command `"$cmd`"" -PreventBreakaway
-          Start-Sleep -Seconds 5
-          if (Test-Path $f) { throw 'R7: real file still present after a packaged-process delete (virtualized). Add FileSystemWriteVirtualization=disabled.' }
-          Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host 'R7 ok'
+            -Command 'powershell.exe' -Args "-NoProfile -ExecutionPolicy Bypass -File `"$helper`"" -PreventBreakaway
+          Start-Sleep -Seconds 8
+          if (Test-Path $newReal) { throw 'R7 control failed: the new file landed in the REAL path, so the helper did not run with AppData virtualization (package context not proven)' }
+          if (-not (Test-Path $newVirtual)) { throw 'R7 control failed: the helper did not run (no file in the package LocalCache)' }
+          if (Test-Path $real) { throw 'R7: the real file is still present after a packaged-process Recycle Bin delete (virtualized). Add FileSystemWriteVirtualization=disabled.' }
+          Remove-Item $dir, $newVirtual -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host 'R7 ok (control proved package context; real file deleted)'
 
       - name: Uninstall
         run: |
@@ -222,23 +261,37 @@ jobs:
           if (Get-AppxPackage -Name $env:EXPECTED_IDENTITY) { throw 'uninstall failed' }
 
       - name: WACK (Windows App Certification Kit)
-        id: wack
-        continue-on-error: true
         run: |
           $appcert = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\App Certification Kit\appcert.exe'
+          $report = "$env:GITHUB_WORKSPACE\wack.xml"
+          function Finish($status, $detail) {
+            "### WACK: $status`n$detail" >> $env:GITHUB_STEP_SUMMARY
+            Write-Host "WACK $status $detail"
+          }
           if (-not (Test-Path $appcert)) {
-            "WACK skipped: appcert.exe not present on this runner" >> $env:GITHUB_STEP_SUMMARY
-            Write-Host '::warning::WACK skipped (appcert.exe not found)'
+            Write-Host '::warning::WACK INCONCLUSIVE: appcert.exe not found on this runner. Run WACK locally before submitting.'
+            Finish 'INCONCLUSIVE' 'appcert.exe is not on this runner. Run WACK locally before submitting.'
             exit 0
           }
-          # WACK needs the package installed.
-          Add-AppxPackage -Path $env:SIGNED
           & $appcert reset
-          & $appcert test -packagefullname (Get-AppxPackage -Name $env:EXPECTED_IDENTITY).PackageFullName -reportoutputpath "$env:GITHUB_WORKSPACE\wack.xml"
+          # Test the signed package file directly (no install needed).
+          & $appcert test -appxpackagepath $env:SIGNED -reportoutputpath $report
           $code = $LASTEXITCODE
-          "WACK exit code $code" >> $env:GITHUB_STEP_SUMMARY
-          Get-AppxPackage -Name $env:EXPECTED_IDENTITY | Remove-AppxPackage
-          exit $code
+          Write-Host "appcert exit code $code"
+          if (-not (Test-Path $report)) {
+            Write-Host '::warning::WACK INCONCLUSIVE: appcert produced no report. Run WACK locally before submitting.'
+            Finish 'INCONCLUSIVE' "appcert exit $code and no report was written. Run WACK locally before submitting."
+            exit 0
+          }
+          [xml]$x = Get-Content $report -Raw
+          $overall = $x.REPORT.OVERALL_RESULT
+          if (-not $overall) { $overall = $x.SelectSingleNode('//OVERALL_RESULT').InnerText }
+          Write-Host "OVERALL_RESULT=$overall"
+          $failed = @($x.SelectNodes('//TEST[RESULT="FAIL"]') | ForEach-Object { "$($_.NAME): $($_.DESCRIPTION)" })
+          $failed | Select-Object -First 40 | ForEach-Object { Write-Host "FAILED TEST: $_" }
+          if ($overall -match 'PASS') { Finish 'PASS' "OVERALL_RESULT=$overall (appcert exit $code)"; exit 0 }
+          Finish 'FAIL' ("OVERALL_RESULT=$overall, appcert exit $code, $($failed.Count) failed tests`n" + (($failed | Select-Object -First 15) -join "`n"))
+          exit 1
 
       - name: Upload WACK report
         if: always()

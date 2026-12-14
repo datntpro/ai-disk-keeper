@@ -32,5 +32,5 @@ for s in 100:1 200:2; do
   canvas "SplashScreen.scale-$sc"     $(( 620 * k )) $(( 300 * k ))
 done
 # Unplated taskbar/start-menu variant (list icon without the tile plate background colour).
-square "Square44x44Logo.targetsize-44" 44
-square "Square44x44Logo.targetsize-256" 256
+square "Square44x44Logo.targetsize-44_altform-unplated" 44
+square "Square44x44Logo.targetsize-256_altform-unplated" 256

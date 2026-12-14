@@ -91,12 +91,20 @@ the default unpackaged build, `ci-windows.yml` and the zip release are unchanged
   -p:UapAppxPackageBuildMode=StoreUpload -p:AppxPackageSigningEnabled=false -p:AppxBundle=Always
   -p:AppxBundlePlatforms=x64 -p:WindowsAppSDKSelfContained=false`. The package depends on the Windows App
   Runtime framework package, which the Store installs. x64 only (runs emulated on Arm).
-- **Output**: the `store-msixupload` artifact (`*.msixupload`, unsigned; the Store signs it). Upload it in
-  Partner Center -> Packages.
-- **Smoke job**: signs a *copy* of the bundle with an ephemeral self-signed certificate (same subject, never
-  uploaded), installs it, checks the PFN, launches for 20 s, checks that a packaged process deletes a real
-  `%LOCALAPPDATA%` file (not a virtualized copy), uninstalls, then runs WACK (`appcert.exe`; reported as
-  skipped when the runner lacks it; the report is the `wack-report` artifact).
+- **Output**: the `store-msixupload` artifact (`*.msixupload`, unsigned; the Store signs it) and
+  `store-msix-unsigned` (the bare unsigned `.msix`, which Partner Center also accepts). A single-project MSIX
+  build produces no bundle (`AppxBundle` has no effect), so CI zips the `.msix` and its symbols into the
+  `.msixupload` itself, and asserts the `.msix` has no `AppxSignature.p7x`. Upload one of them in Partner
+  Center -> Packages.
+- **Smoke job**: signs a *copy* of the `.msix` with an ephemeral self-signed certificate (same subject, never
+  uploaded), installs it, checks the PFN, launches it for 20 s (on the runner's normal profile), runs a helper
+  inside the package identity (a new file must land in the package LocalCache, which proves package context,
+  and a pre-existing real `%LOCALAPPDATA%` file sent to the Recycle Bin must be gone), uninstalls, then runs
+  WACK on the signed package file. The step fails when `wack.xml` says `OVERALL_RESULT` FAIL, and reports
+  **INCONCLUSIVE** (warning + job summary) if `appcert` cannot run or writes no report. The report is the
+  `wack-report` artifact.
+- **WACK**: **run WACK locally before submitting** (Windows App Cert Kit on a real Windows 10/11 machine, on the
+  `.msix`), because the hosted runner is not a reliable WACK host.
 - **Guard**: the build fails on `RmShutdown`, `Process.Kill`, `requireAdministrator` or `runas` under `windows/src`.
 - **Assets**: `windows/src/DiskKeeperApp/Assets/*.png` are rendered from `Packaging/Icon/strata-mark.svg` by
   `windows/tools/render-msix-assets.sh` (needs `rsvg-convert`) and committed.
