@@ -148,6 +148,8 @@ foreach ($shot in $Shots) {
         finally {
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
             Start-Sleep -Seconds 1
+            # Free the fixture (about 2.7 GB) before the next shot.
+            Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue
         }
     }
 }
