@@ -105,7 +105,13 @@ public sealed class CleanupFlowViewModel : ObservableObject
     public string ProgressText { get => _progressText; private set => SetProperty(ref _progressText, value); }
     public string ExecutingTitle => _s["cleanup.executing.title"];
 
-    public string ResultTitle => _s["cleanup.result.title"];
+    public string ResultTitle => IsAllSkipped ? _s["cleanup.result.titleNone"] : _s["cleanup.result.title"];
+    /// <summary>
+    /// True when a run finished but moved nothing to the Recycle Bin (every item skipped, failed or not attempted).
+    /// The results screen then shows a neutral title with no success tick or "moved" toast.
+    /// </summary>
+    public bool IsAllSkipped => _report is { } r && r.Trashed.Count == 0;
+    public bool HasTrashed => !IsAllSkipped;
     /// <summary>Bytes actually freed by the finished run, for the view's count-up. 0 until a run finishes.</summary>
     public long FreedBytes => _report?.FreedBytes ?? 0;
     /// <summary>Short confirmation shown in the finished-state toast.</summary>
@@ -235,10 +241,14 @@ public sealed class CleanupFlowViewModel : ObservableObject
         int trashed = report.Trashed.Count;
         int skipped = report.Results.Count(r => r.Outcome is CleanupOutcome.Skipped);
         int failed = report.Results.Count(r => r.Outcome is CleanupOutcome.Failed);
-        ResultSummaryText = _s.Format("cleanup.result.summary", trashed, Bytes.Human(report.FreedBytes), skipped, failed);
+        string summary = _s.Format("cleanup.result.summary", trashed, Bytes.Human(report.FreedBytes), skipped, failed);
+        ResultSummaryText = IsAllSkipped ? _s["cleanup.result.noneHint"] + " " + summary : summary;
         AuditFailureText = report.AuditFailure is { } msg ? _s.Format("cleanup.result.auditFailure", msg) : string.Empty;
         OnPropertyChanged(nameof(HasAuditFailure));
         OnPropertyChanged(nameof(FreedBytes));
+        OnPropertyChanged(nameof(IsAllSkipped));
+        OnPropertyChanged(nameof(HasTrashed));
+        OnPropertyChanged(nameof(ResultTitle));
         SetStage(CleanupStage.Finished);
     }
 
