@@ -32,7 +32,7 @@ public static class CodexSessionName
         if (day is null) return null;
         var date = s.Language == AppLanguage.Vietnamese
             ? day.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
-            : day.Value.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-US"));
+            : day.Value.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
         return s.Format("codex.sessions.name", date);
     }
 }
