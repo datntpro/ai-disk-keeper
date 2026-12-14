@@ -200,7 +200,7 @@ struct WorktreeVerdictChip: View {
 
     private var style: (String, String, Color, Color) {
         if verdict.eligible { return (WorktreeCopy.safe, "checkmark.circle.fill", .adkSafeInk, .adkSafeSoft) }
-        let name = verdict.firstBlocker.map { WorktreeCopy.checkName($0.id) } ?? WorktreeCopy.review
+        let name = verdict.firstBlocker.map { $0.passed == nil ? WorktreeCopy.unknownCheck : WorktreeCopy.blockedName($0.id) } ?? WorktreeCopy.review
         switch verdict.tier {
         case .keep: return (name, "hand.raised.fill", .adkKeepInk, .adkKeepSoft)
         default: return (name, "questionmark.circle.fill", .adkReviewInk, .adkReviewSoft)

@@ -78,8 +78,6 @@ VI = {
     "wt.ev.precious": "Tệp bí mật bị gitignore: %@",
     "wt.ev.branchKept": "Các commit vẫn còn trên %@",
     "wt.ev.noProcesses": "Không có tiến trình nào chạy tại đây",
-    "wt.ev.idle": "Hoạt động gần nhất cách đây %@",
-    "wt.ev.recent": "Hoạt động gần nhất cách đây %@",
     "wt.warn.orca": "Không đọc được danh sách của Orca (%@); chỉ dùng git.",
     "wt.warn.repo": "Không liệt kê được worktree của %@.",
     "wt.warn.pr": "Không kiểm tra được pull request của %@: %@",

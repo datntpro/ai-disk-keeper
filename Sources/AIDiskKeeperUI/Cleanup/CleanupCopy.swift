@@ -93,6 +93,7 @@ public enum CleanupCopy {
     public static var several: String { loc("cleanup.several", "Several sources") }
     public static var resultComplete: String { loc("cleanup.result.complete", "Cleanup complete") }
     public static var resultStopped: String { loc("cleanup.result.stopped", "Cleanup stopped") }
+    public static var resultNothingCleaned: String { loc("cleanup.result.nothingCleaned", "Nothing was cleaned") }
     public static var resultProblems: String { loc("cleanup.result.problems", "Cleanup finished with problems") }
     public static func resultItems(_ n: Int) -> String { loc("cleanup.result.items", "\(n) items") }
     public static func resultErrors(_ n: Int) -> String { loc("cleanup.result.errors", "\(n) errors") }

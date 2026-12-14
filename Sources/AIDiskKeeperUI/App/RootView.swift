@@ -50,7 +50,7 @@ public struct RootView: View {
 
     private var context: ModuleContext {
         ModuleContext(env: env, scan: scan, suite: suite, scanSelection: cleanupSelection, list: list,
-                      query: $query, inspectedID: $inspectedID)
+                      query: $query, inspectedID: pickedID)
     }
 
     private var mainContent: some View {
@@ -97,7 +97,6 @@ public struct RootView: View {
         .onChange(of: scan.scanGeneration) { _, _ in refreshList() }
         .onAppear { refreshList() }
         .onChange(of: scan.scanGeneration) { _, _ in inspectedID = nil }
-        .onChange(of: inspectedID) { _, _ in inspectedIn = suite.navigation.selection }
         .onChange(of: scan.scanGeneration) { _, g in cleanupSelection.syncScanGeneration(g) }
         .sheet(isPresented: Binding(get: { suite.cleanup.isPresented },
                                     set: { if !$0 { suite.cleanup.dismiss() } })) {
@@ -116,6 +115,13 @@ public struct RootView: View {
         }
     }
 
+    /// Every pick records where it was made, even when the ID is unchanged: re-clicking the row that is already
+    /// selected in a second list must still show it there (`onChange` would not fire for an equal ID).
+    private var pickedID: Binding<ScanItem.ID?> {
+        Binding(get: { inspectedID },
+                set: { inspectedID = $0; inspectedIn = suite.navigation.selection })
+    }
+
     /// The system also writes this binding when it collapses the column; in a narrow window that must not replace the
     /// user's wide-window choice.
     private var dockedInspector: Binding<Bool> {
@@ -129,6 +135,8 @@ public struct RootView: View {
             .frame(width: WindowLayout.inspectorIdealWidth)
             .frame(maxHeight: .infinity)
             .background(.adkSurface)
+            // Leave the module's own toolbar row (Refresh, Export…) uncovered.
+            .padding(.top, WindowLayout.overlayInspectorTopInset)
             .overlay(alignment: .leading) { Rectangle().fill(.adkLine).frame(width: ADKTheme.hairline) }
             .background(FrameProbe { panes.inspectorProbe = $0 })
     }
