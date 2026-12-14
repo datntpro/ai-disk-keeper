@@ -1,6 +1,6 @@
 # Changelog
 
-## Windows 1.0.1 — first Microsoft Store release
+## Windows 1.0.1 — first Microsoft Store release (unreleased)
 
 The first Windows release distributed through the Microsoft Store (MSIX `1.0.1.0`, x64).
 

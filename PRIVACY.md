@@ -109,11 +109,11 @@ This section covers **AI Disk Keeper for Windows** (Microsoft Store and zip rele
 **The Windows app works offline, collects nothing about you and has no telemetry.**
 
 - **Local data only.** It scans folders in your user profile (read-only) to find disk usage left by AI coding tools. File names, paths and sizes are processed on your PC and never uploaded.
-- **Where it stores things.** Settings, history and the audit log are kept in `%LOCALAPPDATA%\AIDiskKeeper`. When installed from the Microsoft Store, this folder is removed when you uninstall the app.
+- **Where it stores things.** Cleanup history (the audit log) is kept in `%LOCALAPPDATA%\AIDiskKeeper`. Windows normally removes this folder when you uninstall the Store app; if you used the zip version before, you can delete the folder yourself.
 - **Cleanup goes to the Recycle Bin.** Cleanup always shows a preview first and moves the items you confirm to the Recycle Bin. The app has no permanent-delete option.
-- **Local tools.** It may run `git` and `docker`, read-only, if they are installed (optional). `docker` talks only to your local Docker daemon.
+- **Local tools.** It may run `git` and `docker`, read-only, if they are installed (optional). `docker` talks only to the Docker engine you have configured.
 - **No network.** The Windows app makes no network connections of its own. It has no account, sign-in, advertising or third-party analytics, and nothing is sent to the developer.
-- **Updates** come through the Microsoft Store.
+- **Updates** come through the Microsoft Store (the zip version never checks for updates).
 - **Permissions.** It runs as you, without administrator rights, and does not end other programs' processes.
 
 Questions: <https://github.com/datntpro/ai-disk-keeper/issues>.
@@ -126,12 +126,12 @@ Phần này áp dụng cho **AI Disk Keeper cho Windows** (Microsoft Store và b
 
 **Ứng dụng Windows hoạt động ngoại tuyến, không thu thập thông tin gì về bạn và không có telemetry.**
 
-- **Chỉ dữ liệu cục bộ.** Ứng dụng quét các thư mục trong hồ sơ người dùng (chỉ đọc) để tìm dung lượng do công cụ AI lập trình để lại. Tên tệp, đường dẫn và kích thước chỉ được xử lý trên máy của bạn, không bao giờ được tải lên.
-- **Nơi lưu dữ liệu.** Cài đặt, lịch sử và nhật ký thao tác nằm trong `%LOCALAPPDATA%\AIDiskKeeper`. Khi cài từ Microsoft Store, thư mục này bị xóa khi bạn gỡ cài đặt.
+- **Chỉ dữ liệu cục bộ.** Ứng dụng quét các thư mục trong hồ sơ người dùng (chỉ đọc) để tìm dung lượng do công cụ lập trình AI để lại. Tên tệp, đường dẫn và kích thước chỉ được xử lý trên máy của bạn, không bao giờ được tải lên.
+- **Nơi lưu dữ liệu.** Lịch sử dọn dẹp (nhật ký thao tác) nằm trong `%LOCALAPPDATA%\AIDiskKeeper`. Windows thường xóa thư mục này khi bạn gỡ ứng dụng Store; nếu trước đó bạn dùng bản zip, bạn có thể tự xóa thư mục.
 - **Dọn dẹp chuyển vào Thùng rác.** Luôn hiện bản xem trước, rồi chuyển các mục bạn xác nhận vào Thùng rác. Ứng dụng không có tùy chọn xóa vĩnh viễn.
-- **Công cụ cục bộ.** Ứng dụng có thể chạy `git` và `docker` ở chế độ chỉ đọc nếu đã cài (không bắt buộc). `docker` chỉ nói chuyện với Docker daemon trên máy.
+- **Công cụ cục bộ.** Ứng dụng có thể chạy `git` và `docker` ở chế độ chỉ đọc nếu đã cài (không bắt buộc). `docker` chỉ giao tiếp với Docker engine mà bạn đã cấu hình.
 - **Không dùng mạng.** Ứng dụng Windows không tự kết nối mạng. Không tài khoản, không đăng nhập, không quảng cáo, không phân tích của bên thứ ba, và không có gì được gửi cho nhà phát triển.
-- **Cập nhật** qua Microsoft Store.
+- **Cập nhật** qua Microsoft Store (bản zip không bao giờ tự kiểm tra cập nhật).
 - **Quyền.** Chạy với quyền của bạn, không cần quyền quản trị và không tắt tiến trình của chương trình khác.
 
 Có câu hỏi: <https://github.com/datntpro/ai-disk-keeper/issues>.

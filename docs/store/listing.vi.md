@@ -1,18 +1,19 @@
-# Danh sách Microsoft Store — Tiếng Việt (vi-VN)
+# Trang sản phẩm trên Microsoft Store — Tiếng Việt (vi-VN)
 
 **Tên sản phẩm:** AI Disk Keeper
 **Danh mục:** Utilities & tools › File managers
-**Giá:** Miễn phí. Không mua trong ứng dụng.
+**Giá:** Miễn phí. Không có giao dịch mua trong ứng dụng.
 **Xếp hạng độ tuổi (IARC):** mọi câu trả lời là Không → 3+ / Everyone / PEGI 3
 **URL chính sách quyền riêng tư:** https://github.com/datntpro/ai-disk-keeper/blob/main/PRIVACY.md
 
 ## Mô tả ngắn
-Tìm và dọn an toàn dung lượng mà các công cụ lập trình AI để lại: cache, phiên cũ, mô hình, worktree. Luôn xem trước; mọi thứ vào Thùng rác.
+Tìm dung lượng mà các công cụ lập trình AI để lại và dọn an toàn cache và phiên cũ. Mô hình, worktree và Docker được hiển thị để bạn biết dung lượng đi đâu. Luôn xem trước; mục được dọn vào Thùng rác.
 
 ## Mô tả
 AI Disk Keeper cho bạn biết các công cụ lập trình AI đã để lại tệp ở đâu trên máy, và giúp dọn chúng một cách an toàn.
 
 - Quét chỉ đọc, nhóm theo công cụ và danh mục.
+- Một số mục (mô hình, worktree, Docker) chỉ để xem thông tin và không thể dọn.
 - Mỗi mục được đánh dấu An toàn, Cần xem hoặc Giữ lại, kèm giải thích đó là gì.
 - Không bao giờ động vào thông tin đăng nhập hay cấu hình.
 - Bỏ qua các tệp đang được sử dụng.
@@ -26,7 +27,8 @@ AI Disk Keeper cho bạn biết các công cụ lập trình AI đã để lại
 - Mức An toàn / Cần xem / Giữ lại kèm giải thích
 - Không bao giờ động vào thông tin đăng nhập và cấu hình
 - Bỏ qua tệp đang được sử dụng
-- Xem trước; mục được chuyển vào Thùng rác
+- Xem trước; mục được dọn vào Thùng rác
+- Mô hình, worktree và Docker chỉ hiển thị để xem thông tin
 - Lịch sử dọn dẹp
 - Tiếng Việt và tiếng Anh
 
@@ -34,7 +36,7 @@ AI Disk Keeper cho bạn biết các công cụ lập trình AI đã để lại
 Bản đầu tiên của AI Disk Keeper cho Windows trên Microsoft Store: hỗ trợ trợ năng và bàn phím, hướng dẫn lần đầu, ngăn chi tiết với đường dẫn đầy đủ, Mở trong Explorer, chọn hỗn hợp an toàn hơn, và sửa tổng dung lượng cùng nội dung hiển thị.
 
 ## Từ khóa tìm kiếm
-dọn dẹp ổ đĩa, công cụ AI, cache, dung lượng, công cụ lập trình, Ollama, Docker, worktree
+dọn dẹp ổ đĩa, công cụ AI, cache, công cụ lập trình, Ollama, Docker, worktree
 
 ## Chú thích ảnh chụp màn hình
 1. Lần đầu mở

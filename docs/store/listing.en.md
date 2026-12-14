@@ -7,12 +7,13 @@
 **Privacy policy URL:** https://github.com/datntpro/ai-disk-keeper/blob/main/PRIVACY.md
 
 ## Short description
-Find and safely clean the disk space AI coding tools leave behind: caches, old sessions, models, worktrees. Preview first; everything goes to the Recycle Bin.
+Find the disk space AI coding tools leave behind and safely clean caches and old sessions. Models, worktrees and Docker are shown so you know where space goes. Preview first; cleaned items go to the Recycle Bin.
 
 ## Description
 AI Disk Keeper shows where AI coding tools have left files on your PC, and lets you clean them up safely.
 
 - Read-only scan, grouped by tool and category.
+- Some items (models, worktrees, Docker) are shown for information only and can't be cleaned.
 - Every item is marked Safe, Review or Keep, with an explanation of what it is.
 - Never touches credentials or configuration.
 - Skips files that are in use.
@@ -26,7 +27,8 @@ AI Disk Keeper shows where AI coding tools have left files on your PC, and lets 
 - Safe / Review / Keep tiers with explanations
 - Credentials and configuration are never touched
 - In-use files are skipped
-- Preview first; items go to the Recycle Bin
+- Preview first; cleaned items go to the Recycle Bin
+- Models, worktrees and Docker are shown for information only
 - Cleanup history
 - Vietnamese and English
 
@@ -34,7 +36,7 @@ AI Disk Keeper shows where AI coding tools have left files on your PC, and lets 
 First Microsoft Store release of AI Disk Keeper for Windows: accessibility and keyboard improvements, first-run guide, detail pane with full path, Open in Explorer, safer mixed selections, and corrected totals and wording.
 
 ## Search terms
-disk cleanup, AI tools, cache, storage, developer tools, Ollama, Docker, worktree
+disk cleanup, AI tools, cache, developer tools, Ollama, Docker, worktree
 
 ## Screenshots (captions)
 1. First run
