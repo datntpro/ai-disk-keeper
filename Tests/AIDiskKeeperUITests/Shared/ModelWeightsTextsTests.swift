@@ -26,7 +26,7 @@ final class ModelWeightsTextsTests: XCTestCase {
         let item = ItemFixtures.item(ModelWeightsScanner.huggingFaceLegacyName, tool: .huggingFace, category: .modelWeights,
                                      ruleID: ModelWeightsScanner.RuleID.huggingFaceLegacy)
         XCTAssertEqual(L10n.withLanguage(.en) { item.uiDisplayName() }, "transformers (legacy cache)")
-        XCTAssertEqual(L10n.withLanguage(.vi) { item.uiDisplayName() }, "transformers (bộ nhớ đệm cũ)")
+        XCTAssertEqual(L10n.withLanguage(.vi) { item.uiDisplayName() }, "transformers (cache cũ)")
         let repo = ItemFixtures.item("Org/Name", tool: .huggingFace, category: .modelWeights, ruleID: ModelWeightsScanner.RuleID.huggingFace)
         XCTAssertEqual(L10n.withLanguage(.vi) { repo.uiDisplayName() }, "Org/Name")
     }

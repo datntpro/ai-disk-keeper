@@ -44,7 +44,6 @@ VI = {
     "care.strata.everythingElse": "Mọi thứ khác",
     "care.strata.used": "Đã dùng",
     "care.modules.title": "Mô-đun",
-    "care.modules.caption": "Con số là dung lượng mỗi mô-đun có thể giải phóng",
     "care.tile.systemJunk": "Cache, nhật ký, báo cáo sự cố, cache phát triển",
     "care.wins.title": "Giải phóng nhiều nhất",
     "care.wins.seeAll": "Xem tất cả",

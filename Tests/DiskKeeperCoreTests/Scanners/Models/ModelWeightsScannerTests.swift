@@ -84,6 +84,26 @@ final class ModelWeightsScannerTests: XCTestCase {
         XCTAssertEqual(usage.allocatedBytes, store)
     }
 
+    func testThreeModelsSharingOneBlobCountItOnce() async throws {
+        let f = try FixtureHome()
+        let shared = (digest("a"), 40_000)
+        try ollama(f, "registry.ollama.ai/library/m/a", layers: [(digest("1"), 100), shared])
+        try ollama(f, "registry.ollama.ai/library/m/b", layers: [(digest("2"), 100), shared])
+        try ollama(f, "registry.ollama.ai/library/m/c", layers: [(digest("3"), 100), shared, (digest("4"), 9_000)])
+        let items = try await scan(f)
+        XCTAssertEqual(items.count, 3)
+        var store: Int64 = 0
+        for c in ["a", "1", "2", "3", "4"] {
+            var st = stat()
+            XCTAssertEqual(lstat(f.abs(".ollama/models/blobs/sha256-" + String(repeating: Character(c), count: 64)), &st), 0)
+            store += Int64(st.st_blocks) * 512
+        }
+        XCTAssertEqual(items.reduce(0) { $0 + $1.countedBytes }, store)
+        let carrying = items.filter { $0.countedBytes == $0.sizeAllocated }
+        XCTAssertEqual(carrying.map(\.displayName), ["m:a"], "only the first model by name carries the shared blob")
+        XCTAssertTrue(items.filter { $0.displayName != "m:a" }.allSatisfy { $0.countedBytes < $0.sizeAllocated })
+    }
+
     func testCountedBytesRoundTripsAndOldCachesDecode() throws {
         let item = ScanItem(url: URL(fileURLWithPath: "/m"), displayName: "m", tool: .ollama, category: .modelWeights,
                             sizeAllocated: 100, sizeLogical: 100, fileCount: 1, lastModified: nil, tier: .review,
