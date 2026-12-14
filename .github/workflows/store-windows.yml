@@ -287,11 +287,21 @@ jobs:
           $overall = $x.REPORT.OVERALL_RESULT
           if (-not $overall) { $overall = $x.SelectSingleNode('//OVERALL_RESULT').InnerText }
           Write-Host "OVERALL_RESULT=$overall"
-          $failed = @($x.SelectNodes('//TEST[RESULT="FAIL"]') | ForEach-Object { "$($_.NAME): $($_.DESCRIPTION)" })
-          $failed | Select-Object -First 40 | ForEach-Object { Write-Host "FAILED TEST: $_" }
-          if ($overall -match 'PASS') { Finish 'PASS' "OVERALL_RESULT=$overall (appcert exit $code)"; exit 0 }
-          Finish 'FAIL' ("OVERALL_RESULT=$overall, appcert exit $code, $($failed.Count) failed tests`n" + (($failed | Select-Object -First 15) -join "`n"))
-          exit 1
+          # Gate: fail on OVERALL_RESULT FAIL or on any non-optional test that FAILs. WARNINGs and failing
+          # OPTIONAL tests (e.g. "Blocked executables": the app deliberately launches read-only git/docker)
+          # are listed in the summary for the owner to review.
+          $tests = @($x.SelectNodes('//TEST') | ForEach-Object {
+            [pscustomobject]@{ Name = $_.NAME; Optional = ($_.OPTIONAL -eq 'TRUE'); Result = $_.RESULT.InnerText.Trim()
+              Msg = (($_.MESSAGES.MESSAGE | ForEach-Object { $_.TEXT }) -join ' | ') } })
+          $hard = @($tests | Where-Object { $_.Result -eq 'FAIL' -and -not $_.Optional })
+          $soft = @($tests | Where-Object { $_.Result -ne 'PASS' -and ($_.Result -ne 'FAIL' -or $_.Optional) })
+          $soft | ForEach-Object { Write-Host "::warning::WACK $($_.Result)$(if ($_.Optional) {' (optional)'}): $($_.Name): $($_.Msg)" }
+          $hard | ForEach-Object { Write-Host "::error::WACK FAIL: $($_.Name): $($_.Msg)" }
+          $detail = "OVERALL_RESULT=$overall, appcert exit $code, $($hard.Count) hard failures, $($soft.Count) warnings/optional failures`n" +
+            (($hard + $soft | ForEach-Object { "- $($_.Result) $($_.Name): $($_.Msg)" }) -join "`n")
+          if ($overall -match 'FAIL' -or $hard.Count -gt 0) { Finish 'FAIL' $detail; exit 1 }
+          Finish 'PASS' $detail
+          exit 0
 
       - name: Upload WACK report
         if: always()

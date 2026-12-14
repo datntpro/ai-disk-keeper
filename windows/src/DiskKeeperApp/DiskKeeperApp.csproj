@@ -10,6 +10,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWinUI>true</UseWinUI>
+    <!-- PerMonitorV2 DPI awareness (WACK flagged the app as not DPI aware); asInvoker, never elevated. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Unpackaged: no MSIX/signing in v4. The app is unsigned and run from its build output. -->
     <WindowsPackageType>None</WindowsPackageType>
     <EnableMsixTooling>false</EnableMsixTooling>
