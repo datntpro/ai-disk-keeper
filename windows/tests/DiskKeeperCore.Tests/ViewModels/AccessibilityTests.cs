@@ -52,9 +52,11 @@ public class AccessibilityTests
         var keep = new ScanItemRow(Item(@"C:\Users\d\keep", RiskTier.Keep), s);
         var safe = new ScanItemRow(Item(@"C:\Users\d\safe", RiskTier.Safe), s);
 
-        Assert.True(keep.IsLocked);
+        Assert.Equal(s["a11y.locked.keep"], keep.LockedTooltip);
+        Assert.Contains(s["a11y.locked.keep"], keep.AccessibleName);
+        Assert.Equal(keep.AccessibleName, keep.ToString());
         Assert.Equal(s["a11y.locked.keep"], keep.LockedReason);
-        Assert.False(safe.IsLocked);
+        Assert.Null(safe.LockedTooltip);
         Assert.Equal(string.Empty, safe.LockedReason);
     }
 
@@ -85,7 +87,8 @@ public class AccessibilityTests
 
         Assert.Equal(2, messages.Count);
         Assert.Equal("Scan started.", messages[0]);
-        Assert.Equal("Scan finished. 2 items found, 2.0 KB.", messages[1]);
+        Assert.Equal("Scan finished. " + vm.TotalsSummary, messages[1]);
         Assert.Equal("Scan (Ctrl+R)", vm.ScanTooltip);
+        Assert.Contains("2 items", messages[1]);
     }
 }

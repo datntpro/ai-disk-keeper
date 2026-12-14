@@ -51,7 +51,7 @@ public sealed class ScanViewModel : ObservableObject
         _language = language;
         _s = Strings.For(language);
 
-        ScanCommand = new RelayCommand(() => _ = RunScanAsync(), () => !IsScanning);
+        ScanCommand = new RelayCommand(() => _ = RunScanAsync(), () => !IsScanning && _cleanup is not { IsActive: true });
         StopCommand = new RelayCommand(Stop, () => IsScanning);
         ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
         SelectAllSafeCommand = new RelayCommand(SelectAllSafe, () => CleanupAvailable && !IsScanning);
@@ -67,6 +67,7 @@ public sealed class ScanViewModel : ObservableObject
             _cleanup.PropertyChanged += (_, _) =>
             {
                 CleanCommand.RaiseCanExecuteChanged();
+                ScanCommand.RaiseCanExecuteChanged();
                 // A finished run changes the disk: refresh history so it is current when next shown.
                 if (_cleanup.Stage == CleanupStage.Finished) _history?.Refresh();
             };
@@ -344,7 +345,7 @@ public sealed class ScanViewModel : ObservableObject
         StatusText = cancelled ? _s["scan.cancelled"] : _s["scan.finished"];
         Announced?.Invoke(cancelled
             ? _s["scan.cancelled"]
-            : _s.Format("a11y.scanFinished", _raw.Count, Bytes.Human(_raw.Sum(i => i.SizeAllocated))));
+            : _s.Format("a11y.scanFinished", TotalsSummary));
         OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(WarningText));

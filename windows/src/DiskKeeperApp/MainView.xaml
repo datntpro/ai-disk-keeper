@@ -64,6 +64,7 @@
                 <Button Command="{x:Bind ViewModel.ScanCommand}"
                         Content="{x:Bind ViewModel.ScanButtonText, Mode=OneWay}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.ScanTooltip, Mode=OneWay}"
+                        KeyboardAcceleratorPlacementMode="Hidden"
                         Style="{ThemeResource AccentButtonStyle}" anim:PressFeedback.IsEnabled="True">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="R" Modifiers="Control" />
@@ -72,6 +73,7 @@
                 <Button Command="{x:Bind ViewModel.StopCommand}"
                         Content="{x:Bind ViewModel.StopButtonText, Mode=OneWay}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.StopTooltip, Mode=OneWay}"
+                        KeyboardAcceleratorPlacementMode="Hidden"
                         anim:PressFeedback.IsEnabled="True">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Escape" />
@@ -152,13 +154,14 @@
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Selection: enabled only when the item is cleanable (Keep is disabled) -->
-                                <CheckBox Grid.Column="0" MinWidth="0" VerticalAlignment="Top"
+                                <Border Grid.Column="0" VerticalAlignment="Top" Background="Transparent"
+                                        ToolTipService.ToolTip="{x:Bind LockedTooltip}">
+                                <CheckBox MinWidth="0"
                                           IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                           IsEnabled="{x:Bind CanSelect}"
                                           AutomationProperties.Name="{x:Bind SelectAccessibleName}"
-                                          AutomationProperties.HelpText="{x:Bind LockedReason}"
-                                          ToolTipService.ToolTip="{x:Bind LockedReason}"
                                           anim:CheckTick.IsEnabled="True" />
+                                </Border>
 
                                 <!-- Tier badge: colour + glyph + label (colour is never the only signal) -->
                                 <Border Grid.Column="1" VerticalAlignment="Top" CornerRadius="4"

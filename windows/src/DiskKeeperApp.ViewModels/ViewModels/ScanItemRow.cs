@@ -41,8 +41,9 @@ public sealed class ScanItemRow : ObservableObject
         LockedReason = CanSelect
             ? string.Empty
             : s[item.Tier.IsSelectable() ? "a11y.locked.reportOnly" : "a11y.locked.keep"];
-        IsLocked = !CanSelect;
-        AccessibleName = s.Format("a11y.row", Name, TierLabel, SizeHuman);
+        LockedTooltip = CanSelect ? null : LockedReason;
+        var rowName = s.Format("a11y.row", Name, TierLabel, SizeHuman);
+        AccessibleName = CanSelect ? rowName : $"{rowName}. {LockedReason}";
         SelectAccessibleName = s.Format("a11y.select", Name, TierLabel, SizeHuman);
     }
 
@@ -66,7 +67,8 @@ public sealed class ScanItemRow : ObservableObject
     public bool CanSelect { get; }
     /// <summary>Why the checkbox is disabled (shown as a tooltip and read by screen readers); empty when selectable.</summary>
     public string LockedReason { get; }
-    public bool IsLocked { get; }
+    /// <summary>Tooltip for the locked checkbox's wrapper; null (no tooltip at all) when the row is selectable.</summary>
+    public string? LockedTooltip { get; }
     /// <summary>Screen-reader name for the row: name, tier, size.</summary>
     public string AccessibleName { get; }
     /// <summary>Screen-reader name for the selection checkbox.</summary>
@@ -87,6 +89,9 @@ public sealed class ScanItemRow : ObservableObject
             OnPropertyChanged();
         }
     }
+
+    /// <summary>The list item container is named from <c>ToString()</c> by UI Automation, so return the accessible name.</summary>
+    public override string ToString() => AccessibleName;
 
     /// <summary>Raises a change on <see cref="IsSelected"/> after the selection was changed in bulk elsewhere.</summary>
     public void NotifySelectionChanged() => OnPropertyChanged(nameof(IsSelected));
