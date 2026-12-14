@@ -3,6 +3,8 @@ name: screenshots-windows
 # Manual only: builds the app, runs it against a throwaway fixture profile and uploads the Microsoft Store
 # screenshots (1920x1080, en + vi). No secrets, no triggers from pull requests or forks.
 on:
+  push:
+    branches: [windows-store-screenshots]   # TEMPORARY: dispatch is unavailable until the file is on main
   workflow_dispatch:
     inputs:
       shots:
@@ -54,8 +56,8 @@ jobs:
       - name: Capture screenshots
         shell: pwsh
         env:
-          ADK_THEME_INPUT: ${{ inputs.theme }}
-          ADK_SHOTS_INPUT: ${{ inputs.shots }}
+          ADK_THEME_INPUT: ${{ inputs.theme || 'light' }}
+          ADK_SHOTS_INPUT: ${{ inputs.shots || 'results,preview,history' }}
         run: |
           ./windows/tools/screenshots/capture.ps1 `
             -AppExe "$env:GITHUB_WORKSPACE/dist/app/DiskKeeperApp.exe" `
