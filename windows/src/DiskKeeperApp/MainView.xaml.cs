@@ -184,6 +184,8 @@ public sealed partial class MainView : UserControl
     private void PlayFinishedMotion(CleanupFlowViewModel cleanup)
     {
         if (!cleanup.IsFinished) return;
+        // Nothing was moved: no success tick, toast or freed-size count-up.
+        if (cleanup.IsAllSkipped) { FreedSizeText.Text = string.Empty; return; }
         Motion.SuccessCheck(SuccessRing, SuccessTick);
         Motion.ToastIn(CleanupToast);
         Motion.CountUpBytes(DispatcherQueue, cleanup.FreedBytes, Bytes.Human, text => FreedSizeText.Text = text);

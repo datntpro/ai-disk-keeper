@@ -349,7 +349,15 @@
                     </Grid.RowDefinitions>
                     <!-- Success check + freed-size count-up -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <Grid Width="36" Height="36" VerticalAlignment="Center">
+                        <Grid Width="36" Height="36" VerticalAlignment="Center"
+                              Visibility="{x:Bind ViewModel.Cleanup.IsAllSkipped, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                            <Ellipse Width="36" Height="36" Fill="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                     Stroke="{ThemeResource ControlStrokeColorDefaultBrush}" StrokeThickness="2" />
+                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Width="36" Height="36" VerticalAlignment="Center"
+                              Visibility="{x:Bind ViewModel.Cleanup.HasTrashed, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                             <Ellipse x:Name="SuccessRing" Width="36" Height="36"
                                      Fill="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
                                      Stroke="{ThemeResource SystemFillColorSuccessBrush}" StrokeThickness="2" />
@@ -400,6 +408,7 @@
                     <!-- Toast: slides up on finish -->
                     <Border x:Name="CleanupToast" Grid.Row="4" Margin="0,12,0,0" Padding="12,8,12,8"
                             CornerRadius="6" HorizontalAlignment="Left" Opacity="0"
+                            Visibility="{x:Bind ViewModel.Cleanup.HasTrashed, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                             Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="14"

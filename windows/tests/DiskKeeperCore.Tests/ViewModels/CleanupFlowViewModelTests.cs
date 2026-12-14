@@ -179,4 +179,71 @@ public class CleanupFlowViewModelTests
         vm.SetLanguage(AppLanguage.Vietnamese);
         Assert.Equal("Xem lại trước khi dọn", vm.PreviewTitle);
     }
+
+    private static CleanupReport ReportSkippingAll(CleanupPlan plan)
+    {
+        var results = plan.Entries.Select(e => new CleanupItemResult(
+            e.Item.Id, e.Item.Path, e.Item.SizeAllocated, e.Action,
+            new CleanupOutcome.Skipped(new[] { CleanupBlocker.InUse("node.exe", 7) }),
+            DateTimeOffset.Now)).ToList();
+        return new CleanupReport(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, results, false, null);
+    }
+
+    [Fact]
+    public async Task All_skipped_run_is_not_presented_as_success()
+    {
+        var src = new FakeSource { OnExecute = (plan, _, _) => ReportSkippingAll(plan) };
+        var vm = Flow(src);
+        await vm.ReviewAsync(new[] { Item(@"C:\u\a"), Item(@"C:\u\b") });
+        await vm.ConfirmAsync();
+
+        Assert.Equal(CleanupStage.Finished, vm.Stage);
+        Assert.True(vm.IsAllSkipped);
+        Assert.False(vm.HasTrashed);
+        Assert.Equal("Nothing was cleaned", vm.ResultTitle);
+        Assert.NotEqual("Cleanup finished", vm.ResultTitle);
+        Assert.Equal(0, vm.FreedBytes);
+
+        vm.SetLanguage(AppLanguage.Vietnamese);
+        Assert.Equal("Không có mục nào được dọn", vm.ResultTitle);
+    }
+
+    [Fact]
+    public async Task Run_that_trashed_something_is_still_a_success()
+    {
+        var src = new FakeSource { OnExecute = (plan, _, _) => ReportTrashingAll(plan) };
+        var vm = Flow(src);
+        await vm.ReviewAsync(new[] { Item(@"C:\u\a") });
+        await vm.ConfirmAsync();
+
+        Assert.False(vm.IsAllSkipped);
+        Assert.True(vm.HasTrashed);
+        Assert.Equal("Cleanup finished", vm.ResultTitle);
+    }
+
+    [Fact]
+    public async Task Mixed_run_is_a_success_and_counts_both()
+    {
+        var src = new FakeSource
+        {
+            OnExecute = (plan, _, _) =>
+            {
+                var results = plan.Entries.Select((e, i) => new CleanupItemResult(
+                    e.Item.Id, e.Item.Path, e.Item.SizeAllocated, e.Action,
+                    i == 0 ? new CleanupOutcome.Trashed(e.Item.Path + @"\$r")
+                           : new CleanupOutcome.Skipped(new[] { CleanupBlocker.InUse("node.exe", 7) }),
+                    DateTimeOffset.Now)).ToList();
+                return new CleanupReport(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, results, false, null);
+            },
+        };
+        var vm = Flow(src);
+        await vm.ReviewAsync(new[] { Item(@"C:\u\a"), Item(@"C:\u\b") });
+        await vm.ConfirmAsync();
+
+        Assert.False(vm.IsAllSkipped);
+        Assert.True(vm.HasTrashed);
+        Assert.Equal("Cleanup finished", vm.ResultTitle);
+        Assert.Contains("Moved 1", vm.ResultSummaryText);
+        Assert.Contains("Skipped 1", vm.ResultSummaryText);
+    }
 }

@@ -91,7 +91,10 @@ public sealed record CleanupBlocker
     /// <summary>The token written to the audit log's <c>reasons</c> list.</summary>
     public string AuditReason => Detail is null ? CodeString : $"{CodeString}:{Detail}";
 
-    public string CodeString => Code switch
+    public string CodeString => CodeStringFor(Code);
+
+    /// <summary>The stable audit token for a code (the inverse of <see cref="TryParseCode"/>).</summary>
+    public static string CodeStringFor(BlockerCode code) => code switch
     {
         BlockerCode.KeepTier => "keepTier",
         BlockerCode.NotActionable => "notActionable",
@@ -113,8 +116,23 @@ public sealed record CleanupBlocker
         BlockerCode.ProtectedContentScanIncomplete => "protectedContentScanIncomplete",
         BlockerCode.TrashFailed => "trashFailed",
         BlockerCode.TrashUnsupported => "trashUnsupported",
-        _ => Code.ToString(),
+        _ => code.ToString(),
     };
+
+    /// <summary>Parses an audit reason token (<c>code</c> or <c>code:detail</c>) back to its code and detail.</summary>
+    public static bool TryParseCode(string auditReason, out BlockerCode code, out string? detail)
+    {
+        if (auditReason is null) { code = default; detail = null; return false; }
+        int colon = auditReason.IndexOf(':');
+        string token = colon < 0 ? auditReason : auditReason[..colon];
+        detail = colon < 0 ? null : auditReason[(colon + 1)..];
+        foreach (var c in Enum.GetValues<BlockerCode>())
+        {
+            if (string.Equals(CodeStringFor(c), token, StringComparison.Ordinal)) { code = c; return true; }
+        }
+        code = default;
+        return false;
+    }
 
     // MARK: Factories
 

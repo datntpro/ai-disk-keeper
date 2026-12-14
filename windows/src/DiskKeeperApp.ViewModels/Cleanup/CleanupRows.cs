@@ -98,7 +98,7 @@ public sealed class CleanupHistoryRow
         };
         var detail = new List<string>();
         if (!string.IsNullOrEmpty(record.RecycledPath)) detail.Add(record.RecycledPath!);
-        if (record.Reasons.Count > 0) detail.Add(string.Join(", ", record.Reasons));
+        if (record.Reasons.Count > 0) detail.Add(string.Join(" · ", record.Reasons.Select(r => BlockerPresentation.FromAuditCode(r, s))));
         if (!string.IsNullOrEmpty(record.Error)) detail.Add(record.Error!);
         DetailText = string.Join(" · ", detail);
         HasDetail = DetailText.Length > 0;
