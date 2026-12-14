@@ -7584,7 +7584,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Có thứ đang dùng mục này nên đã được giữ nguyên."
+            "value" : "Có tiến trình đang dùng mục này nên đã được giữ nguyên."
           }
         }
       }
@@ -7600,7 +7600,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Đây là một trong các phiên mới nhất, được giữ không nén."
+            "value" : "Đây là một trong các phiên mới nhất nên được giữ nguyên, không nén."
           }
         }
       }
@@ -7696,7 +7696,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Công cụ cần để dọn mục này không chạy."
+            "value" : "Công cụ cần để dọn mục này chưa chạy."
           }
         }
       }
