@@ -111,6 +111,20 @@ jobs:
             "-p:AppxPackageDir=$env:GITHUB_WORKSPACE\store-out\"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Guard (no screenshot driver in the shipped app)
+        run: |
+          # The screenshot driver is compiled only with -p:AdkScreenshots=true (screenshots-windows.yml).
+          # Fail if the app DLL from this Store build contains the driver's ADK_SHOT string.
+          $dlls = @(Get-ChildItem $env:APP_DIR/bin -Recurse -Filter DiskKeeperApp.dll)
+          if ($dlls.Count -eq 0) { throw 'DiskKeeperApp.dll not found under bin' }
+          foreach ($dll in $dlls) {
+            $bytes = [IO.File]::ReadAllBytes($dll.FullName)
+            if ([Text.Encoding]::ASCII.GetString($bytes).Contains('ADK_SHOT') -or [Text.Encoding]::Unicode.GetString($bytes).Contains('ADK_SHOT')) {
+              throw "$($dll.FullName) contains ADK_SHOT: the screenshot driver is compiled in"
+            }
+          }
+          Write-Host "no screenshot driver in $($dlls.Count) DiskKeeperApp.dll"
+
       - name: Assemble .msixupload
         run: |
           # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies); AppxBundle has

@@ -1,0 +1,75 @@
+{
+  "_comment": "Zero-filled files created by windows/tools/screenshots/capture.ps1 under a throwaway profile. Paths are relative to the profile root; sizes are MiB. Real (non-sparse) files, because the scanner reports allocated size. Names mirror the bundled rules so the screenshots show Safe and Review items from several tools. ageDays (default 45) back-dates the files and their folders: the tier rules keep anything recent, so a fresh copy would show every row as Keep. ageDays 0 leaves a file fresh on purpose, to show a Keep row.",
+  "files": [
+    {
+      "path": "AppData/Roaming/Cursor/Cache/Cache_Data/data_1",
+      "mb": 640
+    },
+    {
+      "path": "AppData/Roaming/Cursor/CachedData/1/chunk.bin",
+      "mb": 280
+    },
+    {
+      "path": "AppData/Roaming/Cursor/User/workspaceStorage/9f1c2e/state.vscdb",
+      "mb": 410
+    },
+    {
+      "path": "AppData/Roaming/Claude/Cache/Cache_Data/f_000001",
+      "mb": 230
+    },
+    {
+      "path": "AppData/Roaming/Claude/GPUCache/data_0",
+      "mb": 60
+    },
+    {
+      "path": "AppData/Roaming/Windsurf/Cache/Cache_Data/data_1",
+      "mb": 190
+    },
+    {
+      "path": "AppData/Roaming/Windsurf/logs/main.log",
+      "mb": 24
+    },
+    {
+      "path": "AppData/Roaming/Kiro/logs/main.log",
+      "mb": 18
+    },
+    {
+      "path": ".claude/projects/C--code-api/3b7a-session.jsonl",
+      "mb": 520
+    },
+    {
+      "path": ".claude/projects/C--code-web/91ce-session.jsonl",
+      "mb": 340
+    },
+    {
+      "path": ".claude/todos/3b7a-agent.json",
+      "mb": 12
+    },
+    {
+      "path": ".codex/sessions/2026/12/14/rollout-1.jsonl",
+      "mb": 300
+    },
+    {
+      "path": ".codex/sessions/2026/12/09/rollout-2.jsonl",
+      "mb": 210,
+      "ageDays": 75
+    },
+    {
+      "path": ".codex/log/codex-tui.log",
+      "mb": 36
+    },
+    {
+      "path": ".gemini/antigravity/cache/index.bin",
+      "mb": 150
+    },
+    {
+      "path": ".continue/logs/core.log",
+      "mb": 22,
+      "ageDays": 0
+    },
+    {
+      "path": ".continue/index/embeddings.db",
+      "mb": 260
+    }
+  ]
+}
