@@ -4561,6 +4561,22 @@
         }
       }
     },
+    "cleanup.result.nothingCleaned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was cleaned"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chưa dọn mục nào"
+          }
+        }
+      }
+    },
     "cleanup.result.problems" : {
       "localizations" : {
         "en" : {
@@ -5393,6 +5409,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sẽ chuyển"
+          }
+        }
+      }
+    },
+    "codex.sessionDay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex sessions · %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Phiên Codex · %@"
           }
         }
       }
@@ -22153,6 +22185,118 @@
         }
       }
     },
+    "wt.blocked.clean" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has uncommitted changes"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Có thay đổi chưa commit"
+          }
+        }
+      }
+    },
+    "wt.blocked.commitsSafe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has commits not kept elsewhere"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Có commit chưa được lưu ở nơi khác"
+          }
+        }
+      }
+    },
+    "wt.blocked.idle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used recently"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vừa được dùng gần đây"
+          }
+        }
+      }
+    },
+    "wt.blocked.noPrecious" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has ignored secrets or data"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Có tệp bí mật hoặc dữ liệu bị git bỏ qua"
+          }
+        }
+      }
+    },
+    "wt.blocked.noProcess" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something is running here"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang có tiến trình chạy ở đây"
+          }
+        }
+      }
+    },
+    "wt.blocked.notMain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main checkout"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Là bản checkout chính"
+          }
+        }
+      }
+    },
+    "wt.blocked.workDone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has unfinished work"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Còn việc chưa xong"
+          }
+        }
+      }
+    },
     "wt.changes.clean" : {
       "localizations" : {
         "en" : {
@@ -22719,18 +22863,18 @@
         }
       }
     },
-    "wt.ev.idle" : {
+    "wt.ev.idleRel" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last activity %@ ago"
+            "value" : "Last activity %@"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoạt động gần nhất cách đây %@"
+            "state" : "needs_review",
+            "value" : "Hoạt động gần nhất %@"
           }
         }
       }
@@ -22993,18 +23137,18 @@
         }
       }
     },
-    "wt.ev.recent" : {
+    "wt.ev.recentRel" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last activity %@ ago"
+            "value" : "Last activity %@"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoạt động gần nhất cách đây %@"
+            "state" : "needs_review",
+            "value" : "Hoạt động gần nhất %@"
           }
         }
       }
