@@ -225,6 +225,33 @@ jobs:
           # Stop only the process we launched, by id; there is no Kill in the app itself.
           Stop-Process -Id $p.Id
 
+      - name: Settings persist across launches (first-run flag under MSIX)
+        run: |
+          # The app writes %LOCALAPPDATA%\AIDiskKeeper\settings.json when the first-run panel is dismissed; the
+          # smoke cannot click, so a packaged helper writes the same file the app would (same package identity,
+          # so it lands in the package's LocalCache). Then the app is launched a second time with that file
+          # present: it must start, and the file must still parse with the flag set (the app never clobbers it).
+          $virtual = Join-Path $env:LOCALAPPDATA "Packages\$env:EXPECTED_PFN\LocalCache\Local\AIDiskKeeper\settings.json"
+          Remove-Item $virtual -ErrorAction SilentlyContinue
+          $helper = Join-Path $env:RUNNER_TEMP 'settings-helper.ps1'
+          @"
+          `$d = Join-Path `$env:LOCALAPPDATA 'AIDiskKeeper'
+          New-Item -ItemType Directory -Force `$d | Out-Null
+          Set-Content -LiteralPath (Join-Path `$d 'settings.json') '{"FirstRunCompleted":true}'
+          "@ | Set-Content $helper
+          Invoke-CommandInDesktopPackage -PackageFamilyName $env:EXPECTED_PFN -AppId App `
+            -Command 'powershell.exe' -Args "-NoProfile -ExecutionPolicy Bypass -File `"$helper`"" -PreventBreakaway
+          Start-Sleep -Seconds 6
+          if (-not (Test-Path $virtual)) { throw 'settings helper did not write into the package LocalCache' }
+          Start-Process explorer.exe "shell:AppsFolder\$env:EXPECTED_PFN!App"
+          Start-Sleep -Seconds 15
+          $p = Get-Process DiskKeeperApp -ErrorAction SilentlyContinue
+          if (-not $p) { throw 'second launch (with settings.json present) did not start' }
+          Stop-Process -Id $p.Id
+          $json = Get-Content $virtual -Raw | ConvertFrom-Json
+          if ($json.FirstRunCompleted -ne $true) { throw 'settings.json no longer has FirstRunCompleted=true after the second launch' }
+          Write-Host 'settings persisted; second launch ok'
+
       - name: AppData cleanup is not virtualized (R7)
         run: |
           # Run a helper inside the package identity. (1) Positive control: a NEW file it creates under

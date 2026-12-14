@@ -4,6 +4,7 @@ using DiskKeeperApp.ViewModels.Localization;
 using DiskKeeperApp.ViewModels.Mvvm;
 using DiskKeeperApp.ViewModels.Presentation;
 using DiskKeeperApp.ViewModels.Scan;
+using DiskKeeperApp.ViewModels.Settings;
 using DiskKeeperCore.Model;
 using DiskKeeperCore.Scan;
 
@@ -34,6 +35,12 @@ public sealed class ScanViewModel : ObservableObject
     private string _selectionSummary = string.Empty;
     private bool _showHistory;
 
+    private readonly AppSettingsStore? _settings;
+    private readonly Func<string, bool> _reveal;
+    private bool _showFirstRun;
+    private ScanItemRow? _selectedRow;
+    private string _detailMessage = string.Empty;
+
     private Strings _s;
     private AppLanguage _language;
     private string? _selectedKey = "all";
@@ -44,8 +51,12 @@ public sealed class ScanViewModel : ObservableObject
     private string _totalsSummary = string.Empty;
 
     public ScanViewModel(Func<IScanSource> sourceFactory, Action<Action>? dispatch = null,
-        AppLanguage language = AppLanguage.English, ICleanupSource? cleanupSource = null)
+        AppLanguage language = AppLanguage.English, ICleanupSource? cleanupSource = null,
+        AppSettingsStore? settings = null, Func<string, bool>? reveal = null)
     {
+        _settings = settings;
+        _reveal = reveal ?? (p => ExplorerReveal.Reveal(p));
+        _showFirstRun = settings is not null && !settings.Load().FirstRunCompleted;
         _sourceFactory = sourceFactory ?? throw new ArgumentNullException(nameof(sourceFactory));
         _dispatch = dispatch ?? (a => a());
         _language = language;
@@ -59,6 +70,9 @@ public sealed class ScanViewModel : ObservableObject
         CleanCommand = new RelayCommand(StartCleanup, () => CanClean);
         ShowScanCommand = new RelayCommand(() => ShowHistory = false);
         ShowHistoryCommand = new RelayCommand(() => ShowHistory = true, () => CleanupAvailable);
+        DismissFirstRunCommand = new RelayCommand(DismissFirstRun);
+        StartFirstScanCommand = new RelayCommand(() => { DismissFirstRun(); if (!IsScanning) _ = RunScanAsync(); });
+        OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => CanOpenInExplorer);
 
         if (cleanupSource is not null)
         {
@@ -89,6 +103,87 @@ public sealed class ScanViewModel : ObservableObject
     public RelayCommand CleanCommand { get; }
     public RelayCommand ShowScanCommand { get; }
     public RelayCommand ShowHistoryCommand { get; }
+    public RelayCommand DismissFirstRunCommand { get; }
+    public RelayCommand StartFirstScanCommand { get; }
+    public RelayCommand OpenInExplorerCommand { get; }
+
+    // --- first run + tier legend (#204) ---
+
+    /// <summary>True until the user dismisses the first-run panel; remembered in the settings file.</summary>
+    public bool ShowFirstRun
+    {
+        get => _showFirstRun;
+        private set { if (SetProperty(ref _showFirstRun, value)) OnPropertyChanged(nameof(ShowScanContent)); }
+    }
+
+    /// <summary>The scan list and its controls: hidden (not just covered) while the first-run panel or History shows.</summary>
+    public bool ShowScanContent => ShowScan && !_showFirstRun;
+
+    public string FirstRunTitle => _s["firstRun.title"];
+    public string FirstRunIntro => _s["firstRun.intro"];
+    public string FirstRunScanPoint => _s["firstRun.point.scan"];
+    public string FirstRunPreviewPoint => _s["firstRun.point.preview"];
+    public string FirstRunTrashPoint => _s["firstRun.point.trash"];
+    public string FirstRunKeepPoint => _s["firstRun.point.keep"];
+    public string FirstRunTiersLabel => _s["firstRun.tiers"];
+    public string FirstRunStartLabel => _s["firstRun.start"];
+    public string FirstRunDismissLabel => _s["firstRun.dismiss"];
+    public string LegendButtonLabel => _s["legend.button"];
+    public string LegendTitle => _s["legend.title"];
+    public IReadOnlyList<TierLegendEntry> LegendEntries => TierLegend.Build(_s);
+
+    private void DismissFirstRun()
+    {
+        if (!ShowFirstRun) return;
+        ShowFirstRun = false;
+        var current = _settings?.Load();
+        if (current is null) return;
+        current.FirstRunCompleted = true;
+        _settings!.Save(current);
+    }
+
+    // --- item detail pane + Open in Explorer (#203, #205) ---
+
+    /// <summary>The row whose details are shown in the pane; null when nothing is selected.</summary>
+    public ScanItemRow? SelectedRow
+    {
+        get => _selectedRow;
+        set
+        {
+            if (!SetProperty(ref _selectedRow, value)) return;
+            DetailMessage = string.Empty;
+            OnPropertyChanged(nameof(HasSelectedRow));
+            OnPropertyChanged(nameof(ShowDetailHint));
+            OnPropertyChanged(nameof(CanOpenInExplorer));
+            OnPropertyChanged(nameof(ExplorerUnavailableNote));
+            OnPropertyChanged(nameof(HasExplorerUnavailableNote));
+            OpenInExplorerCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool HasSelectedRow => _selectedRow is not null;
+    public bool ShowDetailHint => _selectedRow is null;
+    public bool CanOpenInExplorer => _selectedRow is not null && ExplorerReveal.CanReveal(_selectedRow.Path);
+    public string ExplorerUnavailableNote => _selectedRow is not null && !CanOpenInExplorer ? _s["detail.virtual"] : string.Empty;
+    public bool HasExplorerUnavailableNote => ExplorerUnavailableNote.Length > 0;
+    public string DetailMessage { get => _detailMessage; private set { if (SetProperty(ref _detailMessage, value)) OnPropertyChanged(nameof(HasDetailMessage)); } }
+    public bool HasDetailMessage => _detailMessage.Length > 0;
+
+    public string DetailTitle => _s["detail.title"];
+    public string DetailNoneText => _s["detail.none"];
+    public string DetailPathLabel => _s["detail.path"];
+    public string DetailSizeLabel => _s["detail.size"];
+    public string DetailTierLabel => _s["detail.tier"];
+    public string DetailToolLabel => _s["detail.tool"];
+    public string DetailCategoryLabel => _s["detail.category"];
+    public string DetailWhyLabel => _s["detail.why"];
+    public string OpenInExplorerLabel => _s["detail.explorer"];
+
+    private void OpenInExplorer()
+    {
+        if (_selectedRow is null || !CanOpenInExplorer) return;
+        DetailMessage = _reveal(_selectedRow.Path) ? string.Empty : _s["detail.explorerFailed"];
+    }
 
     /// <summary>The cleanup dry-run/confirm/results flow. Null when no cleanup source was supplied (read-only).</summary>
     public CleanupFlowViewModel? Cleanup => _cleanup;
@@ -103,6 +198,7 @@ public sealed class ScanViewModel : ObservableObject
         {
             if (!SetProperty(ref _showHistory, value)) return;
             OnPropertyChanged(nameof(ShowScan));
+            OnPropertyChanged(nameof(ShowScanContent));
             if (value) _history?.EnsureLoaded();
         }
     }
@@ -213,6 +309,8 @@ public sealed class ScanViewModel : ObservableObject
     public async Task RunScanAsync()
     {
         if (IsScanning) return;
+        // Starting a scan (button, Ctrl+R) means the panel has been seen; never scan behind it.
+        DismissFirstRun();
 
         _cts = new CancellationTokenSource();
         IsScanning = true;
@@ -358,11 +456,14 @@ public sealed class ScanViewModel : ObservableObject
 
     private void RefilterVisible()
     {
+        // Rows are rebuilt, so keep the detail pane on the same item when it is still listed.
+        var keepId = _selectedRow?.Item.Id;
         VisibleItems.Clear();
         var selected = SelectedGroup;
         foreach (var item in _raw)
             if (selected is null || selected.Matches(item))
                 VisibleItems.Add(new ScanItemRow(item, _s, _selection));
+        SelectedRow = keepId is null ? null : VisibleItems.FirstOrDefault(r => r.Item.Id == keepId);
         OnPropertyChanged(nameof(IsListEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
