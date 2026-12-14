@@ -112,7 +112,16 @@ public sealed class RuleScanner : IScanner
             ruleId: rule.Id,
             cleanup: rule.Cleanup,
             requiresAppQuit: rule.RequiresAppQuit,
-            flags: flags);
+            flags: flags,
+            localizedExplanation: LocalizedExplanations(rule));
+    }
+
+    private static Dictionary<string, string> LocalizedExplanations(LoadedRule rule)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (lang, text) in rule.Localized)
+            if (!string.IsNullOrWhiteSpace(text.Explanation)) map[lang] = text.Explanation!;
+        return map;
     }
 
     private static IReadOnlySet<string> ExistingMarkers(LoadedRule rule, string path)

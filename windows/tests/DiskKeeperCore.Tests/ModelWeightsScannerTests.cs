@@ -26,6 +26,33 @@ public class ModelWeightsScannerTests : IDisposable
     }
 
     [WindowsOnlyFact]
+    public async Task Shared_ollama_blobs_are_counted_once_on_the_first_model_by_name()
+    {
+        string root = Path.Combine(_home, ".ollama", "models", "manifests", "registry.ollama.ai", "library");
+        void Write(string model, string layers)
+        {
+            var f = Path.Combine(root, model, "latest");
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            File.WriteAllText(f, "{\"config\":{\"digest\":\"sha256:cfg-" + model + "\",\"size\":10},\"layers\":[" + layers + "]}");
+        }
+        Write("alpha", "{\"digest\":\"sha256:big\",\"size\":1000},{\"digest\":\"sha256:a\",\"size\":50}");
+        Write("beta", "{\"digest\":\"sha256:big\",\"size\":1000},{\"digest\":\"sha256:b\",\"size\":70}");
+
+        var sink = new CollectingSink();
+        await new ModelWeightsScanner().ScanAsync(ScanTestKit.Context(_home, _temp), sink, CancellationToken.None);
+
+        var alpha = Assert.Single(sink.Items, i => i.DisplayName == "alpha:latest");
+        var beta = Assert.Single(sink.Items, i => i.DisplayName == "beta:latest");
+        Assert.Equal(1060, alpha.SizeAllocated);   // rows keep the full size
+        Assert.Equal(1080, beta.SizeAllocated);
+        Assert.Equal(1060, alpha.CountedSize);     // the shared blob counts on the first model only
+        Assert.Equal(80, beta.CountedSize);
+        Assert.Equal(1140, sink.Items.Sum(i => i.CountedSize)); // = unique blobs on disk
+        Assert.Contains(ItemFlag.SharedStorage, alpha.Flags);
+        Assert.Contains(ItemFlag.SharedStorage, beta.Flags);
+    }
+
+    [WindowsOnlyFact]
     public async Task Lists_each_model_as_one_review_item()
     {
         // Ollama: one manifest = one model; size summed from manifest layer sizes.

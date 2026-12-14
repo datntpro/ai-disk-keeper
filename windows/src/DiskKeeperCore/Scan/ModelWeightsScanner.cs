@@ -13,8 +13,8 @@ namespace DiskKeeperCore.Scan;
 /// <see cref="ItemCategory.ModelWeights"/> (which <see cref="ItemCategoryExtensions.IsNeverBulkSelectable"/>
 /// marks never-bulk). v3 attaches no cleanup path (<see cref="CleanupMethod.None"/>). Port of the macOS
 /// Ollama / Hugging Face / LM Studio scanners, Windows paths.
-/// shortcut: Ollama sizes are summed from each manifest's layer sizes, so blobs shared between models are
-/// counted under every model that references them; refine with blob dedup when the reclaimable-space work lands.
+/// Ollama sizes are summed from each manifest's layer sizes; a blob shared by several models is shown in full
+/// on every row but counted once in totals (<see cref="ScanItem.CountedBytes"/>, on the first model by name).
 /// </summary>
 public sealed class ModelWeightsScanner : IScanner
 {
@@ -52,46 +52,80 @@ public sealed class ModelWeightsScanner : IScanner
         string manifests = Path.Combine(modelsDir, "manifests");
         if (!Directory.Exists(manifests)) return;
 
+        var models = new List<(string Path, string File, string Name, IReadOnlyList<(string Key, long Size)> Blobs)>();
         foreach (var manifest in SafeEnumerateFiles(manifests))
         {
             ct.ThrowIfCancellationRequested();
             string path = WindowsPath.Lexical(manifest);
             if (!context.Guard.Check(path).IsAllowed) continue;
+            models.Add((path, manifest, OllamaModelName(manifests, manifest), OllamaBlobs(manifest)));
+        }
 
-            long size = OllamaManifestSize(manifest);
-            string name = OllamaModelName(manifests, manifest);
+        // Count each blob once, on the first model by sorted name (ordinal, so the choice is stable).
+        var blobUsers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var m in models)
+            foreach (var key in m.Blobs.Select(b => b.Key).Distinct(StringComparer.Ordinal))
+                blobUsers[key] = blobUsers.GetValueOrDefault(key) + 1;
+
+        var counted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var m in models.OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.Path, StringComparer.Ordinal))
+        {
+            long size = 0, countedBytes = 0;
+            bool shared = false;
+            var seenHere = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (key, blobSize) in m.Blobs)
+            {
+                size += blobSize;
+                if (!seenHere.Add(key)) { continue; } // a repeated digest inside one manifest is the same blob
+                if (blobUsers[key] > 1) shared = true;
+                if (counted.Add(key)) countedBytes += blobSize;
+            }
+            // A blob repeated inside one manifest still shows in the row's full size but counts once.
             var item = ScanItem.Create(
-                path: path,
-                displayName: name,
+                path: m.Path,
+                displayName: m.Name,
                 tool: ToolId.Ollama,
                 category: ItemCategory.ModelWeights,
                 sizeAllocated: size,
                 sizeLogical: size,
                 fileCount: 1,
-                lastModified: SafeLastWrite(manifest),
+                lastModified: SafeLastWrite(m.File),
                 tier: RiskTier.Review,
-                explanation: $"Ollama model {name}. Re-downloading needs network and time.",
+                explanation: $"Ollama model {m.Name}. Re-downloading needs network and time.",
                 ruleId: "model.ollama",
-                cleanup: CleanupMethod.None);
-            await emit(item, size);
+                cleanup: CleanupMethod.None,
+                flags: shared ? new[] { ItemFlag.SharedStorage } : null,
+                countedBytes: countedBytes);
+            await emit(item, countedBytes);
         }
     }
 
-    private static long OllamaManifestSize(string manifestFile)
+    /// <summary>The manifest's config + layers as (digest-or-unique key, size). Unparseable = empty.</summary>
+    internal static IReadOnlyList<(string Key, long Size)> OllamaBlobs(string manifestFile)
     {
+        var result = new List<(string, long)>();
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(manifestFile));
-            long total = 0;
             var root = doc.RootElement;
-            if (root.TryGetProperty("config", out var config) && config.TryGetProperty("size", out var cs) && cs.TryGetInt64(out long c))
-                total += c;
+            int n = 0;
+            void Add(JsonElement el)
+            {
+                if (!el.TryGetProperty("size", out var sz) || !sz.TryGetInt64(out long bytes) || bytes < 0) { n++; return; }
+                string key = el.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrEmpty(d.GetString())
+                    ? d.GetString()!
+                    : $"{manifestFile}#{n}"; // no digest: never shared
+                n++;
+                result.Add((key, bytes));
+            }
+            if (root.TryGetProperty("config", out var config) && config.ValueKind == JsonValueKind.Object) Add(config);
             if (root.TryGetProperty("layers", out var layers) && layers.ValueKind == JsonValueKind.Array)
                 foreach (var layer in layers.EnumerateArray())
-                    if (layer.TryGetProperty("size", out var ls) && ls.TryGetInt64(out long l)) total += l;
-            return total;
+                    if (layer.ValueKind == JsonValueKind.Object) Add(layer);
         }
-        catch { return 0; }
+        catch { return Array.Empty<(string, long)>(); }
+        return result;
     }
 
     private static string OllamaModelName(string manifestsRoot, string manifestFile)
