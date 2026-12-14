@@ -103,14 +103,15 @@ $index = 0
 foreach ($shot in $Shots) {
     $index++
     foreach ($lang in $Languages) {
-        $profile = Join-Path $WorkDir "$lang-$shot"
+        $profile = Join-Path $WorkDir "dev"   # one short, neutral profile path shows in every screenshot
         New-Fixture $profile
         $local = Join-Path $profile 'AppData\Local'
         # Every shot except the first-run panel starts as a returning user.
         if ($shot -ne 'firstrun') {
             Set-Content -Path (Join-Path $local 'AIDiskKeeper\settings.json') -Value '{ "FirstRunCompleted": true }'
         }
-        $ready = Join-Path $profile 'ready.txt'
+        $ready = Join-Path $WorkDir "ready-$lang-$shot.txt"
+        Remove-Item "$ready*" -ErrorAction SilentlyContinue
 
         $psi = New-Object System.Diagnostics.ProcessStartInfo $AppExe
         $psi.UseShellExecute = $false
