@@ -110,7 +110,13 @@ foreach ($shot in $Shots) {
         try {
             $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
             while (-not (Test-Path $ready)) {
-                if ($proc.HasExited) { throw "app exited early (code $($proc.ExitCode)) during $lang/$shot" }
+                if ($proc.HasExited) {
+                    if (Test-Path "$ready.crash") { Write-Host (Get-Content -Raw "$ready.crash") }
+                    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-3) } -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Message -match 'DiskKeeperApp' } | Select-Object -First 3 |
+                        ForEach-Object { Write-Host "event: $($_.Message)" }
+                    throw "app exited early (code $($proc.ExitCode)) during $lang/$shot"
+                }
                 if ((Get-Date) -gt $deadline) { throw "timed out waiting for $lang/$shot" }
                 Start-Sleep -Milliseconds 500
             }

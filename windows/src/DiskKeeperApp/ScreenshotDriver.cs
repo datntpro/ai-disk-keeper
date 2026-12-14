@@ -93,6 +93,13 @@ internal static class ScreenshotDriver
         }
     }
 
+    public static void ReportCrash(Exception? ex)
+    {
+        if (RequestedShot is null) return;
+        string path = Environment.GetEnvironmentVariable(ReadyVariable) ?? string.Empty;
+        Signal(path.Length == 0 ? path : path + ".crash", "crash: " + ex);
+    }
+
     private static void Signal(string path, string text)
     {
         if (path.Length == 0) return;
