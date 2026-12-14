@@ -17,7 +17,7 @@
 param(
     [Parameter(Mandatory)] [string] $AppExe,
     [Parameter(Mandatory)] [string] $OutDir,
-    [string] $WorkDir = (Join-Path ([IO.Path]::GetTempPath()) 'adk-shots'),
+    [string] $WorkDir = (Join-Path $env:SystemDrive 'adk-shots'),
     [string[]] $Languages = @('en', 'vi'),
     [string] $Theme = 'light',
     [string[]] $Shots = @('firstrun', 'results', 'legend', 'detail', 'preview', 'history'),
@@ -78,6 +78,18 @@ function New-Fixture([string] $root) {
         New-Item -ItemType Directory -Force (Split-Path $full) | Out-Null
         & fsutil file createnew $full ([int64]$f.mb * 1MB) | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "fsutil failed for $full" }
+        $age = if ($null -ne $f.ageDays) { [int]$f.ageDays } else { 45 }
+        if ($age -gt 0) {
+            $when = (Get-Date).AddDays(-$age)
+            $item = Get-Item $full
+            $item.CreationTime = $when; $item.LastWriteTime = $when; $item.LastAccessTime = $when
+            # Back-date the folders between the file and the profile root too (deepest first).
+            $dir = $item.Directory
+            while ($dir -and $dir.FullName.Length -gt $root.Length) {
+                $dir.CreationTime = $when; $dir.LastWriteTime = $when; $dir.LastAccessTime = $when
+                $dir = $dir.Parent
+            }
+        }
     }
     New-Item -ItemType Directory -Force (Join-Path $root 'AppData\Local\Temp') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $root 'AppData\Local\AIDiskKeeper') | Out-Null
