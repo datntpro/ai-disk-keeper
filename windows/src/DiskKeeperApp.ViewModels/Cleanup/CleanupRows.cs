@@ -12,7 +12,7 @@ public sealed class CleanupPlanRow
     public CleanupPlanRow(CleanupPlanEntry entry, Strings s)
     {
         var item = entry.Item;
-        Name = string.IsNullOrEmpty(item.DisplayName) ? item.Path : item.DisplayName;
+        Name = ItemNames.Display(item, s);
         Path = item.Path;
         SizeHuman = Bytes.Human(item.SizeAllocated);
         TierLabel = TierPresentation.Label(item.Tier, s);
@@ -43,7 +43,7 @@ public sealed class CleanupResultRow
     public CleanupResultRow(CleanupItemResult result, ScanItem? item, Strings s)
     {
         Name = item is not null && !string.IsNullOrEmpty(item.DisplayName)
-            ? item.DisplayName
+            ? ItemNames.Display(item, s)
             : System.IO.Path.GetFileName(result.Path.TrimEnd('\\')) is { Length: > 0 } fn ? fn : result.Path;
         Path = result.Path;
         SizeHuman = Bytes.Human(result.Bytes);

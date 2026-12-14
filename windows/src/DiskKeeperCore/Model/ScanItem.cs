@@ -44,6 +44,9 @@ public sealed class ScanItem : IJsonOnDeserialized
     /// <summary>Rule explanation by language code ("vi"); empty when the rule has none. <see cref="Explanation"/> is English.</summary>
     [JsonPropertyName("localizedExplanation")] public Dictionary<string, string> LocalizedExplanation { get; set; } = new();
 
+    /// <summary>Rule title by language code ("vi"), set only when <see cref="DisplayName"/> is the rule title; empty otherwise.</summary>
+    [JsonPropertyName("localizedTitle")] public Dictionary<string, string> LocalizedTitle { get; set; } = new();
+
     /// <summary>The size to add into totals and sidebar sums.</summary>
     [JsonIgnore] public long CountedSize => Math.Max(0, Math.Min(CountedBytes ?? SizeAllocated, SizeAllocated));
 
@@ -73,7 +76,8 @@ public sealed class ScanItem : IJsonOnDeserialized
         bool reclaimIsEstimate = false,
         string? id = null,
         long? countedBytes = null,
-        IReadOnlyDictionary<string, string>? localizedExplanation = null)
+        IReadOnlyDictionary<string, string>? localizedExplanation = null,
+        IReadOnlyDictionary<string, string>? localizedTitle = null)
     {
         if (!WindowsPath.IsAbsolute(path))
             throw new ArgumentException("ScanItem requires an absolute path", nameof(path));
@@ -105,6 +109,9 @@ public sealed class ScanItem : IJsonOnDeserialized
             LocalizedExplanation = localizedExplanation is null
                 ? new Dictionary<string, string>()
                 : new Dictionary<string, string>(localizedExplanation),
+            LocalizedTitle = localizedTitle is null
+                ? new Dictionary<string, string>()
+                : new Dictionary<string, string>(localizedTitle),
         };
         return item;
     }
@@ -136,5 +143,6 @@ public sealed class ScanItem : IJsonOnDeserialized
         Cleanup ??= CleanupMethod.Trash;
         Flags ??= new HashSet<ItemFlag>();
         LocalizedExplanation ??= new Dictionary<string, string>();
+        LocalizedTitle ??= new Dictionary<string, string>();
     }
 }

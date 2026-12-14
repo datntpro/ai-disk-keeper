@@ -36,6 +36,45 @@ public class ParityScanCopyTests
         Assert.Equal("Phiên Codex · 14/12/2026", new ScanItemRow(item, Strings.For(AppLanguage.Vietnamese)).Name);
     }
 
+    [Fact]
+    public void Self_rule_title_is_shown_in_vietnamese_in_scan_preview_and_result_rows()
+    {
+        var item = ScanItem.Create(@"C:\Users\d\AppData\Roaming\Claude\Cache", "Web caches", ToolId.ClaudeDesktop,
+            ItemCategory.AiToolData, 1, 1, 1, DateTimeOffset.UnixEpoch, RiskTier.Safe, "en text", "claude-desktop.web-cache",
+            localizedTitle: new Dictionary<string, string> { ["vi"] = "Cache web" });
+        var vi = Strings.For(AppLanguage.Vietnamese);
+        var en = Strings.For(AppLanguage.English);
+        Assert.Equal("Cache web", new ScanItemRow(item, vi).Name);
+        Assert.Equal("Web caches", new ScanItemRow(item, en).Name);
+        var plan = new DiskKeeperCore.Cleanup.CleanupPlanEntry(item, DiskKeeperCore.Cleanup.CleanupAction.Trash,
+            Array.Empty<DiskKeeperCore.Cleanup.CleanupBlocker>(), null);
+        Assert.Equal("Cache web", new DiskKeeperApp.ViewModels.Cleanup.CleanupPlanRow(plan, vi).Name);
+        var res = new DiskKeeperCore.Cleanup.CleanupItemResult(item.Id, item.Path, 1, DiskKeeperCore.Cleanup.CleanupAction.Trash,
+            new DiskKeeperCore.Cleanup.CleanupOutcome.Skipped(Array.Empty<DiskKeeperCore.Cleanup.CleanupBlocker>()), DateTimeOffset.UnixEpoch);
+        Assert.Equal("Cache web", new DiskKeeperApp.ViewModels.Cleanup.CleanupResultRow(res, item, vi).Name);
+        Assert.Equal("Web caches", new DiskKeeperApp.ViewModels.Cleanup.CleanupResultRow(res, item, en).Name);
+    }
+
+    [Fact]
+    public void Codex_day_folder_result_row_uses_the_date_name_not_just_the_day_number()
+    {
+        var item = Item(@"C:\Users\d\.codex\sessions\2026\12\09", 1, CleanupMethod.Trash, CodexSessionName.RuleId);
+        var res = new DiskKeeperCore.Cleanup.CleanupItemResult(item.Id, item.Path, 1, DiskKeeperCore.Cleanup.CleanupAction.Trash,
+            new DiskKeeperCore.Cleanup.CleanupOutcome.Skipped(Array.Empty<DiskKeeperCore.Cleanup.CleanupBlocker>()), DateTimeOffset.UnixEpoch);
+        Assert.Equal("Phiên Codex · 09/12/2026",
+            new DiskKeeperApp.ViewModels.Cleanup.CleanupResultRow(res, item, Strings.For(AppLanguage.Vietnamese)).Name);
+    }
+
+    [Fact]
+    public void Scan_tab_is_not_named_like_the_Scan_button()
+    {
+        foreach (var lang in new[] { AppLanguage.English, AppLanguage.Vietnamese })
+        {
+            var s = Strings.For(lang);
+            Assert.NotEqual(s["scan.start"], s["tab.scan"]);
+        }
+    }
+
     [Theory]
     [InlineData(@"C:\Users\d\.codex\sessions\2026\13\14")]
     [InlineData(@"C:\Users\d\.codex\sessions\2026\02\30")]

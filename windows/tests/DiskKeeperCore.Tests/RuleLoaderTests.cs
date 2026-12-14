@@ -137,6 +137,19 @@ public class RuleLoaderTests
     }
 
     [Fact]
+    public void EveryBundledRuleHasAVietnameseTitleAndExplanation()
+    {
+        var r = Loader.LoadDirectory(LocateBundledRules());
+        Assert.Empty(r.Errors);
+        foreach (var rule in r.Rules)
+        {
+            Assert.True(rule.Localized.TryGetValue("vi", out var vi), $"{rule.Id} has no vi text");
+            Assert.False(string.IsNullOrWhiteSpace(vi!.Title), $"{rule.Id} has no vi title");
+            Assert.False(string.IsNullOrWhiteSpace(vi.Explanation), $"{rule.Id} has no vi explanation");
+        }
+    }
+
+    [Fact]
     public void LoadDirectory_DeduplicatesRuleIdsAcrossFiles()
     {
         var tmp = Path.Combine(Path.GetTempPath(), "adk-rules-" + Guid.NewGuid().ToString("N"));
