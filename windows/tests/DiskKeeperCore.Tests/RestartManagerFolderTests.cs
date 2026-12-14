@@ -43,13 +43,13 @@ public class RestartManagerFolderTests
         private readonly Process _child;
         private readonly string _ready;
 
-        public Holder(Func<string, string> script)
+        public Holder(Func<string, string> script, string? workingDirectory = null)
         {
             _ready = Path.Combine(Path.GetTempPath(), "adk-rmf-ready-" + Guid.NewGuid().ToString("N"));
             var body = script(_ready);
             _child = Process.Start(new ProcessStartInfo("powershell.exe",
                 new[] { "-NoProfile", "-NonInteractive", "-Command", body })
-            { UseShellExecute = false, CreateNoWindow = true })!;
+            { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDirectory ?? string.Empty })!;
             var deadline = DateTime.UtcNow.AddSeconds(60);
             while (!File.Exists(_ready) && DateTime.UtcNow < deadline) Thread.Sleep(100);
             Assert.True(File.Exists(_ready), "the helper process never signalled that it holds the item");
@@ -141,8 +141,10 @@ public class RestartManagerFolderTests
         try
         {
             var sub = Path.Combine(root, "sub");
+            // The child process itself is started with the sub-folder as its working directory (Set-Location in
+            // PowerShell only changes its own provider location, not the process directory).
             using var holder = new Holder(ready =>
-                $"Set-Location -LiteralPath '{Q(sub)}'; New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120");
+                $"New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120", workingDirectory: sub);
             AssertHeldFolderIsReportedInUse(root);
         }
         finally { Cleanup(root); }

@@ -95,6 +95,7 @@ internal static class DirectoryHandleScanner
 
                 var holders = new Dictionary<string, ProcessHold>(StringComparer.Ordinal);
                 int nFile = 0, nOpened = 0, nDup = 0, nDisk = 0, nPath = 0;
+                var types = new int[4]; var accesses = new Dictionary<uint, int>();
                 var deadline = DateTime.UtcNow + Budget;
                 for (long i = 0; i < count; i++)
                 {
@@ -127,7 +128,9 @@ internal static class DirectoryHandleScanner
                     nDup++;
                     using (dup)
                     {
-                        if (GetFileType(dup) != FileTypeDisk) continue;
+                        uint ft = GetFileType(dup);
+                        types[Math.Min(ft, 3u)]++;
+                        if (ft != FileTypeDisk) { accesses[access] = accesses.GetValueOrDefault(access) + 1; continue; }
                         nDisk++;
                         var path = FinalPath(dup);
                         if (path is null) continue;
@@ -145,7 +148,7 @@ internal static class DirectoryHandleScanner
                         }
                     }
                 }
-                LastStats = $"total={count} fileType={fileTypeIndex} fileHandles={nFile} procOpened={nOpened} dup={nDup} disk={nDisk} path={nPath} roots=[{string.Join(";", roots.Select(r => r.Exact))}]";
+                LastStats = $"total={count} fileType={fileTypeIndex} fileHandles={nFile} procOpened={nOpened} dup={nDup} disk={nDisk} path={nPath} types=[{string.Join(",", types)}] nonDiskAccess=[{string.Join(",", accesses.OrderByDescending(a => a.Value).Take(6).Select(a => a.Key.ToString("x") + ":" + a.Value))}] roots=[{string.Join(";", roots.Select(r => r.Exact))}]";
                 return new RestartManagerInUseProbe.DirResult(true, holders);
             }
             finally { Marshal.FreeHGlobal(buf); }
