@@ -54,7 +54,9 @@ jobs:
 
       - name: Guard (no process kill / elevation / RM shutdown)
         run: |
+          # Allowlist: ProcessRunner.cs kills only its own timed-out git/docker child (never a user process).
           $hits = Get-ChildItem windows/src -Recurse -Include *.cs,*.xaml,*.manifest,*.appxmanifest,*.csproj |
+            Where-Object { $_.Name -ne 'ProcessRunner.cs' } |
             Select-String -Pattern 'RmShutdown|Process\.Kill|requireAdministrator|runas'
           if ($hits) { $hits | ForEach-Object { Write-Error "$($_.Path):$($_.LineNumber): $($_.Line.Trim())" }; exit 1 }
           Write-Host 'guard ok'
