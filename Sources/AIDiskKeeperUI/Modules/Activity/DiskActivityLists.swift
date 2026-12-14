@@ -8,6 +8,7 @@ import SwiftUI
 private let rateWidth: CGFloat = 66
 private let countWidth: CGFloat = 62
 private let actionsWidth: CGFloat = 28
+private let scrollGutter: CGFloat = 12
 
 struct WorktreeIOList: View {
     let rows: [WorktreeIO]
@@ -122,7 +123,8 @@ private struct IOList<Item: Identifiable, Header: View, Row: View>: View {
     }
 
     private func line<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        HStack(spacing: ADKTheme.Spacing.sm) { content() }.padding(.vertical, 4)
+        // A fixed trailing gutter keeps the actions menu clear of the scroll bar, which comes and goes with the content.
+        HStack(spacing: ADKTheme.Spacing.sm) { content() }.padding(.vertical, 4).padding(.trailing, scrollGutter)
     }
 }
 

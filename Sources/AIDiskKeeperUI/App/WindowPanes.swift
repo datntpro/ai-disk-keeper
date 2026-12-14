@@ -15,6 +15,11 @@ final class WindowPanes {
     @ObservationIgnored weak var contentProbe: NSView?
     @ObservationIgnored weak var inspectorProbe: NSView?
 
+    /// How far down the module content its header controls reach, as measured by the module (`reservesInspectorClearance`).
+    /// The overlay inspector starts below it so those controls stay clickable, however the header wraps.
+    private(set) var overlayClearance: CGFloat = 0
+    func setClearance(_ value: CGFloat) { if abs(value - overlayClearance) > 0.5 { overlayClearance = value } }
+
     var dockedInspectorShown: Bool { !isNarrow && wantsDocked }
     var overlayInspectorShown: Bool { isNarrow && overlayOpen }
     var inspectorShown: Bool { dockedInspectorShown || overlayInspectorShown }

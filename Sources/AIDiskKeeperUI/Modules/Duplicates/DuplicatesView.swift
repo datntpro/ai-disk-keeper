@@ -29,7 +29,7 @@ struct DuplicatesView: View {
     private var screen: some View {
         let kind = Self.content(phase: model.phase, hasTree: index.tree != nil, hasGroups: !model.groups.isEmpty)
         return VStack(spacing: 0) {
-            header
+            header.reservesInspectorClearance()
             switch kind {
             case .needsIndex, .progress: progressView
             case .failed(let reason):

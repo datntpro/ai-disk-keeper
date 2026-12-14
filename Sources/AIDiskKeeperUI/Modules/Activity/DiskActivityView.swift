@@ -7,7 +7,7 @@ struct DiskActivityView: View {
 
     var body: some View {
         Group {
-            if let snap = model.snapshot {
+            if let snap = model.snapshot, !model.isCollecting {
                 ScrollView {
                     VStack(alignment: .leading, spacing: ADKTheme.Spacing.lg) {
                         Text(DiskActivityCopy.title).font(.headline)

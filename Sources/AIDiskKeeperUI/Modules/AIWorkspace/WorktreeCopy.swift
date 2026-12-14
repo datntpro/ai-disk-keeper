@@ -65,6 +65,19 @@ enum WorktreeCopy {
         }
     }
 
+    /// Badge wording for a check that did NOT pass: names the problem, never the passed state.
+    static func blockedName(_ id: WorktreeCheckID) -> String {
+        switch id {
+        case .notMain: loc("wt.blocked.notMain", "Main checkout")
+        case .workDone: loc("wt.blocked.workDone", "Has unfinished work")
+        case .clean: loc("wt.blocked.clean", "Has uncommitted changes")
+        case .noPreciousIgnored: loc("wt.blocked.noPrecious", "Has ignored secrets or data")
+        case .commitsSafe: loc("wt.blocked.commitsSafe", "Has commits not kept elsewhere")
+        case .noProcess: loc("wt.blocked.noProcess", "Something is running here")
+        case .idle: loc("wt.blocked.idle", "Used recently")
+        }
+    }
+
     static func source(_ s: ActivitySource) -> String {
         switch s {
         case .orca: loc("wt.activity.orca", "Orca")
@@ -104,8 +117,8 @@ enum WorktreeCopy {
         case .noProcesses: loc("wt.ev.noProcesses", "No process is running here")
         case .processesRunning(let n): loc("wt.ev.processes", "\(n) processes running here")
         case .filesOpen(let n): loc("wt.ev.filesOpen", "\(n) files are open")
-        case .idle(let d): loc("wt.ev.idle", "Last activity \(Formatting.relative(d, now: now)) ago")
-        case .recentActivity(let d): loc("wt.ev.recent", "Last activity \(Formatting.relative(d, now: now)) ago")
+        case .idle(let d): loc("wt.ev.idleRel", "Last activity \(Formatting.relative(d, now: now))")
+        case .recentActivity(let d): loc("wt.ev.recentRel", "Last activity \(Formatting.relative(d, now: now))")
         case .unpushedCommits(let n): loc("wt.ev.unpushed", "\(n) commits are on no remote, so they are not safe to forget")
         case .unavailable(let r): unavailable(r)
         }

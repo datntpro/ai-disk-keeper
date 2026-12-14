@@ -139,7 +139,11 @@ final class WindowLayoutTests: XCTestCase {
 
     /// Only the mode is asserted here. The docked column is the system's: in the macOS 15 CI test host it does not
     /// finish sliding in, so its frame is checked by hand.
-    func testWideWindowUsesTheDockedColumn() {
+    func testWideWindowUsesTheDockedColumn() throws {
+        // A window cannot be wider than the screen it opens on (small CI displays clamp it), so the width under test
+        // would silently be a narrower one.
+        let screenWidth = NSScreen.main?.visibleFrame.width ?? 0
+        try XCTSkipIf(screenWidth < 1440, "the screen (\(screenWidth) pt) is narrower than the widths under test")
         for width: CGFloat in [1400, 1440] {
             withWindow(width: width) { _, panes, _ in
                 XCTAssertFalse(panes.isNarrow, "\(width)")

@@ -21,9 +21,9 @@ private struct DiskMapContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
-            header
+            header.reservesInspectorClearance()
             if index.phase == .indexing { ProgressView().progressViewStyle(.linear).accessibilityLabel(DiskMapCopy.reindexing) }
-            toolbar
+            toolbar.reservesInspectorClearance()
             legend
             DiskMapBreadcrumbs(crumbs: model.breadcrumbs) { model.zoom(toCrumb: $0.id) }
             DiskMapStage(model: model, ctx: ctx)

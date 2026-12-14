@@ -15,6 +15,8 @@ final class DiskActivityModel {
     private(set) var writeHistory = MetricHistory(capacity: 90, maxAge: DiskActivityModel.historyWindow)
     private(set) var readHistory = MetricHistory(capacity: 90, maxAge: DiskActivityModel.historyWindow)
     private(set) var isRunning = false
+    /// Snapshots applied so far. Rates need two samples, so the first one has no disk figures yet.
+    private(set) var sampleCount = 0
 
     @ObservationIgnored private let sampler: HostLoadSampler
     @ObservationIgnored private let sleeper: @Sendable (Duration) async -> Void
@@ -72,12 +74,16 @@ final class DiskActivityModel {
 
     func apply(_ snap: HostLoadSnapshot) {
         snapshot = snap
+        sampleCount += 1
         if let disk = snap.disk {
             let t = now()
             writeHistory.append(time: t, value: disk.writeBytesPerSec)
             readHistory.append(time: t, value: disk.readBytesPerSec)
         }
     }
+
+    /// Before the first poll finishes the disk figures are not "unavailable", just not measured yet.
+    var isCollecting: Bool { snapshot == nil || (sampleCount < 2 && snapshot?.disk == nil) }
 
     /// The popover's mini list: the three worktrees writing the most, ignoring near-idle rows.
     var topWorktrees: [WorktreeIO] {

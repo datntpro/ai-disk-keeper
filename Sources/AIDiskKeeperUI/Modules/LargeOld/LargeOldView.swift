@@ -9,7 +9,7 @@ struct LargeOldView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.reservesInspectorClearance()
             Divider()
             IndexGateView(index: model.index) { _ in screen }
         }

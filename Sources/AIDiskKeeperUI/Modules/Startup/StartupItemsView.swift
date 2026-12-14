@@ -7,7 +7,7 @@ struct StartupItemsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.reservesInspectorClearance()
             Divider()
             content
         }

@@ -27,8 +27,8 @@ enum BiggestWins {
     }
 
     /// The first sentence of the explanation.
-    static func why(_ item: ScanItem) -> String {
-        let text = item.explanation
+    static func why(_ item: ScanItem, idx: RuleTextIndex = RuleTexts.current) -> String {
+        let text = item.uiExplanation(idx)
         if let end = text.firstIndex(where: { $0 == "." || $0 == "。" }) { return String(text[...end]) }
         return text
     }

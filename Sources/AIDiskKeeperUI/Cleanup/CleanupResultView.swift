@@ -35,6 +35,7 @@ public struct CleanupResultView: View {
     private var title: String {
         if report.wasCancelled { return CleanupCopy.resultStopped }
         if failedCount > 0 || report.auditFailure != nil { return CleanupCopy.resultProblems }
+        if allSkipped { return CleanupCopy.resultNothingCleaned }
         return CleanupCopy.resultComplete
     }
     private var summary: String {
@@ -47,15 +48,26 @@ public struct CleanupResultView: View {
     }
     private var announcement: String { "\(title). \(Formatting.bytes(report.freedBytes)) \(summary)" }
 
+    /// Every item was left alone: nothing was cleaned, so this is not a success.
+    private var allSkipped: Bool { Self.allSkipped(report) }
+
+    static func allSkipped(_ report: CleanupReport) -> Bool {
+        !report.results.isEmpty && report.results.allSatisfy { if case .skipped = $0.outcome { true } else { false } }
+    }
+
     /// A clean, non-cancelled run with no failures: the done state shows the success ring → tick.
     private var succeeded: Bool {
-        !report.wasCancelled && failedCount == 0 && report.auditFailure == nil
+        !report.wasCancelled && failedCount == 0 && report.auditFailure == nil && !allSkipped
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
             HStack {
                 if succeeded { AppleSuccessMark(active: scrolls) }
+                else if allSkipped && !report.wasCancelled && report.auditFailure == nil {
+                    Image(systemName: "exclamationmark.circle.fill").font(.title2).foregroundStyle(.adkReviewInk)
+                        .accessibilityHidden(true)
+                }
                 Text(title).font(.title2.bold())
                 Spacer()
                 if isCompressRun {
