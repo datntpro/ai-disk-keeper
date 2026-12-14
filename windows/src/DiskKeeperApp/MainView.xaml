@@ -87,7 +87,7 @@
                               Width="20" Height="20" VerticalAlignment="Center" />
                 <TextBlock VerticalAlignment="Center" Opacity="0.8"
                            Text="{x:Bind ViewModel.ProgressText, Mode=OneWay}" />
-                <Button Content="{x:Bind ViewModel.LegendButtonLabel, Mode=OneWay}" anim:PressFeedback.IsEnabled="True">
+                <Button x:Name="LegendButton" Content="{x:Bind ViewModel.LegendButtonLabel, Mode=OneWay}" anim:PressFeedback.IsEnabled="True">
                     <Button.Flyout>
                         <Flyout x:Name="LegendFlyout" />
                     </Button.Flyout>

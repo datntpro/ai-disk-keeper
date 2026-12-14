@@ -44,6 +44,15 @@ internal static class ScreenshotDriver
             case "firstrun":
                 // Nothing to do: with no settings file the first-run panel is what a new user sees.
                 break;
+            case "legend":
+                await ScanAsync(vm);
+                hostStep(shot); // opens the tier-legend flyout (needs the view's button)
+                break;
+            case "detail":
+                await ScanAsync(vm);
+                vm.SelectedRow = vm.VisibleItems.FirstOrDefault(r => r.Tier == DiskKeeperCore.Model.RiskTier.Review)
+                                 ?? vm.VisibleItems[0];
+                break;
             case "results":
                 await ScanAsync(vm);
                 break;
@@ -69,6 +78,7 @@ internal static class ScreenshotDriver
 
     private static async Task ScanAsync(ScanViewModel vm)
     {
+        if (vm.ShowFirstRun) vm.DismissFirstRunCommand.Execute(null);
         await vm.RunScanAsync();
         await WaitAsync(() => !vm.IsScanning && vm.VisibleItems.Count > 0, "scan results");
     }

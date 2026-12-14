@@ -56,7 +56,13 @@ public sealed partial class MainView : UserControl
         // Store-screenshot tooling only (ADK_SHOT set): reach one named state, then signal the capture script.
         if (ScreenshotDriver.RequestedShot is { } shot)
             Loaded += (_, _) => _ = ScreenshotDriver.RunAsync(ViewModel, shot,
-                s => throw new InvalidOperationException("unknown shot: " + s));
+                s => OpenShotView(s));
+    }
+
+    private void OpenShotView(string shot)
+    {
+        if (shot != "legend") throw new InvalidOperationException("unknown shot: " + shot);
+        LegendButton.Flyout.ShowAt(LegendButton);
     }
 
     // --- screen-reader announcements (scan started / finished) ---

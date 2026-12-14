@@ -10,7 +10,7 @@ on:
       shots:
         description: "Comma-separated shot names"
         type: string
-        default: "results,preview,history"
+        default: "firstrun,results,legend,detail,preview,history"
       theme:
         description: "App theme for the shots"
         type: choice
@@ -53,11 +53,26 @@ jobs:
             -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -p:PublishReadyToRun=false `
             -p:PublishDir=$env:GITHUB_WORKSPACE/dist/app/
 
+      - name: Probe launch (no profile overrides)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ready = Join-Path $env:RUNNER_TEMP 'probe-ready.txt'
+          $psi = New-Object System.Diagnostics.ProcessStartInfo "$env:GITHUB_WORKSPACE/dist/app/DiskKeeperApp.exe"
+          $psi.UseShellExecute = $false
+          $psi.Environment['ADK_SHOT'] = 'results'; $psi.Environment['ADK_SHOT_READY'] = $ready
+          $p = [System.Diagnostics.Process]::Start($psi)
+          Start-Sleep -Seconds 20
+          Write-Host "exited=$($p.HasExited) code=$(if ($p.HasExited) { $p.ExitCode })"
+          if (Test-Path "$ready.crash") { Get-Content -Raw "$ready.crash" | Select-Object -First 30 }
+          if (Test-Path $ready) { Get-Content -Raw $ready }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+
       - name: Capture screenshots
         shell: pwsh
         env:
           ADK_THEME_INPUT: ${{ inputs.theme || 'light' }}
-          ADK_SHOTS_INPUT: ${{ inputs.shots || 'results,preview,history' }}
+          ADK_SHOTS_INPUT: ${{ inputs.shots || 'firstrun,results,legend,detail,preview,history' }}
         run: |
           ./windows/tools/screenshots/capture.ps1 `
             -AppExe "$env:GITHUB_WORKSPACE/dist/app/DiskKeeperApp.exe" `
