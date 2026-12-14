@@ -58,6 +58,7 @@ jobs:
         run: |
           Get-ChildItem dist/app -Recurse -Include *.pri,*.xbf,*.exe,*.xaml | ForEach-Object { "$($_.FullName.Substring($PWD.Path.Length)) $($_.Length)" }
           (Get-ChildItem dist/app -Recurse -File).Count
+          Get-ChildItem windows/src/DiskKeeperApp -Recurse -Include *.pri,*.xbf,PublishItemsOutputGroupOutputs* | ForEach-Object { "SRC $($_.FullName.Substring($PWD.Path.Length)) $($_.Length)" }
 
       - name: Probe launch (no profile overrides)
         continue-on-error: true
