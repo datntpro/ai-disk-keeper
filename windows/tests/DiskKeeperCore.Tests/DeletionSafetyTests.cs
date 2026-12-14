@@ -564,6 +564,7 @@ public class DeletionSafetyTests
             for (int i = 0; i < 20; i++) Directory.CreateDirectory(Path.Combine(root, $"d{i}", "e"));
             // 40 empty dirs, zero files: the file budget alone would call this "free".
             Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 10, CancellationToken.None).Failed);
+            Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 39, CancellationToken.None).Failed);
             Assert.False(RestartManagerInUseProbe.ResourceFilesFor(root, 1000, 40, CancellationToken.None).Failed);
         }
         finally { Directory.Delete(root, true); }
@@ -596,6 +597,55 @@ public class DeletionSafetyTests
             Assert.Throws<OperationCanceledException>(() => probe.Probe(new[] { root }, cts.Token));
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Walk_that_observes_cancellation_midway_returns_Failed()
+    {
+        var root = MakeTree(top: 50, nested: 50);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            int calls = 0;
+            // A token source that cancels itself on the Nth poll: the walk must notice inside the loop.
+            var set = RestartManagerInUseProbe.ResourceFilesFor(root, 100000, 100000, cts.Token,
+                onEntry: () => { if (++calls == 10) cts.Cancel(); });
+            Assert.True(set.Failed);
+            Assert.True(calls < 50, "the walk stopped early");
+
+            // And through Probe: that path is Unknown (blocked), never free.
+            using var cts2 = new CancellationTokenSource();
+            int n = 0;
+            var probe = new RestartManagerInUseProbe(
+                (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 100000, 100000, ct,
+                    onEntry: () => { if (++n == 10) cts2.Cancel(); }),
+                (_, _) => new(true, null), supported: true);
+            Assert.ThrowsAny<OperationCanceledException>(() => probe.Probe(new[] { root }, cts2.Token));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Reparse_points_count_against_the_budget_and_are_not_followed()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "adk-rm-" + Guid.NewGuid().ToString("N"));
+        var outside = Path.Combine(Path.GetTempPath(), "adk-rm-out-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(outside);
+        File.WriteAllText(Path.Combine(outside, "secret.txt"), "x");
+        try
+        {
+            try
+            {
+                for (int i = 0; i < 5; i++) Directory.CreateSymbolicLink(Path.Combine(root, $"l{i}"), outside);
+            }
+            catch (Exception) { return; } // symlinks not permitted on this runner: nothing to assert
+            var set = RestartManagerInUseProbe.ResourceFilesFor(root, 100, 100, CancellationToken.None);
+            Assert.False(set.Failed);
+            Assert.DoesNotContain(set.Files, f => f.EndsWith("secret.txt"));   // not followed
+            Assert.True(RestartManagerInUseProbe.ResourceFilesFor(root, 4, 100, CancellationToken.None).Failed); // counted
+        }
+        finally { Directory.Delete(root, true); Directory.Delete(outside, true); }
     }
 
     [Fact]

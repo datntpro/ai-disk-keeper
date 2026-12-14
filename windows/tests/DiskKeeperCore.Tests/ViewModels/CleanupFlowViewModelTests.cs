@@ -19,11 +19,15 @@ public class CleanupFlowViewModelTests
         public Func<CleanupPlan, Action<CleanupProgress>?, CancellationToken, CleanupReport>? OnExecute;
         public List<AuditRecord> History = new();
         public int PlanCalls, ExecuteCalls;
+        public List<IReadOnlySet<string>?> BulkIdsSeen = new();
+        public Func<CancellationToken, CleanupPlan?>? OnPlanCt;
 
         public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
             IReadOnlySet<string>? bulkIds = null)
         {
             PlanCalls++;
+            BulkIdsSeen.Add(bulkIds);
+            if (OnPlanCt?.Invoke(ct) is { } custom) return custom;
             return OnPlan?.Invoke(items, mode) ?? PlanWith(items, allExecutable: true);
         }
 
@@ -246,5 +250,62 @@ public class CleanupFlowViewModelTests
         Assert.Equal("Cleanup finished", vm.ResultTitle);
         Assert.Contains("Moved 1", vm.ResultSummaryText);
         Assert.Contains("Skipped 1", vm.ResultSummaryText);
+    }
+
+    [Fact]
+    public async Task Replan_after_expiry_passes_the_same_bulk_ids_and_a_private_copy()
+    {
+        bool first = true;
+        var src = new FakeSource
+        {
+            OnExecute = (plan, _, _) =>
+            {
+                if (first) { first = false; throw new CleanupException(CleanupErrorKind.PlanExpired); }
+                return ReportTrashingAll(plan);
+            },
+        };
+        var vm = Flow(src);
+        var ids = new HashSet<string> { "x" };
+        await vm.ReviewAsync(new[] { Item(@"C:\u\a") }, SelectionMode.Individual, ids);
+        ids.Add("mutated-by-caller");
+        await vm.ConfirmAsync();
+        Assert.Equal(2, src.BulkIdsSeen.Count);
+        Assert.Equal(new[] { "x" }, src.BulkIdsSeen[0]!.ToArray());
+        Assert.Equal(new[] { "x" }, src.BulkIdsSeen[1]!.ToArray());
+    }
+
+    [Fact]
+    public async Task Cancelling_planning_returns_to_Idle_not_Failed()
+    {
+        var started = new ManualResetEventSlim();
+        var src = new FakeSource
+        {
+            OnPlanCt = ct => { started.Set(); ct.WaitHandle.WaitOne(5000); ct.ThrowIfCancellationRequested(); return null; },
+        };
+        var vm = Flow(src);
+        var task = vm.ReviewAsync(new[] { Item(@"C:\u\a") });
+        Assert.True(started.Wait(5000));
+        vm.CancelPlanning();
+        await task;
+        Assert.Equal(CleanupStage.Idle, vm.Stage);
+        Assert.False(vm.IsFailed);
+    }
+
+    [Fact]
+    public async Task Dismiss_during_planning_cancels_the_plan_token()
+    {
+        var started = new ManualResetEventSlim();
+        CancellationToken seen = default;
+        var src = new FakeSource
+        {
+            OnPlanCt = ct => { seen = ct; started.Set(); ct.WaitHandle.WaitOne(5000); ct.ThrowIfCancellationRequested(); return null; },
+        };
+        var vm = Flow(src);
+        var task = vm.ReviewAsync(new[] { Item(@"C:\u\a") });
+        Assert.True(started.Wait(5000));
+        vm.Dismiss();
+        await task;
+        Assert.True(seen.IsCancellationRequested);
+        Assert.Equal(CleanupStage.Idle, vm.Stage);
     }
 }

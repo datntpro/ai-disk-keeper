@@ -95,9 +95,9 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
     private static ResourceSet ResourceFilesFor(string path, CancellationToken ct)
         => ResourceFilesFor(path, MaxFilesPerItem, MaxDirsPerItem, ct);
 
-    /// <summary>File-budget-only overload (no directory cap, not cancellable). Kept for callers and tests.</summary>
-    public static ResourceSet ResourceFilesFor(string path, int budget)
-        => ResourceFilesFor(path, budget, int.MaxValue, CancellationToken.None);
+    /// <summary>File-budget overload with the default directory cap; not cancellable. Tests only.</summary>
+    internal static ResourceSet ResourceFilesFor(string path, int budget)
+        => ResourceFilesFor(path, budget, MaxDirsPerItem, CancellationToken.None);
 
     /// <summary>
     /// The files to register for <paramref name="path"/>: the file itself, or for a directory the directory plus
@@ -106,6 +106,11 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
     /// <see cref="ResourceSet.Failed"/> = unknown, never "free" (#235).
     /// </summary>
     public static ResourceSet ResourceFilesFor(string path, int fileBudget, int dirBudget, CancellationToken ct)
+        => ResourceFilesFor(path, fileBudget, dirBudget, ct, onEntry: null);
+
+    /// <summary><paramref name="onEntry"/> runs once per enumerated entry (a seam for mid-walk cancellation tests).</summary>
+    internal static ResourceSet ResourceFilesFor(string path, int fileBudget, int dirBudget, CancellationToken ct,
+        Action? onEntry)
     {
         try
         {
@@ -122,14 +127,29 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             {
                 IgnoreInaccessible = false,
                 RecurseSubdirectories = true,
-                AttributesToSkip = FileAttributes.ReparsePoint,
+                AttributesToSkip = 0, // reparse entries must reach the loop to be counted and to see ct (#252)
             };
-            var entries = new System.IO.Enumeration.FileSystemEnumerable<(string Path, bool IsDir)>(
-                path, (ref System.IO.Enumeration.FileSystemEntry e) => (e.ToFullPath(), e.IsDirectory), options);
-            int fileCount = 0, dirCount = 0;
-            foreach (var (entryPath, isDir) in entries)
+            var entries = new System.IO.Enumeration.FileSystemEnumerable<(string Path, bool IsDir, bool IsReparse)>(
+                path,
+                (ref System.IO.Enumeration.FileSystemEntry e) =>
+                    (e.ToFullPath(), e.IsDirectory, (e.Attributes & FileAttributes.ReparsePoint) != 0),
+                options)
             {
+                // Never follow a symlink or junction into another tree.
+                ShouldRecursePredicate = (ref System.IO.Enumeration.FileSystemEntry e) =>
+                    (e.Attributes & FileAttributes.ReparsePoint) == 0,
+            };
+            int fileCount = 0, dirCount = 0;
+            foreach (var (entryPath, isDir, isReparse) in entries)
+            {
+                onEntry?.Invoke();
                 if (ct.IsCancellationRequested) return new ResourceSet(files, true); // cancelled: unknown, not "free"
+                if (isReparse)
+                {
+                    // Counted against the file budget but neither followed nor registered.
+                    if (++fileCount > fileBudget) return new ResourceSet(files, true);
+                    continue;
+                }
                 if (isDir)
                 {
                     if (++dirCount > dirBudget) return new ResourceSet(files, true);

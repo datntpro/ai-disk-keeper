@@ -51,6 +51,7 @@ public sealed class CleanupFlowViewModel : ObservableObject
     // Bumped whenever a plan is requested or abandoned; a late Plan() result is dropped unless it still matches.
     private int _planGeneration;
     private CancellationTokenSource? _executeCts;
+    private CancellationTokenSource? _planCts;
 
     public CleanupFlowViewModel(ICleanupSource source, Action<Action>? dispatch = null, AppLanguage language = AppLanguage.English)
     {
@@ -134,7 +135,7 @@ public sealed class CleanupFlowViewModel : ObservableObject
         if (items.Count == 0) return;
         _items = items.ToList();
         _mode = mode;
-        _bulkIds = bulkIds;
+        _bulkIds = bulkIds is null ? null : new HashSet<string>(bulkIds, StringComparer.Ordinal); // private copy
         _auditFailureText = string.Empty;
         await MakePlanAsync(notice: null);
     }
@@ -154,17 +155,35 @@ public sealed class CleanupFlowViewModel : ObservableObject
         var items = _items;
         var mode = _mode;
         var bulkIds = _bulkIds;
+        _planCts?.Cancel();                 // a newer plan supersedes the one still walking
+        var planCts = new CancellationTokenSource();
+        _planCts = planCts;
+        var planToken = planCts.Token;
 
         CleanupPlan plan;
         try
         {
             // "Select all Safe" plans as Bulk so the engine's bulk gate runs (#213 L5); hand-ticked items are Individual.
-            plan = await Task.Run(() => _source.Plan(items, mode, default, bulkIds)).ConfigureAwait(false);
+            plan = await Task.Run(() => _source.Plan(items, mode, planToken, bulkIds), planToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Dismissed, superseded, a new scan or app close: nothing was planned, so this is Idle, not Failed.
+            _dispatch(() => { if (generation == _planGeneration && _stage == CleanupStage.Planning) Dismiss(); });
+            return;
         }
         catch (Exception ex)
         {
-            _dispatch(() => Fail(_s.Format("cleanup.error.generic", ex.Message), audit: false));
+            _dispatch(() =>
+            {
+                if (generation == _planGeneration && _stage == CleanupStage.Planning)
+                    Fail(_s.Format("cleanup.error.generic", ex.Message), audit: false);
+            });
             return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_planCts, planCts)) _planCts = null;
         }
 
         _dispatch(() =>
@@ -264,6 +283,9 @@ public sealed class CleanupFlowViewModel : ObservableObject
         SetStage(CleanupStage.Failed);
     }
 
+    /// <summary>Cancels a plan still walking the disk (new scan, app close). The flow returns to Idle.</summary>
+    public void CancelPlanning() => _planCts?.Cancel();
+
     /// <summary>Cancels the run; the engine marks the rest notAttempted (honoured between items).</summary>
     public void Stop() => _executeCts?.Cancel();
 
@@ -271,6 +293,7 @@ public sealed class CleanupFlowViewModel : ObservableObject
     public void Dismiss()
     {
         if (_stage == CleanupStage.Executing) return;
+        _planCts?.Cancel();
         _planGeneration++;
         _plan = null;
         _report = null;

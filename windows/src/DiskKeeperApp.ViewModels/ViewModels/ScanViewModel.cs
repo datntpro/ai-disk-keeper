@@ -216,6 +216,7 @@ public sealed class ScanViewModel : ObservableObject
 
         _cts = new CancellationTokenSource();
         IsScanning = true;
+        _cleanup?.CancelPlanning(); // a plan for the previous result set must not outlive it
         ResetState();
         StatusText = _s["scan.scanning"];
         OnPropertyChanged(nameof(IsProgressVisible));

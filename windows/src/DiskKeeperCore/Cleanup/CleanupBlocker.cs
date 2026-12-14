@@ -151,7 +151,7 @@ public sealed record CleanupBlocker
     public static readonly CleanupBlocker IdentityChanged =
         new(BlockerCode.IdentityChanged, "The item was replaced after it was scanned.");
     public static readonly CleanupBlocker InUseUnknown =
-        new(BlockerCode.InUseUnknown, "Could not tell whether something is using this, so it was left alone.");
+        new(BlockerCode.InUseUnknown, "Could not tell whether something is using this (it may hold too many files or folders to check), so it was left alone.");
     public static readonly CleanupBlocker Duplicate =
         new(BlockerCode.Duplicate, "The item was selected more than once.");
 

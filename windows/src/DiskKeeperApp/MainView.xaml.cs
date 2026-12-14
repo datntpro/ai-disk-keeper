@@ -39,6 +39,9 @@ public sealed partial class MainView : UserControl
 
         if (ViewModel.Cleanup is { } cleanup)
             cleanup.PropertyChanged += OnCleanupChanged;
+
+        // App close / navigation away: stop a plan that is still walking the disk.
+        Unloaded += (_, _) => ViewModel.Cleanup?.CancelPlanning();
     }
 
     // --- screen-reader announcements (scan started / finished) ---
