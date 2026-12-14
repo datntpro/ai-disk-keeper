@@ -23,15 +23,20 @@ public static class ExplorerReveal
     }
 
     /// <summary>
-    /// The launch description: <c>explorer.exe "/select,&lt;path&gt;"</c> when <paramref name="select"/> is set
-    /// (highlight the item in its parent), otherwise <c>explorer.exe &lt;path&gt;</c> (open the folder).
+    /// The launch description: <c>explorer.exe /select,"&lt;path&gt;"</c> when <paramref name="select"/> is set
+    /// (highlight the item in its parent), otherwise <c>explorer.exe "&lt;path&gt;"</c> (open the folder).
     /// Null when the path is refused.
     /// </summary>
     public static ProcessStartInfo? BuildStartInfo(string? path, bool select = true)
     {
         if (!CanReveal(path)) return null;
         var info = new ProcessStartInfo { FileName = ExplorerExe(), UseShellExecute = false };
-        info.ArgumentList.Add(select ? "/select," + path : path!);
+        // One quoted argument, built by hand: explorer.exe splits its command line on commas outside quotes, so
+        // "/select,<path>" with the quotes around the path keeps a comma in the path part of the target. A '"' in
+        // the path is already refused by CanReveal, so the quoting cannot be broken out of.
+        // A trailing backslash would escape the closing quote, so double it (standard command-line quoting).
+        var quoted = "\"" + path + (path!.EndsWith('\\') ? "\\" : string.Empty) + "\"";
+        info.Arguments = select ? "/select," + quoted : quoted;
         return info;
     }
 
@@ -55,6 +60,7 @@ public static class ExplorerReveal
                 info = BuildStartInfo(parent, select: false);
             }
             if (info is null) return false;
+            // True means Explorer was started; it may still be unable to show a very long or \\?\ path.
             using var process = Process.Start(info);
             return true;
         }

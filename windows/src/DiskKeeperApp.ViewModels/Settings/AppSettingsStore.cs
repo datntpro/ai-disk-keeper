@@ -18,6 +18,9 @@ public sealed class AppSettings
 public sealed class AppSettingsStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    /// <summary>A settings file larger than this is ignored (read as defaults).</summary>
+    public const int MaxBytes = 64 * 1024;
+
     private readonly string _path;
 
     public AppSettingsStore(string path)
@@ -37,8 +40,10 @@ public sealed class AppSettingsStore
     {
         try
         {
-            if (!File.Exists(_path)) return new AppSettings();
-            var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path));
+            var info = new FileInfo(_path);
+            if (!info.Exists || info.Length > MaxBytes) return new AppSettings();
+            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var loaded = JsonSerializer.Deserialize<AppSettings>(stream);
             return loaded ?? new AppSettings();
         }
         catch (Exception)

@@ -110,7 +110,14 @@ public sealed class ScanViewModel : ObservableObject
     // --- first run + tier legend (#204) ---
 
     /// <summary>True until the user dismisses the first-run panel; remembered in the settings file.</summary>
-    public bool ShowFirstRun { get => _showFirstRun; private set => SetProperty(ref _showFirstRun, value); }
+    public bool ShowFirstRun
+    {
+        get => _showFirstRun;
+        private set { if (SetProperty(ref _showFirstRun, value)) OnPropertyChanged(nameof(ShowScanContent)); }
+    }
+
+    /// <summary>The scan list and its controls: hidden (not just covered) while the first-run panel or History shows.</summary>
+    public bool ShowScanContent => ShowScan && !_showFirstRun;
 
     public string FirstRunTitle => _s["firstRun.title"];
     public string FirstRunIntro => _s["firstRun.intro"];
@@ -129,7 +136,10 @@ public sealed class ScanViewModel : ObservableObject
     {
         if (!ShowFirstRun) return;
         ShowFirstRun = false;
-        _settings?.Save(new AppSettings { FirstRunCompleted = true });
+        var current = _settings?.Load();
+        if (current is null) return;
+        current.FirstRunCompleted = true;
+        _settings!.Save(current);
     }
 
     // --- item detail pane + Open in Explorer (#203, #205) ---
@@ -188,6 +198,7 @@ public sealed class ScanViewModel : ObservableObject
         {
             if (!SetProperty(ref _showHistory, value)) return;
             OnPropertyChanged(nameof(ShowScan));
+            OnPropertyChanged(nameof(ShowScanContent));
             if (value) _history?.EnsureLoaded();
         }
     }
@@ -298,6 +309,8 @@ public sealed class ScanViewModel : ObservableObject
     public async Task RunScanAsync()
     {
         if (IsScanning) return;
+        // Starting a scan (button, Ctrl+R) means the panel has been seen; never scan behind it.
+        DismissFirstRun();
 
         _cts = new CancellationTokenSource();
         IsScanning = true;

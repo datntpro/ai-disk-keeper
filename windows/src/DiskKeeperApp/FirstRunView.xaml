@@ -6,15 +6,17 @@
     xmlns:conv="using:DiskKeeperApp.Converters"
     xmlns:pr="using:DiskKeeperApp.ViewModels.Presentation">
 
+    <!-- Converters must be on the root: x:Bind's generated LookupConverter reads only the root's Resources. -->
+    <UserControl.Resources>
+        <conv:HexToBrushConverter x:Key="HexToBrush" />
+    </UserControl.Resources>
+
     <!-- First-run panel (#204): what the app does and does not do, plus the Safe / Review / Keep legend.
          Shown inside the content area until dismissed; the choice is remembered in settings.json. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="12" MaxWidth="680" HorizontalAlignment="Left" Padding="0,0,8,0">
-            <StackPanel.Resources>
-                <conv:HexToBrushConverter x:Key="HexToBrush" />
-            </StackPanel.Resources>
-
             <TextBlock Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"
+                       AutomationProperties.HeadingLevel="Level1"
                        Text="{x:Bind ViewModel.FirstRunTitle, Mode=OneWay}" />
             <TextBlock TextWrapping="Wrap" Opacity="0.85"
                        Text="{x:Bind ViewModel.FirstRunIntro, Mode=OneWay}" />

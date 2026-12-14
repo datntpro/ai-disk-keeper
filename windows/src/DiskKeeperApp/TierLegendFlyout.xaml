@@ -6,14 +6,17 @@
     xmlns:conv="using:DiskKeeperApp.Converters"
     xmlns:pr="using:DiskKeeperApp.ViewModels.Presentation">
 
+    <!-- Converters must be on the root: x:Bind's generated LookupConverter reads only the root's Resources. -->
+    <UserControl.Resources>
+        <conv:HexToBrushConverter x:Key="HexToBrush" />
+    </UserControl.Resources>
+
     <!-- Tier legend (#204): the long explanation of Safe / Review / Keep, reachable any time from the
          command row. Hosted as the content of a Flyout. -->
     <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="10" Width="420">
-            <StackPanel.Resources>
-                <conv:HexToBrushConverter x:Key="HexToBrush" />
-            </StackPanel.Resources>
             <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}"
+                       AutomationProperties.HeadingLevel="Level1"
                        Text="{x:Bind ViewModel.LegendTitle, Mode=OneWay}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.LegendEntries, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>

@@ -91,6 +91,27 @@ public class FirstRunDetailExplorerTests : IDisposable
     public void Without_a_settings_store_there_is_no_first_run_panel()
         => Assert.False(new ScanViewModel(() => new EmptySource()).ShowFirstRun);
 
+    [Fact]
+    public async Task Starting_a_scan_dismisses_the_first_run_panel_and_shows_the_scan_content()
+    {
+        var vm = new ScanViewModel(() => new EmptySource(), settings: new AppSettingsStore(SettingsPath));
+        Assert.True(vm.ShowFirstRun);
+        Assert.False(vm.ShowScanContent);
+        await vm.RunScanAsync();
+        Assert.False(vm.ShowFirstRun);
+        Assert.True(vm.ShowScanContent);
+    }
+
+    [Fact]
+    public void Dismissing_keeps_other_settings_values()
+    {
+        var store = new AppSettingsStore(SettingsPath);
+        store.Save(new AppSettings());
+        var vm = new ScanViewModel(() => new EmptySource(), settings: store);
+        vm.DismissFirstRunCommand.Execute(null);
+        Assert.True(store.Load().FirstRunCompleted);
+    }
+
     // --- legend ---
 
     [Fact]
@@ -187,17 +208,45 @@ public class FirstRunDetailExplorerTests : IDisposable
     [Theory]
     [InlineData(@"C:\Users\d\My Cache\a b.json")]
     [InlineData(@"D:\x")]
-    public void Explorer_arguments_are_one_select_argument_with_the_raw_path(string path)
+    [InlineData(@"C:\Users\d\a,b\c,d.txt")]
+    [InlineData(@"C:\Users\d\-rf\--select")]
+    [InlineData(@"\\?\C:\Users\d\x")]
+    [InlineData("//server/share/dir/file")]
+    [InlineData(@"\\server\share\dir, with comma")]
+    public void Explorer_arguments_are_one_quoted_select_argument_with_the_raw_path(string path)
     {
         var info = ExplorerReveal.BuildStartInfo(path)!;
         Assert.EndsWith("explorer.exe", info.FileName, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(new[] { "/select," + path }, info.ArgumentList);
+        Assert.Equal("/select,\"" + path + "\"", info.Arguments);
+        Assert.Empty(info.ArgumentList);
         Assert.False(info.UseShellExecute);
     }
 
     [Fact]
-    public void Explorer_folder_mode_passes_just_the_path()
-        => Assert.Equal(new[] { @"C:\Users\d" }, ExplorerReveal.BuildStartInfo(@"C:\Users\d", select: false)!.ArgumentList);
+    public void Explorer_accepts_a_path_over_260_characters_and_quotes_it_whole()
+    {
+        var path = @"C:\" + new string('a', 150) + @"\" + new string('b', 150) + ",c";
+        Assert.True(path.Length > 260);
+        Assert.Equal("/select,\"" + path + "\"", ExplorerReveal.BuildStartInfo(path)!.Arguments);
+    }
+
+    [Theory]
+    [InlineData("-x")]
+    [InlineData("/select,C:\\a")]
+    [InlineData("--help")]
+    public void Explorer_refuses_switch_like_relative_paths(string path)
+    {
+        Assert.False(ExplorerReveal.CanReveal(path));
+        Assert.Null(ExplorerReveal.BuildStartInfo(path));
+    }
+
+    [Fact]
+    public void Explorer_doubles_a_trailing_backslash_so_it_cannot_escape_the_closing_quote()
+        => Assert.Equal("\"C:\\\\\"", ExplorerReveal.BuildStartInfo(@"C:\", select: false)!.Arguments);
+
+    [Fact]
+    public void Explorer_folder_mode_passes_just_the_quoted_path()
+        => Assert.Equal("\"C:\\Users\\d, x\"", ExplorerReveal.BuildStartInfo(@"C:\Users\d, x", select: false)!.Arguments);
 
     [Theory]
     [InlineData(null)]
@@ -218,5 +267,30 @@ public class FirstRunDetailExplorerTests : IDisposable
         var path = VirtualItemPath.Make("docker", "volume", "v1");
         Assert.False(ExplorerReveal.CanReveal(path));
         Assert.Null(ExplorerReveal.BuildStartInfo(path));
+    }
+}
+
+public class SettingsHardeningTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "adk-settings2-" + Guid.NewGuid().ToString("N"));
+    public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
+
+    [Fact]
+    public void Oversized_settings_file_reads_as_defaults()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{\"FirstRunCompleted\":true,\"pad\":\"" + new string('x', AppSettingsStore.MaxBytes) + "\"}");
+        Assert.False(new AppSettingsStore(path).Load().FirstRunCompleted);
+    }
+
+    [Fact]
+    public void Settings_file_held_open_for_reading_by_another_process_still_loads()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{\"FirstRunCompleted\":true}");
+        using var other = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        Assert.True(new AppSettingsStore(path).Load().FirstRunCompleted);
     }
 }
