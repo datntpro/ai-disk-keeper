@@ -42,7 +42,7 @@ public sealed class CleanupResultRow
 {
     public CleanupResultRow(CleanupItemResult result, ScanItem? item, Strings s)
     {
-        Name = item is not null && !string.IsNullOrEmpty(item.DisplayName)
+        Name = item is not null
             ? ItemNames.Display(item, s)
             : System.IO.Path.GetFileName(result.Path.TrimEnd('\\')) is { Length: > 0 } fn ? fn : result.Path;
         Path = result.Path;
