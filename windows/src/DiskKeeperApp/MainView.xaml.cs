@@ -5,6 +5,7 @@ using DiskKeeperApp.ViewModels.Cleanup;
 using DiskKeeperApp.ViewModels.Presentation;
 using DiskKeeperApp.ViewModels.Scan;
 using Microsoft.UI.Xaml.Automation.Peers;
+using DiskKeeperApp.ViewModels.Settings;
 using Microsoft.UI.Xaml.Controls;
 
 namespace DiskKeeperApp;
@@ -33,7 +34,13 @@ public sealed partial class MainView : UserControl
         ViewModel = new ScanViewModel(
             sourceFactory: () => new ScanEngineSource(RealScan.CreateEngine()),
             dispatch: action => DispatcherQueue.TryEnqueue(() => action()),
-            cleanupSource: RealCleanup.CreateSource());
+            cleanupSource: RealCleanup.CreateSource(),
+            settings: new AppSettingsStore(AppSettingsStore.DefaultPath()));
+
+        // Hand the view-model to the hosted controls (they bind to it; see FirstRunView, TierLegendFlyout, ItemDetailPane).
+        FirstRunPanel.ViewModel = ViewModel;
+        LegendFlyout.Content = new TierLegendFlyout { ViewModel = ViewModel };
+        DetailPane.ViewModel = ViewModel;
 
         ViewModel.Announced += Announce;
 

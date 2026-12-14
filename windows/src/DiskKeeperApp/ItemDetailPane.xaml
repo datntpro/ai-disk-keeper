@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="DiskKeeperApp.ItemDetailPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:DiskKeeperApp.Converters">
+
+    <!-- Item detail pane (#203, #205): the full, selectable path, size, tier, tool, category and the
+         explanation for the item selected in the list, plus Open in Explorer. It sits under the list so it
+         works at narrow widths too. -->
+    <Border Padding="12" CornerRadius="6"
+            Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <Border.Resources>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        </Border.Resources>
+        <Grid>
+            <TextBlock Opacity="0.7" TextWrapping="Wrap"
+                       Visibility="{x:Bind ViewModel.ShowDetailHint, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                       Text="{x:Bind ViewModel.DetailNoneText, Mode=OneWay}" />
+            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                          Visibility="{x:Bind ViewModel.HasSelectedRow, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Spacing="6">
+                    <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               Text="{x:Bind ViewModel.SelectedRow.Name, Mode=OneWay}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="0.7" FontSize="12"
+                               Text="{x:Bind ViewModel.DetailPathLabel, Mode=OneWay}" />
+                    <TextBlock IsTextSelectionEnabled="True" TextWrapping="Wrap" FontFamily="Consolas"
+                               Text="{x:Bind ViewModel.SelectedRow.Path, Mode=OneWay}" />
+                    <TextBlock TextWrapping="Wrap" Opacity="0.85">
+                        <Run Text="{x:Bind ViewModel.DetailSizeLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{x:Bind ViewModel.SelectedRow.SizeHuman, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{x:Bind ViewModel.DetailTierLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{x:Bind ViewModel.SelectedRow.TierGlyph, Mode=OneWay}" /><Run Text=" " /><Run Text="{x:Bind ViewModel.SelectedRow.TierLabel, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Opacity="0.85">
+                        <Run Text="{x:Bind ViewModel.DetailToolLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{x:Bind ViewModel.SelectedRow.ToolDisplay, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{x:Bind ViewModel.DetailCategoryLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{x:Bind ViewModel.SelectedRow.CategoryDisplay, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Opacity="0.7" FontSize="12"
+                               Text="{x:Bind ViewModel.DetailWhyLabel, Mode=OneWay}" />
+                    <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               Text="{x:Bind ViewModel.SelectedRow.Explanation, Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Command="{x:Bind ViewModel.OpenInExplorerCommand}"
+                                Content="{x:Bind ViewModel.OpenInExplorerLabel, Mode=OneWay}" />
+                        <TextBlock VerticalAlignment="Center" Opacity="0.7" TextWrapping="Wrap"
+                                   Visibility="{x:Bind ViewModel.HasExplorerUnavailableNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                   Text="{x:Bind ViewModel.ExplorerUnavailableNote, Mode=OneWay}" />
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Visibility="{x:Bind ViewModel.HasDetailMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                   Text="{x:Bind ViewModel.DetailMessage, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,222 @@
+using DiskKeeperApp.ViewModels;
+using DiskKeeperApp.ViewModels.Localization;
+using DiskKeeperApp.ViewModels.Presentation;
+using DiskKeeperApp.ViewModels.Scan;
+using DiskKeeperApp.ViewModels.Settings;
+using DiskKeeperCore.Model;
+using DiskKeeperCore.Safety;
+using DiskKeeperCore.Scan;
+using Xunit;
+
+namespace DiskKeeperCore.Tests.ViewModels;
+
+public class FirstRunDetailExplorerTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "adk-settings-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
+    }
+
+    private string SettingsPath => Path.Combine(_dir, "nested", "settings.json");
+
+    private sealed class EmptySource : IScanSource
+    {
+        public async IAsyncEnumerable<ScanEvent> ScanAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+        {
+            await Task.Yield();
+            yield return new ScanFinished(ScanResult.Create(Array.Empty<ScanItem>(), DateTimeOffset.UnixEpoch, finishedAt: DateTimeOffset.UnixEpoch));
+        }
+    }
+
+    private static ScanItem Item(string path)
+        => ScanItem.Create(path, Path.GetFileName(path), ToolId.Codex, ItemCategory.AiToolData, 10, 10, 1,
+            DateTimeOffset.UnixEpoch, RiskTier.Safe, "why", "rule.x");
+
+    // --- settings store ---
+
+    [Fact]
+    public void Settings_round_trip_creates_the_folder()
+    {
+        var store = new AppSettingsStore(SettingsPath);
+        Assert.False(store.Load().FirstRunCompleted);
+        Assert.True(store.Save(new AppSettings { FirstRunCompleted = true }));
+        Assert.True(new AppSettingsStore(SettingsPath).Load().FirstRunCompleted);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("[1,2]")]
+    public void Corrupt_settings_fall_back_to_first_run(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, content);
+        Assert.False(new AppSettingsStore(SettingsPath).Load().FirstRunCompleted);
+    }
+
+    [Fact]
+    public void Unwritable_settings_path_reports_false_and_does_not_throw()
+    {
+        Directory.CreateDirectory(_dir);
+        var blocker = Path.Combine(_dir, "file");
+        File.WriteAllText(blocker, "x");
+        Assert.False(new AppSettingsStore(Path.Combine(blocker, "settings.json")).Save(new AppSettings()));
+    }
+
+    // --- view-model: first run ---
+
+    [Fact]
+    public void First_run_shows_until_dismissed_then_stays_dismissed()
+    {
+        var store = new AppSettingsStore(SettingsPath);
+        var vm = new ScanViewModel(() => new EmptySource(), settings: store);
+        Assert.True(vm.ShowFirstRun);
+        vm.DismissFirstRunCommand.Execute(null);
+        Assert.False(vm.ShowFirstRun);
+        Assert.False(new ScanViewModel(() => new EmptySource(), settings: store).ShowFirstRun);
+    }
+
+    [Fact]
+    public void Corrupt_settings_show_first_run_again()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, "garbage");
+        Assert.True(new ScanViewModel(() => new EmptySource(), settings: new AppSettingsStore(SettingsPath)).ShowFirstRun);
+    }
+
+    [Fact]
+    public void Without_a_settings_store_there_is_no_first_run_panel()
+        => Assert.False(new ScanViewModel(() => new EmptySource()).ShowFirstRun);
+
+    // --- legend ---
+
+    [Fact]
+    public void Legend_lists_all_three_tiers_in_both_languages()
+    {
+        foreach (var lang in new[] { AppLanguage.English, AppLanguage.Vietnamese })
+        {
+            var s = Strings.For(lang);
+            var legend = TierLegend.Build(s);
+            Assert.Equal(new[] { RiskTier.Safe, RiskTier.Review, RiskTier.Keep }, legend.Select(e => e.Tier));
+            Assert.All(legend, e =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(e.LongText));
+                Assert.NotEqual(e.LongText, e.ShortText);
+            });
+        }
+        Assert.Equal("An toàn", TierLegend.Build(Strings.For(AppLanguage.Vietnamese))[0].Label);
+    }
+
+    [Fact]
+    public void New_keys_exist_in_both_languages()
+    {
+        var keys = new[]
+        {
+            "firstRun.title", "firstRun.intro", "firstRun.point.scan", "firstRun.point.preview", "firstRun.point.trash",
+            "firstRun.point.keep", "firstRun.tiers", "firstRun.start", "firstRun.dismiss", "legend.button", "legend.title",
+            "detail.title", "detail.path", "detail.size", "detail.tier", "detail.tool", "detail.category", "detail.why",
+            "detail.explorer", "detail.virtual", "detail.explorerFailed", "detail.none",
+        };
+        var en = Strings.For(AppLanguage.English);
+        var vi = Strings.For(AppLanguage.Vietnamese);
+        foreach (var k in keys)
+        {
+            Assert.NotEqual(k, en[k]);
+            Assert.NotEqual(k, vi[k]);
+            Assert.NotEqual(en[k], vi[k]);
+        }
+    }
+
+    // --- detail pane + Explorer ---
+
+    [Fact]
+    public async Task Selected_row_drives_the_detail_pane_and_opens_explorer()
+    {
+        string? revealed = null;
+        var vm = new ScanViewModel(() => new ItemSource(Item(@"C:\Users\d\.codex\cache one")), reveal: p => { revealed = p; return true; });
+        await vm.RunScanAsync();
+        Assert.False(vm.HasSelectedRow);
+        Assert.False(vm.OpenInExplorerCommand.CanExecute(null));
+
+        vm.SelectedRow = vm.VisibleItems[0];
+        Assert.True(vm.HasSelectedRow);
+        Assert.True(vm.OpenInExplorerCommand.CanExecute(null));
+        vm.OpenInExplorerCommand.Execute(null);
+        Assert.Equal(@"C:\Users\d\.codex\cache one", revealed);
+        Assert.Equal(string.Empty, vm.DetailMessage);
+    }
+
+    [Fact]
+    public async Task Failed_reveal_shows_a_localized_message()
+    {
+        var vm = new ScanViewModel(() => new ItemSource(Item(@"C:\Users\d\x")), language: AppLanguage.Vietnamese, reveal: _ => false);
+        await vm.RunScanAsync();
+        vm.SelectedRow = vm.VisibleItems[0];
+        vm.OpenInExplorerCommand.Execute(null);
+        Assert.Equal(Strings.For(AppLanguage.Vietnamese)["detail.explorerFailed"], vm.DetailMessage);
+    }
+
+    [Fact]
+    public async Task Virtual_item_cannot_be_opened_in_explorer()
+    {
+        var called = false;
+        var vm = new ScanViewModel(() => new ItemSource(Item(VirtualItemPath.Make("docker", "image", "abc"))), reveal: _ => called = true);
+        await vm.RunScanAsync();
+        vm.SelectedRow = vm.VisibleItems[0];
+        Assert.False(vm.CanOpenInExplorer);
+        Assert.True(vm.HasExplorerUnavailableNote);
+        vm.OpenInExplorerCommand.Execute(null);
+        Assert.False(called);
+    }
+
+    private sealed class ItemSource : IScanSource
+    {
+        private readonly ScanItem _item;
+        public ItemSource(ScanItem item) => _item = item;
+        public async IAsyncEnumerable<ScanEvent> ScanAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+        {
+            await Task.Yield();
+            yield return new ScanItemFound(_item);
+            yield return new ScanFinished(ScanResult.Create(new[] { _item }, DateTimeOffset.UnixEpoch, finishedAt: DateTimeOffset.UnixEpoch));
+        }
+    }
+
+    [Theory]
+    [InlineData(@"C:\Users\d\My Cache\a b.json")]
+    [InlineData(@"D:\x")]
+    public void Explorer_arguments_are_one_select_argument_with_the_raw_path(string path)
+    {
+        var info = ExplorerReveal.BuildStartInfo(path)!;
+        Assert.EndsWith("explorer.exe", info.FileName, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(new[] { "/select," + path }, info.ArgumentList);
+        Assert.False(info.UseShellExecute);
+    }
+
+    [Fact]
+    public void Explorer_folder_mode_passes_just_the_path()
+        => Assert.Equal(new[] { @"C:\Users\d" }, ExplorerReveal.BuildStartInfo(@"C:\Users\d", select: false)!.ArgumentList);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("relative\\path")]
+    [InlineData("C:\\a\"b")]
+    [InlineData("C:\\a\nb")]
+    public void Explorer_refuses_unsafe_paths(string? path)
+    {
+        Assert.False(ExplorerReveal.CanReveal(path));
+        Assert.Null(ExplorerReveal.BuildStartInfo(path));
+        Assert.False(ExplorerReveal.Reveal(path));
+    }
+
+    [Fact]
+    public void Explorer_refuses_virtual_paths()
+    {
+        var path = VirtualItemPath.Make("docker", "volume", "v1");
+        Assert.False(ExplorerReveal.CanReveal(path));
+        Assert.Null(ExplorerReveal.BuildStartInfo(path));
+    }
+}
