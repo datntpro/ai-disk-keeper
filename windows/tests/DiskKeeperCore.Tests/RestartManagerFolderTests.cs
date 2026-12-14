@@ -122,26 +122,19 @@ public class RestartManagerFolderTests
     }
 
     /// <summary>
-    /// Restart Manager cannot see directory handles. Whatever the probe says, a held folder must never end up
-    /// moved: either the probe leaves it alone, or the Recycle Bin move fails and nothing changes.
+    /// Restart Manager cannot see directory handles, and Windows lets the Recycle Bin move succeed under a working
+    /// directory or an open directory handle (seen on windows-latest). So the probe must itself report the held
+    /// folder as in use; it is never "free" and never moved.
     /// </summary>
-    private static void AssertHeldFolderIsNeverMoved(string root, int fileCount)
+    private static void AssertHeldFolderIsReportedInUse(string root)
     {
         var snap = RestartManagerInUseProbe.Instance.Probe(new[] { root }, CancellationToken.None);
-        if (IsLeftAlone(snap, root)) return;
-
-        var result = RecycleBinTrashAdapter.Instance.TrashToRecycleBin(root);
-        if (result.Success)
-        {
-            try { if (result.RecycledPath is { } rp) Directory.Delete(rp, true); } catch { }
-            Assert.Fail("the probe reported a held folder free and the Recycle Bin move succeeded under the holder");
-        }
-        Assert.True(Directory.Exists(root), "the folder must still be in place after a failed move");
-        Assert.Equal(fileCount, Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length);
+        Assert.DoesNotContain(root, snap.Unknown);
+        Assert.True(snap.Holders.ContainsKey(root), "a folder held through a directory handle was reported free");
     }
 
     [Fact]
-    public void Folder_that_is_a_child_process_working_directory_is_never_moved()
+    public void Folder_that_is_a_child_process_working_directory_is_reported_in_use()
     {
         if (!OperatingSystem.IsWindows()) return;
         var root = MakeFolder(4);
@@ -150,13 +143,13 @@ public class RestartManagerFolderTests
             var sub = Path.Combine(root, "sub");
             using var holder = new Holder(ready =>
                 $"Set-Location -LiteralPath '{Q(sub)}'; New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120");
-            AssertHeldFolderIsNeverMoved(root, 4);
+            AssertHeldFolderIsReportedInUse(root);
         }
         finally { Cleanup(root); }
     }
 
     [Fact]
-    public void Folder_with_an_open_directory_handle_is_never_moved()
+    public void Folder_with_an_open_directory_handle_is_reported_in_use()
     {
         if (!OperatingSystem.IsWindows()) return;
         var root = MakeFolder(4);
@@ -170,7 +163,7 @@ public class RestartManagerFolderTests
                 "if ($h -eq [IntPtr](-1)) { exit 3 }; ";
             using var holder = new Holder(ready => script +
                 $"New-Item -ItemType File -Path '{Q(ready)}' | Out-Null; Start-Sleep -Seconds 120");
-            AssertHeldFolderIsNeverMoved(root, 4);
+            AssertHeldFolderIsReportedInUse(root);
         }
         finally { Cleanup(root); }
     }
@@ -231,6 +224,35 @@ public class RestartManagerFolderTests
             using var cts = new CancellationTokenSource();
             cts.Cancel();
             Assert.Throws<OperationCanceledException>(() => RestartManagerInUseProbe.Instance.Probe(new[] { root }, cts.Token));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Directory_handle_holder_makes_the_folder_in_use_and_a_failed_directory_query_makes_it_unknown()
+    {
+        // Portable: the directory-handle query is a seam, so its handling is tested without Windows.
+        var root = Path.Combine(Path.GetTempPath(), "adk-rmf-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "sub"));
+        File.WriteAllText(Path.Combine(root, "sub", "f.txt"), "x");
+        try
+        {
+            var queried = new List<string>();
+            RestartManagerInUseProbe Probe(RestartManagerInUseProbe.DirQuery dq) => new(
+                (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 10, 10, ct), (_, _) => new(true, null), supported: true, dq);
+
+            var held = Probe((d, _) => { queried.Add(d); return d.EndsWith("sub") ? new(true, new ProcessHold(7, "x.exe")) : new(true, null); })
+                .Probe(new[] { root }, CancellationToken.None);
+            Assert.Equal(7, held.Holders[root].Pid);
+            Assert.Equal(2, queried.Count); // the folder itself and its sub-folder
+
+            var failed = Probe((_, _) => new(false, null)).Probe(new[] { root }, CancellationToken.None);
+            Assert.Contains(root, failed.Unknown);
+            Assert.Empty(failed.Holders);
+
+            var free = Probe((_, _) => new(true, null)).Probe(new[] { root }, CancellationToken.None);
+            Assert.DoesNotContain(root, free.Unknown);
+            Assert.Empty(free.Holders);
         }
         finally { Directory.Delete(root, true); }
     }
