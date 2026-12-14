@@ -11955,6 +11955,22 @@
         }
       }
     },
+    "models.hf.legacyName" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "transformers (legacy cache)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "transformers (bộ nhớ đệm cũ)"
+          }
+        }
+      }
+    },
     "module.aiTools" : {
       "localizations" : {
         "en" : {
