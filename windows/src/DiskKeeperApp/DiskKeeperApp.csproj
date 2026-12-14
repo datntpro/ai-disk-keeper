@@ -27,6 +27,11 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Store-screenshot driver: compiled only for -p:AdkScreenshots=true (screenshots-windows.yml), never shipped. -->
+  <PropertyGroup Condition="'$(AdkScreenshots)' == 'true'">
+    <DefineConstants>$(DefineConstants);ADK_SCREENSHOTS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.*" />
   </ItemGroup>

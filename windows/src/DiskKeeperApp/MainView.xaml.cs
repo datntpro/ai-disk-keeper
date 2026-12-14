@@ -53,10 +53,12 @@ public sealed partial class MainView : UserControl
         // App close / navigation away: stop a plan that is still walking the disk.
         Unloaded += (_, _) => ViewModel.Cleanup?.CancelPlanning();
 
-        // Store-screenshot tooling only (ADK_SHOT set): reach one named state, then signal the capture script.
+#if ADK_SCREENSHOTS
+        // Screenshot builds only (never Store/zip): reach one named state, then signal the capture script.
         if (ScreenshotDriver.RequestedShot is { } shot)
             Loaded += (_, _) => _ = ScreenshotDriver.RunAsync(ViewModel, shot,
                 s => OpenShotView(s));
+#endif
     }
 
     private void OpenShotView(string shot)

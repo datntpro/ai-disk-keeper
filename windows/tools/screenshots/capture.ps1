@@ -74,8 +74,21 @@ if ($screen.Width -lt $Width -or $screen.Height -lt $Height) {
     throw "The display is $($screen.Width)x$($screen.Height), smaller than ${Width}x${Height}; cannot capture full-size shots."
 }
 
+$MarkerName = '.adk-screenshot-fixture'
+
+# Never delete a folder unless it carries the marker this script wrote; refuse otherwise.
+function Remove-Fixture([string] $root) {
+    if (-not (Test-Path $root)) { return }
+    if (-not (Test-Path (Join-Path $root $MarkerName))) {
+        throw "Refusing to delete '$root': it exists but has no $MarkerName marker (not a fixture this script created)."
+    }
+    Remove-Item -Recurse -Force $root
+}
+
 function New-Fixture([string] $root) {
-    if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+    Remove-Fixture $root
+    New-Item -ItemType Directory -Force $root | Out-Null
+    Set-Content -Path (Join-Path $root $MarkerName) -Value 'AI Disk Keeper screenshot fixture; safe to delete'
     foreach ($f in $manifest.files) {
         $full = Join-Path $root ($f.path -replace '/', '\')
         New-Item -ItemType Directory -Force (Split-Path $full) | Out-Null
@@ -110,8 +123,7 @@ foreach ($shot in $Shots) {
         if ($shot -ne 'firstrun') {
             Set-Content -Path (Join-Path $local 'AIDiskKeeper\settings.json') -Value '{ "FirstRunCompleted": true }'
         }
-        $ready = Join-Path $WorkDir "ready-$lang-$shot.txt"
-        Remove-Item "$ready*" -ErrorAction SilentlyContinue
+        $ready = Join-Path $profile '.adk-ready.txt'   # must stay inside the fake profile; the app refuses otherwise
 
         $psi = New-Object System.Diagnostics.ProcessStartInfo $AppExe
         $psi.UseShellExecute = $false
@@ -153,7 +165,7 @@ foreach ($shot in $Shots) {
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
             Start-Sleep -Seconds 1
             # Free the fixture (about 2.7 GB) before the next shot.
-            Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue
+            Remove-Fixture $profile
         }
     }
 }

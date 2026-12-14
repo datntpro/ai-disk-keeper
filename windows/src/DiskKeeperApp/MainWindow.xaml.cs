@@ -16,8 +16,10 @@ public sealed partial class MainWindow : Window
             && Content is FrameworkElement root)
             root.RequestedTheme = theme == "dark" ? ElementTheme.Dark : ElementTheme.Light;
 
-        // Screenshot runs use a fixed 1920x1080 window at the screen origin so the capture is exact.
+#if ADK_SCREENSHOTS
+        // Screenshot builds only: full-screen so the capture is exactly the app, with no desktop strip.
         if (ScreenshotDriver.RequestedShot is not null)
-            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(0, 0, 1920, 1080));
+            AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+#endif
     }
 }

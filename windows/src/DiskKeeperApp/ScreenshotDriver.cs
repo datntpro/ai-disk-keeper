@@ -1,3 +1,4 @@
+#if ADK_SCREENSHOTS
 using DiskKeeperApp.ViewModels;
 using DiskKeeperApp.ViewModels.Cleanup;
 
@@ -16,14 +17,37 @@ internal static class ScreenshotDriver
     public const string ShotVariable = "ADK_SHOT";
     public const string ReadyVariable = "ADK_SHOT_READY";
 
-    public static string? RequestedShot => Normalize(Environment.GetEnvironmentVariable(ShotVariable));
+    /// <summary>Marker capture.ps1 writes into the throwaway profile; without it the driver never runs.</summary>
+    public const string FixtureMarker = ".adk-screenshot-fixture";
+
+    /// <summary>The requested shot, or null unless the profile is the fake fixture profile (marker present).</summary>
+    public static string? RequestedShot => IsFixtureProfile() ? Normalize(Environment.GetEnvironmentVariable(ShotVariable)) : null;
+
+    private static string? Profile => Environment.GetEnvironmentVariable("USERPROFILE");
+
+    private static bool IsFixtureProfile()
+        => !string.IsNullOrWhiteSpace(Profile) && File.Exists(Path.Combine(Profile, FixtureMarker));
+
+    /// <summary>The ready-file path, only if it lies inside the fake profile; otherwise empty (nothing is written).</summary>
+    private static string ReadyPath()
+    {
+        string raw = Environment.GetEnvironmentVariable(ReadyVariable) ?? string.Empty;
+        if (raw.Length == 0 || !IsFixtureProfile()) return string.Empty;
+        try
+        {
+            string root = Path.GetFullPath(Profile!).TrimEnd('\\') + "\\";
+            string full = Path.GetFullPath(raw);
+            return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : string.Empty;
+        }
+        catch { return string.Empty; }
+    }
 
     private static string? Normalize(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim().ToLowerInvariant();
 
     /// <param name="hostStep">Reaches shots that need view code-behind (throws for an unknown shot name).</param>
     public static async Task RunAsync(ScanViewModel vm, string shot, Action<string> hostStep)
     {
-        string readyPath = Environment.GetEnvironmentVariable(ReadyVariable) ?? string.Empty;
+        string readyPath = ReadyPath();
         try
         {
             await Task.Delay(1500); // let the window finish its first layout
@@ -85,8 +109,10 @@ internal static class ScreenshotDriver
 
     private static async Task<CleanupFlowViewModel> PreviewAsync(ScanViewModel vm)
     {
-        vm.SelectAllSafeCommand.Execute(null);
-        await WaitAsync(() => vm.HasSelection, "safe items to be selected");
+        // Tick only Safe file rows one by one (the normal per-row checkbox), never whole folders.
+        foreach (var row in vm.VisibleItems.ToList())
+            if (row.Tier == DiskKeeperCore.Model.RiskTier.Safe && File.Exists(row.Path)) row.IsSelected = true;
+        await WaitAsync(() => vm.HasSelection, "safe file rows to be selected");
         vm.CleanCommand.Execute(null);
         var cleanup = vm.Cleanup ?? throw new InvalidOperationException("cleanup is not available");
         await WaitAsync(() => cleanup.Stage == CleanupStage.Previewing, "cleanup preview");
@@ -106,7 +132,7 @@ internal static class ScreenshotDriver
     public static void ReportCrash(Exception? ex)
     {
         if (RequestedShot is null) return;
-        string path = Environment.GetEnvironmentVariable(ReadyVariable) ?? string.Empty;
+        string path = ReadyPath();
         Signal(path.Length == 0 ? path : path + ".crash", "crash: " + ex);
     }
 
@@ -116,3 +142,4 @@ internal static class ScreenshotDriver
         try { File.WriteAllText(path, text); } catch { /* the script times out and reports it */ }
     }
 }
+#endif

@@ -3,6 +3,8 @@ name: screenshots-windows
 # Manual only: builds the app, runs it against a throwaway fixture profile and uploads the Microsoft Store
 # screenshots (1920x1080, en + vi). No secrets, no triggers from pull requests or forks.
 on:
+  push:
+    branches: [windows-store-screenshots]   # TEMPORARY: dispatch is unavailable until the file is on main
   workflow_dispatch:
     inputs:
       shots:
@@ -27,17 +29,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
 
       - name: Test (UI-free layers)
         run: dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release
@@ -49,6 +51,7 @@ jobs:
           msbuild windows/src/DiskKeeperApp/DiskKeeperApp.csproj -t:Publish `
             -p:Configuration=Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 `
             -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -p:PublishReadyToRun=false `
+            -p:AdkScreenshots=true `
             -p:PublishDir=$env:GITHUB_WORKSPACE/dist/app/
 
       # The MSBuild publish leaves the app's compiled XAML (DiskKeeperApp.pri + *.xbf) in bin/ and does not copy
@@ -63,19 +66,19 @@ jobs:
       - name: Capture screenshots
         shell: pwsh
         env:
-          ADK_THEME_INPUT: ${{ inputs.theme }}
-          ADK_SHOTS_INPUT: ${{ inputs.shots }}
+          ADK_THEME_INPUT: ${{ inputs.theme || 'light' }}
+          ADK_SHOTS_INPUT: ${{ inputs.shots || 'firstrun,results,legend,detail,preview,history' }}
         run: |
           ./windows/tools/screenshots/capture.ps1 `
             -AppExe "$env:GITHUB_WORKSPACE/dist/app/DiskKeeperApp.exe" `
             -OutDir "$env:GITHUB_WORKSPACE/dist/screenshots" `
-            -WorkDir "$env:GITHUB_WORKSPACE/../../Users" `
+            -WorkDir "C:/Users" `
             -Theme $env:ADK_THEME_INPUT `
             -Shots ($env:ADK_SHOTS_INPUT -split ',')
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: store-screenshots
           path: dist/screenshots/**/*.png
