@@ -207,6 +207,7 @@ jobs:
             Write-Host '--- AppModel-Runtime events ---'
             Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppModel-Runtime/Admin'; StartTime = $start } -ErrorAction SilentlyContinue |
               Select-Object -First 10 | ForEach-Object { $_.Message }
+            if (Test-Path C:\Users\Public\adk-crash.txt) { Write-Host '--- adk-crash.txt ---'; Get-Content C:\Users\Public\adk-crash.txt }
             throw 'app is not running after 20 s (crashed or failed to start)'
           }
           Write-Host "running, pid $($p.Id -join ',')"
