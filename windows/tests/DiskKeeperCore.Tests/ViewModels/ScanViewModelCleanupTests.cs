@@ -183,7 +183,7 @@ public class ScanViewModelCleanupTests
         await Task.Delay(200);
         Assert.Equal(SelectionMode.Individual, src.LastMode);
         Assert.NotNull(src.LastBulkIds);
-        var safeId = vm.VisibleItems.Single(r => r.Tier == RiskTier.Safe).Id;
+        var safeId = vm.VisibleItems.Single(r => r.Tier == RiskTier.Safe).Item.Id;
         Assert.Equal(new[] { safeId }, src.LastBulkIds!.ToArray());
     }
 }
