@@ -101,7 +101,8 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
 
     /// <summary>
     /// The files to register for <paramref name="path"/>: the file itself, or for a directory every file beneath it
-    /// (never the directory itself; an empty, fully walked directory yields none and is "free") (reparse points are not followed). Over <paramref name="fileBudget"/> files, over
+    /// (never the directory itself, and reparse points are not followed). An empty directory that was walked fully
+    /// yields no files and is "free". Over <paramref name="fileBudget"/> files, over
     /// <paramref name="dirBudget"/> sub-directories, a cancelled <paramref name="ct"/>, or any listing error is
     /// <see cref="ResourceSet.Failed"/> = unknown, never "free" (#235).
     /// </summary>
