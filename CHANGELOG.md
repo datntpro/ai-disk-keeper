@@ -16,7 +16,7 @@ Fixes and polish on top of macOS 1.0.0.
 - Cleanup fails closed when the `/.vol` path is unavailable: the item is left alone rather than deleted through the plain path. Permanent deletes get a post-check. (PR #273)
 
 ### Cleanup details (#231)
-- Skipped-item reasons shown in the cleanup history. (PR #262)
+- Cleanup history gives a specific message for every safety-check blocker code. (PR #262)
 
 ### Build (#241)
 - CI runs the Swift Testing suites. (PR #258)
