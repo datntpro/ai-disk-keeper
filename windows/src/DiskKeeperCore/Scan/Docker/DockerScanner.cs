@@ -154,8 +154,8 @@ public sealed class DockerScanner : IScanner
             yield return Virtual("image", id.Length == 0 ? name : id, name, size, RiskTier.Review, "docker.image",
                 dangling ? $"Dangling Docker image {name}; nothing uses it."
                          : $"Unused Docker image {name}; no container uses it.",
-                explanationVi: dangling ? $"Image Docker không có tên {name}; không có gì dùng đến."
-                                        : $"Image Docker không dùng {name}; không container nào dùng đến.");
+                explanationVi: dangling ? $"Image Docker {name} không có tên; không có gì dùng đến."
+                                        : $"Image Docker {name} không được dùng; không container nào dùng nó.");
         }
 
         foreach (var volume in usage.Volumes)
@@ -170,8 +170,9 @@ public sealed class DockerScanner : IScanner
                 anonymous ? RiskTier.Review : RiskTier.Keep, "docker.volume",
                 anonymous ? $"Unused anonymous Docker volume ({ShortId(vname)})."
                           : $"Unused Docker volume {vname}. It may hold data you created.",
-                explanationVi: anonymous ? $"Volume Docker ẩn danh không dùng ({ShortId(vname)})."
-                                         : $"Volume Docker không dùng {vname}. Có thể chứa dữ liệu do bạn tạo.");
+                explanationVi: anonymous ? $"Volume Docker ẩn danh ({ShortId(vname)}) không được dùng."
+                                         : $"Volume Docker {vname} không được dùng. Có thể chứa dữ liệu bạn đã tạo.",
+                titleVi: anonymous ? $"Volume ẩn danh ({ShortId(vname)})" : null);
         }
 
         long reclaimable = 0;

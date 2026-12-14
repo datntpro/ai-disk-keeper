@@ -97,8 +97,13 @@ public class DockerScannerTests
         Assert.Equal(DockerScanner.BuildCacheTitleVi, cache.LocalizedTitle["vi"]);
         Assert.Equal("Docker build cache", cache.DisplayName);
         Assert.All(sink.Items, i => Assert.False(string.IsNullOrWhiteSpace(i.LocalizedExplanation.GetValueOrDefault("vi"))));
-        // Images and volumes are named after the object (repo:tag, volume name): no title translation.
-        Assert.All(sink.Items.Where(i => i.RuleId != "docker.buildcache"), i => Assert.Empty(i.LocalizedTitle));
+        // Images and named volumes are named after the object (repo:tag, volume name): no title translation.
+        Assert.All(sink.Items.Where(i => i.RuleId == "docker.image"), i => Assert.Empty(i.LocalizedTitle));
+        Assert.All(sink.Items.Where(i => i.RuleId == "docker.volume" && !i.DisplayName.StartsWith("anonymous")),
+            i => Assert.Empty(i.LocalizedTitle));
+        // An anonymous volume is named by the scanner ("anonymous volume (id)"), so it gets a Vietnamese title.
+        var anon = Assert.Single(sink.Items, i => i.DisplayName.StartsWith("anonymous volume ("));
+        Assert.StartsWith("Volume ẩn danh (", anon.LocalizedTitle["vi"]);
     }
 
     [Fact]
