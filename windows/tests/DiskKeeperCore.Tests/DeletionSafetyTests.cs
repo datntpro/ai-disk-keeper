@@ -620,7 +620,9 @@ public class DeletionSafetyTests
                 (p, ct) => RestartManagerInUseProbe.ResourceFilesFor(p, 100000, 100000, ct,
                     onEntry: () => { if (++n == 10) cts2.Cancel(); }),
                 (_, _) => new(true, null), supported: true);
-            Assert.ThrowsAny<OperationCanceledException>(() => probe.Probe(new[] { root }, cts2.Token));
+            var snap = probe.Probe(new[] { root }, cts2.Token);
+            Assert.Contains(root, snap.Unknown);
+            Assert.Empty(snap.Holders);
         }
         finally { Directory.Delete(root, true); }
     }
