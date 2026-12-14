@@ -111,6 +111,7 @@ jobs:
           swift --version
           swift build --build-system swiftbuild -c release
           swift test --build-system swiftbuild --parallel
+          scripts/ci/swift-testing.sh
 
       - name: Build app
         run: |
