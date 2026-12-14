@@ -23,8 +23,7 @@ public sealed class ScanItemRow : ObservableObject
         _selection = selection;
         CanSelect = item.IsSelectable;
         IsBulkSelectable = item.IsBulkSelectable;
-        Name = (item.RuleId == CodexSessionName.RuleId ? CodexSessionName.TryFormat(item.Path, s) : null)
-            ?? (string.IsNullOrEmpty(item.DisplayName) ? item.Path : item.DisplayName);
+        Name = ItemNames.Display(item, s);
         Path = item.Path;
         ToolDisplay = item.Tool.KnownDisplayName ?? item.Tool.RawValue;
         Category = item.Category;

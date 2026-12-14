@@ -97,7 +97,7 @@ public sealed class Strings
         ["select.clear"] = "Clear",
         ["select.none"] = "Nothing selected.",
         ["select.summary"] = "{0} selected · {1} · Review {2}",
-        ["tab.scan"] = "Scan",
+        ["tab.scan"] = "Items",
         ["tab.history"] = "History",
         ["cleanup.clean"] = "Clean…",
 
@@ -253,7 +253,7 @@ public sealed class Strings
         ["select.clear"] = "Bỏ chọn",
         ["select.none"] = "Chưa chọn mục nào.",
         ["select.summary"] = "Đã chọn {0} · {1} · Cần xem {2}",
-        ["tab.scan"] = "Quét",
+        ["tab.scan"] = "Mục",
         ["tab.history"] = "Nhật ký",
         ["cleanup.clean"] = "Dọn…",
 

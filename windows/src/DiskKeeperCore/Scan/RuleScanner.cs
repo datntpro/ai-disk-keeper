@@ -113,7 +113,16 @@ public sealed class RuleScanner : IScanner
             cleanup: rule.Cleanup,
             requiresAppQuit: rule.RequiresAppQuit,
             flags: flags,
-            localizedExplanation: LocalizedExplanations(rule));
+            localizedExplanation: LocalizedExplanations(rule),
+            localizedTitle: rule.Match.Kind == MatchKind.Self ? LocalizedTitles(rule) : null);
+    }
+
+    private static Dictionary<string, string> LocalizedTitles(LoadedRule rule)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (lang, text) in rule.Localized)
+            if (!string.IsNullOrWhiteSpace(text.Title)) map[lang] = text.Title!;
+        return map;
     }
 
     private static Dictionary<string, string> LocalizedExplanations(LoadedRule rule)
