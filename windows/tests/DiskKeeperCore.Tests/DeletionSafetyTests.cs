@@ -547,7 +547,8 @@ public class DeletionSafetyTests
         {
             var set = RestartManagerInUseProbe.ResourceFilesFor(root, budget: 1000);
             Assert.False(set.Failed);
-            Assert.Equal(1 + 103, set.Files.Count);
+            Assert.Equal(103, set.Files.Count);
+            Assert.DoesNotContain(root, set.Files);
             Assert.Contains(set.Files, f => f.EndsWith("n2.txt"));
             Assert.Contains(set.Files, f => f.EndsWith("t99.txt"));
         }

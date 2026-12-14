@@ -4,8 +4,8 @@ namespace DiskKeeperCore.Safety;
 
 /// <summary>
 /// Live <see cref="IInUseProbe"/> built on the Windows Restart Manager (<c>rstrtmgr.dll</c>). For each item
-/// it opens a short session, registers the item's file (and, for a directory, EVERY file under it up to a
-/// bounded budget), and asks which processes hold those files. Read-only: it never restarts or shuts down anything, runs
+/// it opens a short session, registers the item's file (and, for a directory, only the files under it, up to a
+/// bounded budget; the directory itself is never registered), and asks which processes hold those files. Read-only: it never restarts or shuts down anything, runs
 /// no child process and needs no elevation to see the current user's own processes (PLAN §2.4, invariant 5).
 /// Off Windows the probe reports "unreadable" so nothing is marked in use.
 /// shortcut: Restart Manager reports open file handles and running images, not a process's working directory;
@@ -65,7 +65,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
             {
                 var set = _resources(path, ct);
                 if (set.Failed) { unknown.Add(path); continue; }
-                if (set.Files.Count == 0) continue; // the item does not exist: the Missing blocker owns that
+                if (set.Files.Count == 0) continue; // missing (the Missing blocker owns that) or a fully walked folder with no files
                 r = QueryChunked(set.Files, self);
             }
             catch (OperationCanceledException) { throw; }
@@ -100,8 +100,8 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         => ResourceFilesFor(path, budget, MaxDirsPerItem, CancellationToken.None);
 
     /// <summary>
-    /// The files to register for <paramref name="path"/>: the file itself, or for a directory the directory plus
-    /// every file beneath it (reparse points are not followed). Over <paramref name="fileBudget"/> files, over
+    /// The files to register for <paramref name="path"/>: the file itself, or for a directory every file beneath it
+    /// (never the directory itself; an empty, fully walked directory yields none and is "free") (reparse points are not followed). Over <paramref name="fileBudget"/> files, over
     /// <paramref name="dirBudget"/> sub-directories, a cancelled <paramref name="ct"/>, or any listing error is
     /// <see cref="ResourceSet.Failed"/> = unknown, never "free" (#235).
     /// </summary>
@@ -120,7 +120,7 @@ public sealed class RestartManagerInUseProbe : IInUseProbe
         }
         catch { return new ResourceSet(Array.Empty<string>(), true); }
 
-        var files = new List<string> { path }; // the directory handle itself, plus every file inside it
+        var files = new List<string>(); // only the files inside: Restart Manager works on files, not directories (#264)
         try
         {
             var options = new EnumerationOptions
