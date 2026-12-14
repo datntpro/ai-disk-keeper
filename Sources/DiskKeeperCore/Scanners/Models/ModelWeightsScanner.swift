@@ -46,6 +46,9 @@ public struct ModelWeightsScanner: Scanner {
         "Model file; re-downloadable, ~\(fetchMinutes(bytes: bytes)) min to fetch"
     }
 
+    /// English name of the legacy Hugging Face cache item; the UI translates it (`ModelWeightsTexts`).
+    public static let huggingFaceLegacyName = "transformers (legacy cache)"
+
     public func scan(context: ScanContext, sink: ScanSink) async throws {
         try await scanOllama(context, sink)
         try await scanHuggingFace(context, sink)
@@ -80,9 +83,11 @@ public struct ModelWeightsScanner: Scanner {
         // A blob several models point at is counted in each model's size but is freed only with the last of them.
         var users: [String: Int] = [:]
         for m in models { for d in m.digests { users[d, default: 0] += 1 } }
-        for m in models {
+        // For totals, a shared blob is counted once: on the first model by name (ties by path).
+        var counted: Set<String> = []
+        for m in models.sorted(by: { ($0.name, $0.path) < ($1.name, $1.path) }) {
             try Task.checkCancellation()
-            var allocated: Int64 = 0, logical: Int64 = 0, unique: Int64 = 0, files = 0
+            var allocated: Int64 = 0, logical: Int64 = 0, unique: Int64 = 0, once: Int64 = 0, files = 0
             for d in m.digests.sorted() {
                 var bs = stat()
                 guard lstat(root + "/blobs/" + d.replacingOccurrences(of: ":", with: "-"), &bs) == 0,
@@ -90,12 +95,13 @@ public struct ModelWeightsScanner: Scanner {
                 let a = Int64(bs.st_blocks) * 512
                 allocated += a; logical += Int64(bs.st_size); files += 1
                 if users[d] == 1 { unique += a }
+                if counted.insert(d).inserted { once += a }
             }
             await sink.item(ScanItem(
                 url: URL(fileURLWithPath: m.path), displayName: m.name, tool: .ollama, category: .modelWeights,
                 sizeAllocated: allocated, sizeLogical: logical, fileCount: files, lastModified: m.modified,
                 tier: .review, explanation: Self.explanation(bytes: allocated), ruleID: RuleID.ollama,
-                cleanupMethod: CleanupMethod.none, reclaimableBytes: unique))
+                cleanupMethod: CleanupMethod.none, reclaimableBytes: unique, countedBytes: once))
         }
     }
 
@@ -153,7 +159,7 @@ public struct ModelWeightsScanner: Scanner {
             }
         }
         // The legacy cache from before the hub layout: hash-named files, so it is one item.
-        try await emitFolder(huggingFaceHome + "/transformers", display: "transformers (legacy cache)", tool: .huggingFace,
+        try await emitFolder(huggingFaceHome + "/transformers", display: Self.huggingFaceLegacyName, tool: .huggingFace,
                              ruleID: RuleID.huggingFaceLegacy, context, sink)
     }
 

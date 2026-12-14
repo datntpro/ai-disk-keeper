@@ -8,7 +8,7 @@ enum BiggestWins {
     /// Top `limit` by bytes, skipping an item that equals, sits inside or contains one already picked.
     static func top(_ items: [ScanItem], limit: Int = BiggestWins.limit) -> [ScanItem] {
         var picked: [ScanItem] = []
-        for item in items.sorted(by: { ($0.sizeAllocated, $1.path) > ($1.sizeAllocated, $0.path) }) where item.sizeAllocated > 0 {
+        for item in items.sorted(by: { ($0.sizeAllocated, $1.path) > ($1.sizeAllocated, $0.path) }) where item.sizeAllocated > 0 && !item.isReportOnlyModel {
             if picked.contains(where: { overlaps($0.path, item.path) }) { continue }
             picked.append(item)
             if picked.count == limit { break }

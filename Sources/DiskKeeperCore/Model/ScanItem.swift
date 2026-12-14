@@ -40,6 +40,17 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
     public var reclaimableBytes: Int64?
     /// H6: `reclaimableBytes` includes files that could not be probed, so the real number may be lower.
     public var reclaimIsEstimate: Bool
+    /// What this item adds to aggregate totals (module badge, breakdowns, scan total). Equals `sizeAllocated` unless the
+    /// item shares storage with a sibling that carries it (Ollama models sharing a blob: counted once, on the first
+    /// model by name). The row keeps showing `sizeAllocated`. Never above `sizeAllocated`.
+    public var countedBytes: Int64
+
+    /// Report-only model weights (Ollama: removed with `ollama rm`, not by us) are disk usage, not something we can
+    /// free, so they stay out of the Care headline and Biggest wins.
+    public var isReportOnlyModel: Bool { category == .modelWeights && cleanupMethod == .none }
+
+    /// What the Care headline and Biggest wins count: ``countedBytes``, or 0 for report-only model weights.
+    public var headlineBytes: Int64 { isReportOnlyModel ? 0 : countedBytes }
 
     public init(id: ID? = nil,
                 url: URL,
@@ -61,7 +72,8 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
                 inUseBy: String? = nil,
                 inUsePID: Int32? = nil,
                 reclaimableBytes: Int64? = nil,
-                reclaimIsEstimate: Bool = false) {
+                reclaimIsEstimate: Bool = false,
+                countedBytes: Int64? = nil) {
         precondition(url.isFileURL, "ScanItem requires a file URL")
         let normalized = URL(fileURLWithPath: PathNormalization.lexical(url.absoluteURL.path))
         self.url = normalized
@@ -85,6 +97,7 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
         self.inUsePID = inUsePID
         self.reclaimableBytes = reclaimableBytes.map { max(0, min($0, sizeAllocated)) }
         self.reclaimIsEstimate = reclaimIsEstimate
+        self.countedBytes = countedBytes.map { max(0, min($0, sizeAllocated)) } ?? sizeAllocated
     }
 
     /// H6: the item's `reclaimableBytes` from a measured size report (nil when the report was not probed).
@@ -113,7 +126,7 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case id, path, displayName, tool, category, project, sizeAllocated, sizeLogical
         case fileCount, lastModified, tier, explanation, ruleID, cleanup, requiresAppQuit, flags, groupID, inUseBy, inUsePID
-        case reclaimableBytes, reclaimIsEstimate
+        case reclaimableBytes, reclaimIsEstimate, countedBytes
     }
 
     public init(from decoder: Decoder) throws {
@@ -160,7 +173,8 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
             inUseBy: try c.decodeIfPresent(String.self, forKey: .inUseBy),
             inUsePID: try c.decodeIfPresent(Int32.self, forKey: .inUsePID),
             reclaimableBytes: try c.decodeIfPresent(Int64.self, forKey: .reclaimableBytes),
-            reclaimIsEstimate: try c.decodeIfPresent(Bool.self, forKey: .reclaimIsEstimate) ?? false
+            reclaimIsEstimate: try c.decodeIfPresent(Bool.self, forKey: .reclaimIsEstimate) ?? false,
+            countedBytes: try c.decodeIfPresent(Int64.self, forKey: .countedBytes)
         )
     }
 
@@ -187,5 +201,6 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
         try c.encodeIfPresent(inUsePID, forKey: .inUsePID)
         try c.encodeIfPresent(reclaimableBytes, forKey: .reclaimableBytes)
         if reclaimIsEstimate { try c.encode(true, forKey: .reclaimIsEstimate) }
+        if countedBytes != sizeAllocated { try c.encode(countedBytes, forKey: .countedBytes) }
     }
 }

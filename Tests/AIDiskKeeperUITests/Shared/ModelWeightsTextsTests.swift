@@ -21,4 +21,13 @@ final class ModelWeightsTextsTests: XCTestCase {
         let other = ItemFixtures.item("x", tool: .docker, category: .docker, size: 1, ruleID: "tool.docker.buildcache")
         XCTAssertNil(ModelWeightsTexts.text(for: other))
     }
+
+    func testLegacyCacheNameIsLocalized() {
+        let item = ItemFixtures.item(ModelWeightsScanner.huggingFaceLegacyName, tool: .huggingFace, category: .modelWeights,
+                                     ruleID: ModelWeightsScanner.RuleID.huggingFaceLegacy)
+        XCTAssertEqual(L10n.withLanguage(.en) { item.uiDisplayName() }, "transformers (legacy cache)")
+        XCTAssertEqual(L10n.withLanguage(.vi) { item.uiDisplayName() }, "transformers (cache cũ)")
+        let repo = ItemFixtures.item("Org/Name", tool: .huggingFace, category: .modelWeights, ruleID: ModelWeightsScanner.RuleID.huggingFace)
+        XCTAssertEqual(L10n.withLanguage(.vi) { repo.uiDisplayName() }, "Org/Name")
+    }
 }

@@ -45,7 +45,7 @@ enum OverviewCopy {
     static var strataEverythingElse: String { loc("care.strata.everythingElse", "Everything else") }
     static var strataUsed: String { loc("care.strata.used", "Used") }
     static var modulesTitle: String { loc("care.modules.title", "Modules") }
-    static var modulesCaption: String { loc("care.modules.caption", "Numbers are what each module can reclaim") }
+    static var modulesCaption: String { loc("care.modules.caption2", "Numbers are what each module can reclaim; Models & Docker shows disk usage") }
 
     static func tileAITools(names: String, more: Int, items: Int) -> String {
         let head = more > 0 ? "\(names) \(loc("care.tile.moreTools", "+\(more) tools"))" : names

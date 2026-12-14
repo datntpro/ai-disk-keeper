@@ -109,7 +109,7 @@ struct BreakdownHeader: View {
     }
 
     private var scopedItems: [ScanItem] { ctx.scan.items.filter { categories.contains($0.category) } }
-    private var signature: [Int64] { [Int64(ctx.scan.items.count), ctx.scan.items.reduce(0) { $0 &+ $1.sizeAllocated }] }
+    private var signature: [Int64] { [Int64(ctx.scan.items.count), ctx.scan.items.reduce(0) { $0 &+ $1.countedBytes }] }
 
     var body: some View {
         let query = ctx.query.wrappedValue
