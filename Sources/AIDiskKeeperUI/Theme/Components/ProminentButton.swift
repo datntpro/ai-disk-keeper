@@ -27,9 +27,9 @@ struct ADKProminentButtonStyle: ButtonStyle {
             .padding(.vertical, controlSize == .small ? 3 : controlSize == .large ? 9 : 5)
             .background(shape.fill(configuration.isPressed ? Color.adkAccentHover : Color.adkAccent))
             .contentShape(shape)
-            // Custom styles draw their own chrome, so the system focus ring is not shown: draw one for keyboard focus.
+            // Custom styles draw their own chrome, so the system focus ring is not shown: draw one for the Button's own
+            // keyboard focus (no extra `.focusable`, which would add a second Tab stop).
             .overlay { if isFocused && isEnabled { shape.inset(by: -2).stroke(Color.accentColor, lineWidth: 2) } }
-            .focusable(isEnabled)
             .opacity(isEnabled ? 1 : 0.4)
             // Apple-style touch feedback: push to 0.97 on press (ease-out ~100 ms), spring back on release.
             .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? AppleMotion.pressScale : 1))

@@ -18,8 +18,6 @@ enum WindowLayout {
     static let dockedInspectorMinWidth: CGFloat = 1400
     static let defaultWindowSize = CGSize(width: 1200, height: 760)
     /// Every module view must lay out inside this (`NarrowWidthRenderTests`).
-    /// The overlay inspector starts below the module header, so trailing header buttons stay clickable.
-    static let overlayInspectorTopInset: CGFloat = 56
     static let detailMinWidth: CGFloat = 540
     static let windowMinWidth: CGFloat = 1000
     static let windowMinHeight: CGFloat = 540

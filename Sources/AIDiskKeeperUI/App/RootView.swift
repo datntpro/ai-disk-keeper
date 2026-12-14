@@ -6,9 +6,7 @@ public struct RootView: View {
     @State private var scan: ScanViewModel
     @State private var suite: SuiteModel
     @State private var query = ItemQuery()
-    @State private var inspectedID: ScanItem.ID?
-    /// The sidebar selection `inspectedID` was picked in: the shared inspector shows the item only there.
-    @State private var inspectedIn: SidebarSelection?
+    @State private var inspector = InspectorPick()
     @State private var list = ItemListModel()
     @State private var panes: WindowPanes
     @State private var cleanupSelection: SelectionModel
@@ -63,6 +61,8 @@ public struct RootView: View {
             VStack(spacing: 0) {
                 content(ctx)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .coordinateSpace(name: InspectorClearance.space)
+                    .onPreferenceChange(InspectorClearanceKey.self) { value in withoutAnimation { panes.setClearance(value) } }
                     .background(FrameProbe { panes.contentProbe = $0 })
                     .overlay(alignment: .trailing) { if panes.overlayInspectorShown { overlayInspector(ctx) } }
                 Divider()
@@ -96,7 +96,10 @@ public struct RootView: View {
         .onChange(of: scan.phase) { _, _ in refreshList() }
         .onChange(of: scan.scanGeneration) { _, _ in refreshList() }
         .onAppear { refreshList() }
-        .onChange(of: scan.scanGeneration) { _, _ in inspectedID = nil }
+        .onChange(of: scan.scanGeneration) { _, _ in inspector.clear() }
+        // The shared inspector shows an item only in the list it was picked in. Arriving in another list drops the
+        // selection, so its highlight is gone and the first click there is a real change that `Table` reports.
+        .onChange(of: suite.navigation.selection) { _, new in inspector.navigated(to: new) }
         .onChange(of: scan.scanGeneration) { _, g in cleanupSelection.syncScanGeneration(g) }
         .sheet(isPresented: Binding(get: { suite.cleanup.isPresented },
                                     set: { if !$0 { suite.cleanup.dismiss() } })) {
@@ -118,8 +121,8 @@ public struct RootView: View {
     /// Every pick records where it was made, even when the ID is unchanged: re-clicking the row that is already
     /// selected in a second list must still show it there (`onChange` would not fire for an equal ID).
     private var pickedID: Binding<ScanItem.ID?> {
-        Binding(get: { inspectedID },
-                set: { inspectedID = $0; inspectedIn = suite.navigation.selection })
+        Binding(get: { inspector.id },
+                set: { inspector.pick($0, in: suite.navigation.selection) })
     }
 
     /// The system also writes this binding when it collapses the column; in a narrow window that must not replace the
@@ -135,8 +138,8 @@ public struct RootView: View {
             .frame(width: WindowLayout.inspectorIdealWidth)
             .frame(maxHeight: .infinity)
             .background(.adkSurface)
-            // Leave the module's own toolbar row (Refresh, Export…) uncovered.
-            .padding(.top, WindowLayout.overlayInspectorTopInset)
+            // Start below the module's own header controls (Refresh, Export…), as the module measured them.
+            .padding(.top, panes.overlayClearance)
             .overlay(alignment: .leading) { Rectangle().fill(.adkLine).frame(width: ADKTheme.hairline) }
             .background(FrameProbe { panes.inspectorProbe = $0 })
     }
@@ -163,7 +166,7 @@ public struct RootView: View {
         if let id = selection.moduleID, let custom = ModuleRegistry.provider(for: id).makeInspector(ctx) {
             custom
         } else {
-            ItemDetailView(item: (inspectedIn == selection ? inspectedID : nil).flatMap { scan.item(id: $0) }, settings: env.settings)
+            ItemDetailView(item: inspector.shown(in: selection).flatMap { scan.item(id: $0) }, settings: env.settings)
         }
     }
 

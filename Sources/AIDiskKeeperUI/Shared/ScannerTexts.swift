@@ -11,6 +11,7 @@ enum ScannerTexts {
         { BuildCachesTexts.text(for: $0) },
         { ModelWeightsTexts.text(for: $0) },
         { CodexTexts.text(for: $0) },
+        { AppTexts.text(for: $0) },
     ]
 
     static func text(for item: ScanItem) -> Text? {

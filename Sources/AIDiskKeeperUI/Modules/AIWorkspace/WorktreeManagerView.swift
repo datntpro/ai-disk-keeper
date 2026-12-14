@@ -8,7 +8,7 @@ struct WorktreeManagerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            toolbar
+            toolbar.reservesInspectorClearance()
             Divider()
             warnings
             content

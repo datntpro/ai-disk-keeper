@@ -49,7 +49,9 @@ public struct CleanupResultView: View {
     private var announcement: String { "\(title). \(Formatting.bytes(report.freedBytes)) \(summary)" }
 
     /// Every item was left alone: nothing was cleaned, so this is not a success.
-    private var allSkipped: Bool {
+    private var allSkipped: Bool { Self.allSkipped(report) }
+
+    static func allSkipped(_ report: CleanupReport) -> Bool {
         !report.results.isEmpty && report.results.allSatisfy { if case .skipped = $0.outcome { true } else { false } }
     }
 
