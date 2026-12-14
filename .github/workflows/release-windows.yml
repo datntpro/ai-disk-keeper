@@ -117,6 +117,19 @@ jobs:
             -p:PublishReadyToRun=false `
             -p:PublishDir=$env:GITHUB_WORKSPACE/dist/app/
 
+      # The MSBuild publish (EnableMsixTooling=false in the csproj) leaves the compiled XAML (DiskKeeperApp.pri and
+      # *.xbf) in bin/ and does not copy it next to the exe; without it MainWindow fails with XamlParseException.
+      - name: Add compiled XAML to the published app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = 'windows/src/DiskKeeperApp/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64'
+          $app = Join-Path $env:GITHUB_WORKSPACE 'dist/app'
+          if (-not (Test-Path "$bin/DiskKeeperApp.pri")) { throw "DiskKeeperApp.pri not found in $bin" }
+          Copy-Item "$bin/DiskKeeperApp.pri" $app -Force
+          Get-ChildItem $bin -Filter *.xbf | Copy-Item -Destination $app -Force
+          if (-not (Get-ChildItem $app -Filter *.xbf)) { throw 'no .xbf files found after publish' }
+
       - name: Package (zip + checksums)
         shell: pwsh
         run: |
@@ -133,6 +146,29 @@ jobs:
           "$sha  $zipName" | Out-File -Encoding ascii -NoNewline $sumsPath
           "" | Out-File -Encoding ascii -Append $sumsPath
           Write-Host (Get-Content $sumsPath -Raw)
+
+      # Launch smoke test on the zip itself: extract it, start the exe, and fail if it is not still running after
+      # ~15 s (a missing .pri/.xbf crashes at start with XamlParseException). Stops only the pid it started.
+      - name: Launch smoke test (extracted zip)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'dist') -Filter *.zip | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP 'smoke-app'
+          Expand-Archive $zip.FullName -DestinationPath $out -Force
+          foreach ($need in 'DiskKeeperApp.exe', 'DiskKeeperApp.pri') {
+            if (-not (Test-Path (Join-Path $out $need))) { throw "$need is missing from the zip" }
+          }
+          if (-not (Get-ChildItem $out -Filter *.xbf)) { throw 'the zip contains no .xbf files' }
+          $p = Start-Process (Join-Path $out 'DiskKeeperApp.exe') -WorkingDirectory $out -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $p.Refresh()
+            if ($p.HasExited) { throw "DiskKeeperApp.exe exited early with code $($p.ExitCode)" }
+            Write-Host "DiskKeeperApp.exe (pid $($p.Id)) is still running after 15 s"
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
 
       - name: Render release notes
         run: |
