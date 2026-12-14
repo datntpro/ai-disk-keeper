@@ -4,6 +4,7 @@ using DiskKeeperApp.ViewModels;
 using DiskKeeperApp.ViewModels.Cleanup;
 using DiskKeeperApp.ViewModels.Presentation;
 using DiskKeeperApp.ViewModels.Scan;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 
 namespace DiskKeeperApp;
@@ -34,8 +35,23 @@ public sealed partial class MainView : UserControl
             dispatch: action => DispatcherQueue.TryEnqueue(() => action()),
             cleanupSource: RealCleanup.CreateSource());
 
+        ViewModel.Announced += Announce;
+
         if (ViewModel.Cleanup is { } cleanup)
             cleanup.PropertyChanged += OnCleanupChanged;
+    }
+
+    // --- screen-reader announcements (scan started / finished) ---
+
+    private void Announce(string message)
+    {
+        var peer = FrameworkElementAutomationPeer.FromElement(this)
+                   ?? FrameworkElementAutomationPeer.CreatePeerForElement(this);
+        peer?.RaiseNotificationEvent(
+            AutomationNotificationKind.ActionCompleted,
+            AutomationNotificationProcessing.ImportantMostRecent,
+            message,
+            "adk.scan");
     }
 
     // --- scan list: stagger each row's entrance (slide + fade) ---

@@ -69,6 +69,22 @@ public class ScanViewModelCleanupTests
     }
 
     [Fact]
+    public async Task Scan_command_is_blocked_while_a_cleanup_is_active()
+    {
+        var vm = await ScannedVm(new NoopCleanupSource());
+        Assert.True(vm.ScanCommand.CanExecute(null));
+
+        vm.SelectAllSafeCommand.Execute(null);
+        vm.CleanCommand.Execute(null);
+
+        Assert.True(vm.Cleanup!.IsActive);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+
+        vm.Cleanup.Dismiss();
+        Assert.True(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Review_row_can_be_ticked_individually_keep_cannot()
     {
         var vm = await ScannedVm(new NoopCleanupSource());

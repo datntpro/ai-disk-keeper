@@ -38,6 +38,13 @@ public sealed class ScanItemRow : ObservableObject
         Flags = BuildFlags(item, s);
         FlagsText = string.Join(" · ", Flags);
         HasFlags = Flags.Count > 0;
+        LockedReason = CanSelect
+            ? string.Empty
+            : s[item.Tier.IsSelectable() ? "a11y.locked.reportOnly" : "a11y.locked.keep"];
+        LockedTooltip = CanSelect ? null : LockedReason;
+        var rowName = s.Format("a11y.row", Name, TierLabel, SizeHuman);
+        AccessibleName = CanSelect ? rowName : $"{rowName}. {LockedReason}";
+        SelectAccessibleName = s.Format("a11y.select", Name, TierLabel, SizeHuman);
     }
 
     public ScanItem Item { get; }
@@ -58,6 +65,15 @@ public sealed class ScanItemRow : ObservableObject
 
     /// <summary>True when the item may be cleaned at all (not a Keep / report-only item).</summary>
     public bool CanSelect { get; }
+    /// <summary>Why the checkbox is disabled (shown as a tooltip and read by screen readers); empty when selectable.</summary>
+    public string LockedReason { get; }
+    /// <summary>Tooltip for the locked checkbox's wrapper; null (no tooltip at all) when the row is selectable.</summary>
+    public string? LockedTooltip { get; }
+    /// <summary>Screen-reader name for the row: name, tier, size.</summary>
+    public string AccessibleName { get; }
+    /// <summary>Screen-reader name for the selection checkbox.</summary>
+    public string SelectAccessibleName { get; }
+
     /// <summary>True when the item may be included by "Select all Safe" (Safe tier only).</summary>
     public bool IsBulkSelectable { get; }
 
@@ -73,6 +89,9 @@ public sealed class ScanItemRow : ObservableObject
             OnPropertyChanged();
         }
     }
+
+    /// <summary>The list item container is named from <c>ToString()</c> by UI Automation, so return the accessible name.</summary>
+    public override string ToString() => AccessibleName;
 
     /// <summary>Raises a change on <see cref="IsSelected"/> after the selection was changed in bulk elsewhere.</summary>
     public void NotifySelectionChanged() => OnPropertyChanged(nameof(IsSelected));

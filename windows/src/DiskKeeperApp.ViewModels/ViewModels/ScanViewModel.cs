@@ -51,7 +51,7 @@ public sealed class ScanViewModel : ObservableObject
         _language = language;
         _s = Strings.For(language);
 
-        ScanCommand = new RelayCommand(() => _ = RunScanAsync(), () => !IsScanning);
+        ScanCommand = new RelayCommand(() => _ = RunScanAsync(), () => !IsScanning && _cleanup is not { IsActive: true });
         StopCommand = new RelayCommand(Stop, () => IsScanning);
         ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
         SelectAllSafeCommand = new RelayCommand(SelectAllSafe, () => CleanupAvailable && !IsScanning);
@@ -67,6 +67,7 @@ public sealed class ScanViewModel : ObservableObject
             _cleanup.PropertyChanged += (_, _) =>
             {
                 CleanCommand.RaiseCanExecuteChanged();
+                ScanCommand.RaiseCanExecuteChanged();
                 // A finished run changes the disk: refresh history so it is current when next shown.
                 if (_cleanup.Stage == CleanupStage.Finished) _history?.Refresh();
             };
@@ -114,6 +115,11 @@ public sealed class ScanViewModel : ObservableObject
     public string Title => _s["app.title"];
     public string ScanButtonText => _isScanning ? _s["scan.scanning"] : _s["scan.start"];
     public string StopButtonText => _s["scan.stop"];
+    public string ScanTooltip => _s["shortcut.scan"];
+    public string StopTooltip => _s["shortcut.stop"];
+
+    /// <summary>Raised with a short message a screen reader should announce (scan started / finished).</summary>
+    public event Action<string>? Announced;
     public string ReadOnlyNote => _s["scan.readOnlyNote"];
     public string LanguageToggleLabel => _s["lang.toggle"];
     public string EmptyText => _raw.Count == 0 ? _s["list.empty"] : _s["list.emptyGroup"];
@@ -211,6 +217,7 @@ public sealed class ScanViewModel : ObservableObject
         ResetState();
         StatusText = _s["scan.scanning"];
         OnPropertyChanged(nameof(IsProgressVisible));
+        Announced?.Invoke(_s["a11y.scanStarted"]);
 
         ScanResult? final = null;
         bool cancelled = false;
@@ -336,6 +343,9 @@ public sealed class ScanViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProgressVisible));
         ProgressText = string.Empty;
         StatusText = cancelled ? _s["scan.cancelled"] : _s["scan.finished"];
+        Announced?.Invoke(cancelled
+            ? _s["scan.cancelled"]
+            : _s.Format("a11y.scanFinished", TotalsSummary));
         OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(WarningText));
