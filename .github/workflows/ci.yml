@@ -1,9 +1,25 @@
 name: CI
 
+# Windows-only changes (windows/, Store docs, the Windows workflows) do not run the macOS jobs; they have
+# their own CI (ci-windows.yml, store-windows.yml). Everything else, including this file, still runs.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'windows/**'
+      - 'docs/store/**'
+      - 'docs/releasing-windows.md'
+      - '.github/workflows/ci-windows.yml'
+      - '.github/workflows/release-windows.yml'
+      - '.github/workflows/store-windows.yml'
   pull_request:
+    paths-ignore:
+      - 'windows/**'
+      - 'docs/store/**'
+      - 'docs/releasing-windows.md'
+      - '.github/workflows/ci-windows.yml'
+      - '.github/workflows/release-windows.yml'
+      - '.github/workflows/store-windows.yml'
   workflow_dispatch:
 
 concurrency:

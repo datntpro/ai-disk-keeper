@@ -182,10 +182,20 @@ jobs:
 
       - name: Launch for 20 s with an empty profile
         run: |
-          Start-Process "shell:AppsFolder\$env:EXPECTED_PFN!App"
+          $start = Get-Date
+          Start-Process explorer.exe "shell:AppsFolder\$env:EXPECTED_PFN!App"
           Start-Sleep -Seconds 20
           $p = Get-Process DiskKeeperApp -ErrorAction SilentlyContinue
-          if (-not $p) { throw 'app is not running after 20 s (crashed or failed to start)' }
+          if (-not $p) {
+            Write-Host '--- recent Application events ---'
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $start } -ErrorAction SilentlyContinue |
+              Where-Object { $_.LevelDisplayName -in 'Error','Warning' } | Select-Object -First 15 |
+              ForEach-Object { "$($_.ProviderName): $($_.Message)" }
+            Write-Host '--- AppModel-Runtime events ---'
+            Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppModel-Runtime/Admin'; StartTime = $start } -ErrorAction SilentlyContinue |
+              Select-Object -First 10 | ForEach-Object { $_.Message }
+            throw 'app is not running after 20 s (crashed or failed to start)'
+          }
           Write-Host "running, pid $($p.Id -join ',')"
           # Stop only the process we launched, by id; there is no Kill in the app itself.
           Stop-Process -Id $p.Id
