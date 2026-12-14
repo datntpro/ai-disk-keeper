@@ -292,7 +292,8 @@ public enum CleanupCopy {
 
     /// Maps one stored audit reason *code* back to the user sentence `sentence(for:)` produces. The Cleanup History
     /// keeps only the code (`CleanupBlocker.auditReason`), not the blocker's associated values, so codes whose
-    /// sentence interpolates a value the log didn't keep (an app name, a path) fall back to `leftAlone`. The
+    /// sentence interpolates a value the log didn't keep (an app name, a path) use a value-free `history.blocker.*`
+    /// sentence instead; only an unknown or legacy code falls back to `leftAlone`. The
     /// `appBundleRefused:<case>` code still resolves to its specific wording.
     public static func historyReason(_ code: String) -> String {
         let refusalPrefix = "appBundleRefused:"
@@ -302,9 +303,34 @@ public enum CleanupCopy {
             }
             return leftAlone
         }
-        guard let blocker = blocker(forCode: code) else { return leftAlone }
-        return sentence(for: blocker)
+        if let blocker = blocker(forCode: code) { return sentence(for: blocker) }
+        return valueFreeHistory(code) ?? leftAlone
     }
+
+    /// History sentences for codes whose live sentence needs a value the audit log never kept (an app name, a path,
+    /// a tool, a count). They say the same thing without the value.
+    private static func valueFreeHistory(_ code: String) -> String? {
+        switch code {
+        case "protectedPath": loc("history.blocker.protectedPath", "This location is protected, so it was left alone.")
+        case "symlinkInParentChain": loc("history.blocker.symlinkInParentChain", "A parent folder is a symbolic link, so this item was left alone.")
+        case "appRunning": loc("history.blocker.appRunning", "The app was running, so this item was left alone.")
+        case "appStateUnknown": loc("history.blocker.appStateUnknown", "Couldn't tell whether the app was running, so this item was left alone.")
+        case "methodNotSupported": loc("history.blocker.methodNotSupported", "This cleanup method isn't supported yet.")
+        case "sizingFailed": loc("history.blocker.sizingFailed", "The item couldn't be re-measured, so it was left alone.")
+        case "toolUnavailable": loc("history.blocker.toolUnavailable", "The tool needed to clean this wasn't found or isn't safe to run.")
+        case "toolNotRunning": loc("history.blocker.toolNotRunning", "The tool needed to clean this wasn't running.")
+        case "inUse": loc("history.blocker.inUse", "Something was using this item, so it was left alone.")
+        case "containsProtectedContent": loc("history.blocker.containsProtectedContent", "It contains protected files, so it was left alone.")
+        case "worktreeNotSafe": loc("history.blocker.worktreeNotSafe", "The worktree was no longer safe to clean, so it was left alone.")
+        case "toolRefused": loc("history.blocker.toolRefused", "The tool refused to remove this item, so it was left alone.")
+        case "tooRecentToArchive": loc("history.blocker.tooRecentToArchive", "The session was too recent to compress.")
+        case "keptRecentSession": loc("history.blocker.keptRecentSession", "This is one of the newest sessions, which are kept uncompressed.")
+        default: nil
+        }
+    }
+
+    /// Codes with a dedicated History sentence (see ``valueFreeHistory(_:)``), for tests.
+    static func hasValueFreeHistory(_ code: String) -> Bool { valueFreeHistory(code) != nil }
 
     /// A representative blocker for codes whose `sentence(for:)` ignores the associated value, so a placeholder value
     /// reads the same. `nil` for codes that interpolate a value the audit log does not store.

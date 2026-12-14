@@ -33,12 +33,48 @@ final class HistoryReasonCopyTests: XCTestCase {
         }
     }
 
-    /// Codes whose sentence needs a value the log never stored get a neutral line, never the raw code.
-    func testValueBearingCodesFallBackToNeutralCopy() {
-        for code in ["appRunning", "appStateUnknown", "inUse", "protectedPath", "toolUnavailable", "methodNotSupported"] {
-            XCTAssertEqual(CleanupCopy.historyReason(code), CleanupCopy.leftAlone, code)
-            XCTAssertNotEqual(CleanupCopy.historyReason(code), code)
+    /// Every code the engine can write gets a specific sentence: never the raw code, never the generic `leftAlone`.
+    func testEveryAuditCodeHasASpecificMessage() {
+        let codes = CleanupBlocker.allAuditCodes
+        XCTAssertEqual(Set(codes).count, codes.count, "duplicate audit codes")
+        XCTAssertTrue(codes.contains("toolRefused") && codes.contains("appBundleRefused:symlink"))
+        for code in codes {
+            let text = CleanupCopy.historyReason(code)
+            XCTAssertNotEqual(text, CleanupCopy.leftAlone, "code \(code) falls back to leftAlone")
+            XCTAssertNotEqual(text, code, "code \(code) shows raw")
+            XCTAssertFalse(text.isEmpty, code)
         }
+    }
+
+    /// The value-bearing codes use the value-free History sentence, in English and Vietnamese.
+    func testValueBearingCodesUseValueFreeSentence() {
+        for code in ["appRunning", "appStateUnknown", "inUse", "protectedPath", "toolUnavailable", "methodNotSupported",
+                     "symlinkInParentChain", "containsProtectedContent", "worktreeNotSafe", "toolRefused",
+                     "tooRecentToArchive", "keptRecentSession", "sizingFailed", "toolNotRunning"] {
+            XCTAssertTrue(CleanupCopy.hasValueFreeHistory(code), code)
+        }
+    }
+
+    func testEveryAuditCodeIsLocalizedInVietnamese() throws {
+        let vi = try Self.viCatalog()
+        for code in CleanupBlocker.allAuditCodes where CleanupCopy.hasValueFreeHistory(code) {
+            XCTAssertNotNil(vi["history.blocker.\(code)"], "no vi string for \(code)")
+        }
+    }
+
+    private static func viCatalog() throws -> [String: String] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/AIDiskKeeperUI/Resources/Localizable.xcstrings")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let strings = try XCTUnwrap(root["strings"] as? [String: Any])
+        var out: [String: String] = [:]
+        for (k, v) in strings {
+            let loc = (v as? [String: Any])?["localizations"] as? [String: Any]
+            let unit = (loc?["vi"] as? [String: Any])?["stringUnit"] as? [String: Any]
+            if let s = unit?["value"] as? String { out[k] = s }
+        }
+        return out
     }
 
     func testUnknownCodeIsNeutral() {
