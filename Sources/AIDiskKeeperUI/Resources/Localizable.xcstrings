@@ -497,6 +497,134 @@
         }
       }
     },
+    "apps.explain.appStore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac App Store app. Moves to the Trash; its leftover files can be reviewed too."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ứng dụng từ Mac App Store. Được chuyển vào Thùng rác; có thể xem cả các tệp còn sót lại."
+          }
+        }
+      }
+    },
+    "apps.explain.apple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of macOS or Apple software. Shown for size only; it can't be removed here."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thuộc macOS hoặc phần mềm của Apple. Chỉ hiển thị dung lượng; không thể gỡ ở đây."
+          }
+        }
+      }
+    },
+    "apps.explain.noBundleID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app has no bundle identifier. Shown for size only."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ứng dụng này không có bundle identifier. Chỉ hiển thị dung lượng."
+          }
+        }
+      }
+    },
+    "apps.explain.notOwned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed for all users (not owned by you). Remove it from Finder; you may need an administrator password."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cài cho mọi người dùng (không thuộc về bạn). Hãy gỡ trong Finder; có thể cần mật khẩu quản trị viên."
+          }
+        }
+      }
+    },
+    "apps.explain.notTopLevel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inside a sub-folder of Applications (a suite or vendor folder). Shown for size only."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nằm trong thư mục con của Applications (thư mục bộ ứng dụng hoặc nhà phát hành). Chỉ hiển thị dung lượng."
+          }
+        }
+      }
+    },
+    "apps.explain.symlink" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A link to an app stored elsewhere. Shown for size only."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liên kết tới ứng dụng lưu ở nơi khác. Chỉ hiển thị dung lượng."
+          }
+        }
+      }
+    },
+    "apps.explain.systemVolume" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lives on the protected system volume. Shown for size only."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nằm trên ổ hệ thống được bảo vệ. Chỉ hiển thị dung lượng."
+          }
+        }
+      }
+    },
+    "apps.explain.trash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves to the Trash; its leftover files can be reviewed too."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Được chuyển vào Thùng rác; có thể xem cả các tệp còn sót lại."
+          }
+        }
+      }
+    },
     "apps.failed" : {
       "localizations" : {
         "en" : {
@@ -22228,7 +22356,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Vừa được dùng gần đây"
+            "value" : "Mới được dùng gần đây"
           }
         }
       }
