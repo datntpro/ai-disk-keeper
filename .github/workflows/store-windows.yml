@@ -93,6 +93,12 @@ jobs:
             "-p:AppxPackageDir=$env:GITHUB_WORKSPACE\store-out\"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: XAML payload diagnostics
+        run: |
+          Get-ChildItem $env:APP_DIR -Recurse -Filter *.xbf | ForEach-Object { $_.FullName.Substring($PWD.Path.Length) }
+          Write-Host '--- AppX layout dirs ---'
+          Get-ChildItem $env:APP_DIR -Recurse -Directory -Filter AppX | ForEach-Object { $_.FullName; (Get-ChildItem $_.FullName -File | Select-Object -First 40 | ForEach-Object Name) }
+
       - name: Assemble .msixupload
         run: |
           # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies), not a
