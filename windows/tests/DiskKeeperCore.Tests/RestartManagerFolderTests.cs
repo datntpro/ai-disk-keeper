@@ -130,7 +130,7 @@ public class RestartManagerFolderTests
     {
         var snap = RestartManagerInUseProbe.Instance.Probe(new[] { root }, CancellationToken.None);
         Assert.DoesNotContain(root, snap.Unknown);
-        Assert.True(snap.Holders.ContainsKey(root), "a folder held through a directory handle was reported free");
+        Assert.True(snap.Holders.ContainsKey(root), "a folder held through a directory handle was reported free: " + DiskKeeperCore.Safety.DirectoryHandleScannerDiagnostics.Last);
     }
 
     [Fact]

@@ -24,6 +24,9 @@ internal static class DirectoryHandleScanner
     private const uint FileReadAttributes = 0x80, ShareAll = 7, OpenExisting = 3, BackupSemantics = 0x02000000;
     private const uint ProcessDupHandle = 0x40, DuplicateSameAccess = 2;
     private const uint FileTypeDisk = 1;
+    /// <summary>Counters of the last scan, for diagnostics in test failures.</summary>
+    internal static volatile string LastStats = "not run";
+
     private const int EntrySize = 40; // SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX on 64-bit Windows
 
     public static RestartManagerInUseProbe.DirResult Query(IReadOnlyList<string> directories, int self, CancellationToken ct)
@@ -91,6 +94,7 @@ internal static class DirectoryHandleScanner
                 if (fileTypeIndex == 0) return failed;
 
                 var holders = new Dictionary<string, ProcessHold>(StringComparer.Ordinal);
+                int nFile = 0, nOpened = 0, nDup = 0, nDisk = 0, nPath = 0;
                 var deadline = DateTime.UtcNow + Budget;
                 for (long i = 0; i < count; i++)
                 {
@@ -101,6 +105,7 @@ internal static class DirectoryHandleScanner
                     }
                     int at = (int)(16 + i * EntrySize);
                     if ((ushort)Marshal.ReadInt16(buf, at + 30) != fileTypeIndex) continue;
+                    nFile++;
                     int pid = (int)Marshal.ReadIntPtr(buf, at + 8).ToInt64();
                     if (pid == self || pid <= 4) continue;
                     uint access = (uint)Marshal.ReadInt32(buf, at + 24);
@@ -114,15 +119,19 @@ internal static class DirectoryHandleScanner
                         processes[pid] = proc;
                     }
                     if (proc is null) continue;
+                    nOpened++;
 
                     IntPtr value = Marshal.ReadIntPtr(buf, at + 16);
                     if (!DuplicateHandle(proc.DangerousGetHandle(), value, GetCurrentProcess(), out var dup, 0, false, DuplicateSameAccess))
                         continue;
+                    nDup++;
                     using (dup)
                     {
                         if (GetFileType(dup) != FileTypeDisk) continue;
+                        nDisk++;
                         var path = FinalPath(dup);
                         if (path is null) continue;
+                        nPath++;
                         foreach (var (original, exact) in roots)
                         {
                             if (holders.ContainsKey(original)) continue;
@@ -136,6 +145,7 @@ internal static class DirectoryHandleScanner
                         }
                     }
                 }
+                LastStats = $"total={count} fileType={fileTypeIndex} fileHandles={nFile} procOpened={nOpened} dup={nDup} disk={nDisk} path={nPath} roots=[{string.Join(";", roots.Select(r => r.Exact))}]";
                 return new RestartManagerInUseProbe.DirResult(true, holders);
             }
             finally { Marshal.FreeHGlobal(buf); }
@@ -195,4 +205,10 @@ internal static class DirectoryHandleScanner
 
     [DllImport("ntdll.dll")]
     private static extern int NtQuerySystemInformation(int infoClass, IntPtr info, uint length, out uint returnLength);
+}
+
+/// <summary>Diagnostics hook for tests.</summary>
+public static class DirectoryHandleScannerDiagnostics
+{
+    public static string Last => OperatingSystem.IsWindows() ? DirectoryHandleScanner.LastStats : "n/a";
 }
