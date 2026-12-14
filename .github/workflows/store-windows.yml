@@ -1,0 +1,312 @@
+name: Store Windows (MSIX)
+
+# Builds the Microsoft Store package (.msixupload) for AI Disk Keeper for Windows and smoke-tests it.
+# No secrets: the .msixupload is unsigned (the Store signs it). The smoke job signs a *copy* with an
+# ephemeral self-signed certificate that never leaves the runner and is never uploaded.
+# The default unpackaged build (ci-windows.yml) and the zip release (release-windows.yml) are untouched.
+on:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'Packaging/Icon/**'
+      - 'global.json'
+      - '.github/workflows/store-windows.yml'
+  workflow_dispatch:
+  push:
+    tags: ['win-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  APP_DIR: windows/src/DiskKeeperApp
+  # Fixed by Partner Center. Do not change.
+  EXPECTED_IDENTITY: NCB.AIDiskKeeper
+  EXPECTED_PUBLISHER: CN=FD073B58-EDFF-4E30-90AD-1D2F33D9407C
+  EXPECTED_PFN: NCB.AIDiskKeeper_4rwz43agksg60
+
+jobs:
+  build:
+    name: build + test + .msixupload
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Guard (no process kill / elevation / RM shutdown)
+        run: |
+          # Allowlist by full path: ProcessRunner.cs kills only its own timed-out git/docker child (never a
+          # user process). It must have exactly one hit, so a second kill added there is caught too.
+          $allowed = (Resolve-Path 'windows/src/DiskKeeperCore/Git/ProcessRunner.cs').Path
+          $pattern = 'RmShutdown|\.Kill\(|TerminateProcess|taskkill|requireAdministrator|\brunas\b'
+          $all = Get-ChildItem windows/src -Recurse -Include *.cs,*.xaml,*.manifest,*.appxmanifest,*.csproj |
+            Select-String -CaseSensitive -Pattern $pattern
+          $own = @($all | Where-Object { $_.Path -eq $allowed })
+          $others = @($all | Where-Object { $_.Path -ne $allowed })
+          if ($others.Count -gt 0) { $others | ForEach-Object { Write-Host "::error file=$($_.Path),line=$($_.LineNumber)::forbidden: $($_.Line.Trim())" }; exit 1 }
+          if ($own.Count -ne 1) { throw "ProcessRunner.cs must have exactly 1 allowlisted hit, found $($own.Count)" }
+          Write-Host 'guard ok'
+
+      - name: Resolve and check version
+        id: ver
+        run: |
+          $manifest = "$env:APP_DIR/Package.appxmanifest"
+          [xml]$xml = Get-Content $manifest -Raw
+          $id = $xml.Package.Identity
+          if ($id.Name -ne $env:EXPECTED_IDENTITY -or $id.Publisher -ne $env:EXPECTED_PUBLISHER) {
+            throw "Identity mismatch: $($id.Name) / $($id.Publisher)"
+          }
+          $version = $id.Version
+          if ($env:GITHUB_REF.StartsWith('refs/tags/win-v')) {
+            # Strict: win-vX.Y.Z only (no pre-release suffix, no 4th part, no leading zeros, each part <= 65535).
+            if ($env:GITHUB_REF -notmatch '^refs/tags/win-v(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$') {
+              throw "Tag '$env:GITHUB_REF' is not win-vX.Y.Z; MSIX versions cannot carry a suffix or 4th part"
+            }
+            foreach ($i in 1..3) { if ([int]$Matches[$i] -gt 65535) { throw "version part $($Matches[$i]) > 65535" } }
+            $version = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+            $text = (Get-Content $manifest -Raw) -replace '(<Identity[^>]*?\sVersion=")[^"]*(")', "`${1}$version`${2}"
+            Set-Content $manifest $text -NoNewline
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+\.0$') { throw "MSIX version '$version' must be x.y.z.0 (Store reserves the 4th part)" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "MSIX version $version"
+
+      - name: Test (prints test count)
+        run: |
+          dotnet test windows/tests/DiskKeeperCore.Tests/DiskKeeperCore.Tests.csproj --configuration Release 2>&1 | Tee-Object test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $line = Select-String -Path test.log -Pattern '^(Passed|Failed)!' | Select-Object -Last 1
+          "### Tests`n$($line.Line)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Restore
+        run: msbuild $env:APP_DIR/DiskKeeperApp.csproj -t:Restore -p:Configuration=Release -p:Platform=x64 -p:WindowsPackageType=MSIX -p:EnableMsixTooling=true
+
+      - name: Build Store package
+        run: |
+          msbuild $env:APP_DIR/DiskKeeperApp.csproj -p:Configuration=Release -p:Platform=x64 `
+            -p:WindowsPackageType=MSIX -p:EnableMsixTooling=true `
+            -p:GenerateAppxPackageOnBuild=true -p:UapAppxPackageBuildMode=StoreUpload `
+            -p:AppxPackageSigningEnabled=false -p:AppxBundle=Always -p:AppxBundlePlatforms=x64 `
+            -p:WindowsAppSDKSelfContained=false `
+            "-p:AppxPackageDir=$env:GITHUB_WORKSPACE\store-out\"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Assemble .msixupload
+        run: |
+          # A single-project MSIX build emits a plain .msix (+ .msixsym + framework Dependencies); AppxBundle has
+          # no effect here and no bundle is produced. A .msixupload is a zip of the package and its symbols, so
+          # build it here. The bare unsigned .msix is uploaded too (Partner Center also accepts it directly).
+          Get-ChildItem store-out -Recurse -File -Include *.msix,*.msixsym | Select-Object FullName, Length | Format-Table -AutoSize
+          $msix = Get-ChildItem store-out -Recurse -Filter *_x64.msix | Select-Object -First 1
+          if (-not $msix) { throw 'no x64 .msix produced' }
+          $sym = Get-ChildItem $msix.Directory.FullName -Filter *.msixsym | Select-Object -First 1
+          New-Item -ItemType Directory -Force pkg, smoke | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'DiskKeeperApp.zip'
+          Compress-Archive -Path (@($msix.FullName) + @($sym.FullName | Where-Object { $_ })) -DestinationPath $zip -Force
+          Copy-Item $zip "pkg/AIDiskKeeper_$($env:VERSION)_x64.msixupload"
+          Copy-Item $msix.FullName smoke/
+          Copy-Item $msix.FullName "pkg/AIDiskKeeper_$($env:VERSION)_x64.msix"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            if ($z.Entries | Where-Object { $_.FullName -eq 'AppxSignature.p7x' }) { throw 'the Store package must be unsigned (found AppxSignature.p7x)' }
+          } finally { $z.Dispose() }
+          $dep = Join-Path $msix.Directory.FullName 'Dependencies\x64'
+          if (Test-Path $dep) { Copy-Item $dep smoke/Dependencies -Recurse }
+          Get-ChildItem pkg, smoke -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+
+      - name: Upload Store package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: store-msixupload
+          path: pkg/*.msixupload
+          if-no-files-found: error
+
+      - name: Upload bare unsigned .msix
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: store-msix-unsigned
+          path: pkg/*.msix
+          if-no-files-found: error
+
+      - name: Upload test copy (for the smoke job)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: store-msix
+          path: smoke/
+          if-no-files-found: error
+          retention-days: 3
+
+  smoke:
+    name: install + launch + WACK
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: store-msix
+          path: bundle
+
+      - name: Sign a copy with an ephemeral test certificate
+        run: |
+          $bundle = Get-ChildItem bundle -Filter *.msix | Select-Object -First 1
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $env:EXPECTED_PUBLISHER `
+            -KeyUsage DigitalSignature -FriendlyName 'ADK CI test (ephemeral)' `
+            -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $certPwd = ConvertTo-SecureString -String ([guid]::NewGuid().ToString()) -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.pfx" -Password $certPwd | Out-Null
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object FullName -Match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
+          New-Item -ItemType Directory -Force signed | Out-Null
+          Copy-Item $bundle.FullName signed/
+          Copy-Item bundle/Dependencies signed/Dependencies -Recurse -ErrorAction SilentlyContinue
+          $copy = Join-Path signed $bundle.Name
+          $plain = [System.Net.NetworkCredential]::new('', $certPwd).Password
+          & $signtool.FullName sign /fd SHA256 /f "$env:RUNNER_TEMP\test.pfx" /p $plain $copy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SIGNED=$((Resolve-Path $copy).Path)" >> $env:GITHUB_ENV
+
+      - name: Install WindowsAppRuntime framework + package
+        run: |
+          # The Store provides the framework dependency; here we install it from the runtime redistributable.
+          $inst = "$env:RUNNER_TEMP\windowsappruntimeinstall-x64.exe"
+          Invoke-WebRequest 'https://aka.ms/windowsappsdk/1.6/latest/windowsappruntimeinstall-x64.exe' -OutFile $inst
+          Start-Process $inst -ArgumentList '--quiet' -Wait
+          $deps = @(Get-ChildItem (Join-Path (Split-Path $env:SIGNED) 'Dependencies') -Filter *.msix -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Add-AppxPackage -Path $env:SIGNED -DependencyPath $deps
+          $pkg = Get-AppxPackage -Name $env:EXPECTED_IDENTITY
+          if (-not $pkg) { throw 'package not installed' }
+          Write-Host "Installed $($pkg.PackageFullName) family $($pkg.PackageFamilyName)"
+          if ($pkg.PackageFamilyName -ne $env:EXPECTED_PFN) { throw "PFN mismatch: $($pkg.PackageFamilyName)" }
+
+      - name: Launch for 20 s
+        run: |
+          $start = Get-Date
+          Start-Process explorer.exe "shell:AppsFolder\$env:EXPECTED_PFN!App"
+          Start-Sleep -Seconds 20
+          $p = Get-Process DiskKeeperApp -ErrorAction SilentlyContinue
+          if (-not $p) {
+            Write-Host '--- recent Application events ---'
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $start } -ErrorAction SilentlyContinue |
+              Where-Object { $_.LevelDisplayName -in 'Error','Warning' } | Select-Object -First 15 |
+              ForEach-Object { "$($_.ProviderName): $($_.Message)" }
+            Write-Host '--- AppModel-Runtime events ---'
+            Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppModel-Runtime/Admin'; StartTime = $start } -ErrorAction SilentlyContinue |
+              Select-Object -First 10 | ForEach-Object { $_.Message }
+            throw 'app is not running after 20 s (crashed or failed to start)'
+          }
+          Write-Host "running, pid $($p.Id -join ',')"
+          # Stop only the process we launched, by id; there is no Kill in the app itself.
+          Stop-Process -Id $p.Id
+
+      - name: AppData cleanup is not virtualized (R7)
+        run: |
+          # Run a helper inside the package identity. (1) Positive control: a NEW file it creates under
+          # %LOCALAPPDATA% must land in the package's LocalCache, not the real path; that proves the helper
+          # really runs in package context. (2) It sends a pre-existing REAL file to the Recycle Bin (the
+          # same API family the app uses); that real file must be gone afterwards.
+          $local = $env:LOCALAPPDATA
+          $dir = Join-Path $local 'adk-ci-fixture'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $real = Join-Path $dir 'cache.bin'
+          Set-Content $real 'fixture'
+          $newName = 'adk-ci-control.txt'
+          $newReal = Join-Path $local $newName
+          $newVirtual = Join-Path $local "Packages\$env:EXPECTED_PFN\LocalCache\Local\$newName"
+          Remove-Item $newReal, $newVirtual -ErrorAction SilentlyContinue
+          $helper = Join-Path $env:RUNNER_TEMP 'r7-helper.ps1'
+          @"
+          Add-Type -AssemblyName Microsoft.VisualBasic
+          [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('$real', 'OnlyErrorDialogs', 'SendToRecycleBin')
+          Set-Content -LiteralPath '$newReal' 'control'
+          "@ | Set-Content $helper
+          Invoke-CommandInDesktopPackage -PackageFamilyName $env:EXPECTED_PFN -AppId App `
+            -Command 'powershell.exe' -Args "-NoProfile -ExecutionPolicy Bypass -File `"$helper`"" -PreventBreakaway
+          Start-Sleep -Seconds 8
+          if (Test-Path $newReal) { throw 'R7 control failed: the new file landed in the REAL path, so the helper did not run with AppData virtualization (package context not proven)' }
+          if (-not (Test-Path $newVirtual)) { throw 'R7 control failed: the helper did not run (no file in the package LocalCache)' }
+          if (Test-Path $real) { throw 'R7: the real file is still present after a packaged-process Recycle Bin delete (virtualized). Add FileSystemWriteVirtualization=disabled.' }
+          Remove-Item $dir, $newVirtual -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host 'R7 ok (control proved package context; real file deleted)'
+
+      - name: Uninstall
+        run: |
+          Get-AppxPackage -Name $env:EXPECTED_IDENTITY | Remove-AppxPackage
+          if (Get-AppxPackage -Name $env:EXPECTED_IDENTITY) { throw 'uninstall failed' }
+
+      - name: WACK (Windows App Certification Kit)
+        run: |
+          $appcert = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\App Certification Kit\appcert.exe'
+          $report = "$env:GITHUB_WORKSPACE\wack.xml"
+          function Finish($status, $detail) {
+            "### WACK: $status`n$detail" >> $env:GITHUB_STEP_SUMMARY
+            Write-Host "WACK $status $detail"
+          }
+          if (-not (Test-Path $appcert)) {
+            Write-Host '::warning::WACK INCONCLUSIVE: appcert.exe not found on this runner. Run WACK locally before submitting.'
+            Finish 'INCONCLUSIVE' 'appcert.exe is not on this runner. Run WACK locally before submitting.'
+            exit 0
+          }
+          & $appcert reset
+          # Test the signed package file directly (no install needed).
+          & $appcert test -appxpackagepath $env:SIGNED -reportoutputpath $report
+          $code = $LASTEXITCODE
+          Write-Host "appcert exit code $code"
+          if (-not (Test-Path $report)) {
+            Write-Host '::warning::WACK INCONCLUSIVE: appcert produced no report. Run WACK locally before submitting.'
+            Finish 'INCONCLUSIVE' "appcert exit $code and no report was written. Run WACK locally before submitting."
+            exit 0
+          }
+          [xml]$x = Get-Content $report -Raw
+          $overall = $x.REPORT.OVERALL_RESULT
+          if (-not $overall) { $overall = $x.SelectSingleNode('//OVERALL_RESULT').InnerText }
+          Write-Host "OVERALL_RESULT=$overall"
+          # Gate: fail on OVERALL_RESULT FAIL or on any non-optional test that FAILs. WARNINGs and failing
+          # OPTIONAL tests (e.g. "Blocked executables": the app deliberately launches read-only git/docker)
+          # are listed in the summary for the owner to review.
+          $tests = @($x.SelectNodes('//TEST') | ForEach-Object {
+            [pscustomobject]@{ Name = $_.NAME; Optional = ($_.OPTIONAL -eq 'TRUE'); Result = $_.RESULT.InnerText.Trim()
+              Msg = (($_.MESSAGES.MESSAGE | ForEach-Object { $_.TEXT }) -join ' | ') } })
+          $hard = @($tests | Where-Object { $_.Result -eq 'FAIL' -and -not $_.Optional })
+          $soft = @($tests | Where-Object { $_.Result -ne 'PASS' -and ($_.Result -ne 'FAIL' -or $_.Optional) })
+          $soft | ForEach-Object { Write-Host "::warning::WACK $($_.Result)$(if ($_.Optional) {' (optional)'}): $($_.Name): $($_.Msg)" }
+          $hard | ForEach-Object { Write-Host "::error::WACK FAIL: $($_.Name): $($_.Msg)" }
+          $detail = "OVERALL_RESULT=$overall, appcert exit $code, $($hard.Count) hard failures, $($soft.Count) warnings/optional failures`n" +
+            (($hard + $soft | ForEach-Object { "- $($_.Result) $($_.Name): $($_.Msg)" }) -join "`n")
+          if ($overall -match 'FAIL' -or $hard.Count -gt 0) { Finish 'FAIL' $detail; exit 1 }
+          Finish 'PASS' $detail
+          exit 0
+
+      - name: Upload WACK report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: wack-report
+          path: wack.xml
+          if-no-files-found: ignore

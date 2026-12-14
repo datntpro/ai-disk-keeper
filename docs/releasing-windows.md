@@ -75,3 +75,36 @@ timestamp URL> /td sha256`. The planned secrets (names referenced by the `Prefli
 
 Until both are present the workflow stays on the unsigned/draft path. See `docs/windows-port-plan.md` §2.10
 for the signing and distribution mapping from macOS.
+
+## 7. Microsoft Store package (MSIX)
+
+The Store build is a separate path in [`.github/workflows/store-windows.yml`](../.github/workflows/store-windows.yml);
+the default unpackaged build, `ci-windows.yml` and the zip release are unchanged.
+
+- **Triggers**: pull requests touching `windows/**`, manual dispatch, and tags `win-vX.Y.Z` (no secrets).
+- **Identity** (reserved in Partner Center, never change): `NCB.AIDiskKeeper`, publisher
+  `CN=FD073B58-EDFF-4E30-90AD-1D2F33D9407C`, PFN `NCB.AIDiskKeeper_4rwz43agksg60`. Manifest:
+  `windows/src/DiskKeeperApp/Package.appxmanifest` (Windows 1.0.1 = MSIX `1.0.1.0`; the 4th part must be `0`,
+  CI stamps it from the tag and rejects anything else). Resources en-US + vi-VN; the only capability is
+  `runFullTrust`.
+- **Build flags**: `-p:WindowsPackageType=MSIX -p:EnableMsixTooling=true -p:GenerateAppxPackageOnBuild=true
+  -p:UapAppxPackageBuildMode=StoreUpload -p:AppxPackageSigningEnabled=false -p:AppxBundle=Always
+  -p:AppxBundlePlatforms=x64 -p:WindowsAppSDKSelfContained=false`. The package depends on the Windows App
+  Runtime framework package, which the Store installs. x64 only (runs emulated on Arm).
+- **Output**: the `store-msixupload` artifact (`*.msixupload`, unsigned; the Store signs it) and
+  `store-msix-unsigned` (the bare unsigned `.msix`, which Partner Center also accepts). A single-project MSIX
+  build produces no bundle (`AppxBundle` has no effect), so CI zips the `.msix` and its symbols into the
+  `.msixupload` itself, and asserts the `.msix` has no `AppxSignature.p7x`. Upload one of them in Partner
+  Center -> Packages.
+- **Smoke job**: signs a *copy* of the `.msix` with an ephemeral self-signed certificate (same subject, never
+  uploaded), installs it, checks the PFN, launches it for 20 s (on the runner's normal profile), runs a helper
+  inside the package identity (a new file must land in the package LocalCache, which proves package context,
+  and a pre-existing real `%LOCALAPPDATA%` file sent to the Recycle Bin must be gone), uninstalls, then runs
+  WACK on the signed package file. The step fails when `wack.xml` says `OVERALL_RESULT` FAIL, and reports
+  **INCONCLUSIVE** (warning + job summary) if `appcert` cannot run or writes no report. The report is the
+  `wack-report` artifact.
+- **WACK**: **run WACK locally before submitting** (Windows App Cert Kit on a real Windows 10/11 machine, on the
+  `.msix`), because the hosted runner is not a reliable WACK host.
+- **Guard**: the build fails on `RmShutdown`, `Process.Kill`, `requireAdministrator` or `runas` under `windows/src`.
+- **Assets**: `windows/src/DiskKeeperApp/Assets/*.png` are rendered from `Packaging/Icon/strata-mark.svg` by
+  `windows/tools/render-msix-assets.sh` (needs `rsvg-convert`) and committed.
