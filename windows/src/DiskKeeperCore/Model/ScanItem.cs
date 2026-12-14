@@ -36,6 +36,16 @@ public sealed class ScanItem : IJsonOnDeserialized
     /// <summary>Bytes that deleting this item would really free (null = unknown). Never above <see cref="SizeAllocated"/>. Information only.</summary>
     [JsonPropertyName("reclaimableBytes")] public long? ReclaimableBytes { get; set; }
     [JsonPropertyName("reclaimIsEstimate")] public bool ReclaimIsEstimate { get; set; }
+    /// <summary>
+    /// Bytes this item contributes to totals (null = <see cref="SizeAllocated"/>). Ollama blobs shared by several
+    /// models are counted once, on the first model by name; the row keeps the full <see cref="SizeAllocated"/>.
+    /// </summary>
+    [JsonPropertyName("countedBytes")] public long? CountedBytes { get; set; }
+    /// <summary>Rule explanation by language code ("vi"); empty when the rule has none. <see cref="Explanation"/> is English.</summary>
+    [JsonPropertyName("localizedExplanation")] public Dictionary<string, string> LocalizedExplanation { get; set; } = new();
+
+    /// <summary>The size to add into totals and sidebar sums.</summary>
+    [JsonIgnore] public long CountedSize => Math.Max(0, Math.Min(CountedBytes ?? SizeAllocated, SizeAllocated));
 
     /// <summary>"&lt;ruleID&gt;|&lt;lexically normalized absolute path&gt;".</summary>
     public static string MakeId(string ruleId, string path) => $"{ruleId}|{WindowsPath.Lexical(path)}";
@@ -61,7 +71,9 @@ public sealed class ScanItem : IJsonOnDeserialized
         int? inUsePid = null,
         long? reclaimableBytes = null,
         bool reclaimIsEstimate = false,
-        string? id = null)
+        string? id = null,
+        long? countedBytes = null,
+        IReadOnlyDictionary<string, string>? localizedExplanation = null)
     {
         if (!WindowsPath.IsAbsolute(path))
             throw new ArgumentException("ScanItem requires an absolute path", nameof(path));
@@ -89,6 +101,10 @@ public sealed class ScanItem : IJsonOnDeserialized
             InUsePid = inUsePid,
             ReclaimableBytes = ClampReclaim(reclaimableBytes, sizeAllocated),
             ReclaimIsEstimate = reclaimIsEstimate,
+            CountedBytes = countedBytes,
+            LocalizedExplanation = localizedExplanation is null
+                ? new Dictionary<string, string>()
+                : new Dictionary<string, string>(localizedExplanation),
         };
         return item;
     }
@@ -119,5 +135,6 @@ public sealed class ScanItem : IJsonOnDeserialized
         if (string.IsNullOrEmpty(Id)) Id = MakeId(RuleId, Path);
         Cleanup ??= CleanupMethod.Trash;
         Flags ??= new HashSet<ItemFlag>();
+        LocalizedExplanation ??= new Dictionary<string, string>();
     }
 }

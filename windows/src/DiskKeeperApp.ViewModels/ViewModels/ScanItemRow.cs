@@ -23,7 +23,8 @@ public sealed class ScanItemRow : ObservableObject
         _selection = selection;
         CanSelect = item.IsSelectable;
         IsBulkSelectable = item.IsBulkSelectable;
-        Name = string.IsNullOrEmpty(item.DisplayName) ? item.Path : item.DisplayName;
+        Name = (item.RuleId == CodexSessionName.RuleId ? CodexSessionName.TryFormat(item.Path, s) : null)
+            ?? (string.IsNullOrEmpty(item.DisplayName) ? item.Path : item.DisplayName);
         Path = item.Path;
         ToolDisplay = item.Tool.KnownDisplayName ?? item.Tool.RawValue;
         Category = item.Category;
@@ -33,9 +34,7 @@ public sealed class ScanItemRow : ObservableObject
         TierColorHex = TierPresentation.ColorHex(item.Tier);
         TierGlyph = TierPresentation.Glyph(item.Tier);
         SizeHuman = Bytes.Human(item.SizeAllocated);
-        Explanation = string.IsNullOrWhiteSpace(item.Explanation)
-            ? TierPresentation.ShortExplanation(item.Tier, s)
-            : item.Explanation;
+        Explanation = PickExplanation(item, s);
         Flags = BuildFlags(item, s);
         FlagsText = string.Join(" · ", Flags);
         HasFlags = Flags.Count > 0;
@@ -77,6 +76,17 @@ public sealed class ScanItemRow : ObservableObject
 
     /// <summary>Raises a change on <see cref="IsSelected"/> after the selection was changed in bulk elsewhere.</summary>
     public void NotifySelectionChanged() => OnPropertyChanged(nameof(IsSelected));
+
+    /// <summary>The rule's text in the UI language (e.g. "vi"), falling back to the English text, then the tier blurb.</summary>
+    private static string PickExplanation(ScanItem item, Strings s)
+    {
+        if (s.Language == AppLanguage.Vietnamese
+            && item.LocalizedExplanation.TryGetValue("vi", out var vi) && !string.IsNullOrWhiteSpace(vi))
+            return vi;
+        return string.IsNullOrWhiteSpace(item.Explanation)
+            ? TierPresentation.ShortExplanation(item.Tier, s)
+            : item.Explanation;
+    }
 
     private static IReadOnlyList<string> BuildFlags(ScanItem item, Strings s)
     {

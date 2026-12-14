@@ -79,6 +79,8 @@ public sealed class InUseAdjuster : IItemAdjuster
             inUsePid: inUsePid,
             reclaimableBytes: item.ReclaimableBytes,
             reclaimIsEstimate: item.ReclaimIsEstimate,
-            id: item.Id);
+            id: item.Id,
+            countedBytes: item.CountedBytes,
+            localizedExplanation: item.LocalizedExplanation);
     }
 }

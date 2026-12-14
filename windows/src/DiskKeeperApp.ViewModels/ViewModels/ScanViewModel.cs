@@ -361,7 +361,8 @@ public sealed class ScanViewModel : ObservableObject
         foreach (RiskTier t in Enum.GetValues<RiskTier>()) perTier[t] = 0;
         foreach (var item in _raw)
         {
-            bytes += item.SizeAllocated;
+            // Reclaimable = what can be ticked: Keep-tier and report-only items (e.g. model weights) are left out.
+            if (item.IsSelectable) bytes += item.CountedSize;
             perTier[item.Tier]++;
         }
         TotalsSummary = _s.Format("totals.summary", _raw.Count, Bytes.Human(bytes),
@@ -384,17 +385,17 @@ public sealed class ScanViewModel : ObservableObject
     {
         var result = new List<SidebarGroup>
         {
-            SidebarGroup.All(_s["sidebar.all"], _raw.Count, _raw.Sum(i => i.SizeAllocated)),
+            SidebarGroup.All(_s["sidebar.all"], _raw.Count, _raw.Sum(i => i.CountedSize)),
         };
 
         var byTool = _raw.GroupBy(i => i.Tool)
-            .Select(g => (Tool: g.Key, Count: g.Count(), Bytes: g.Sum(i => i.SizeAllocated)))
+            .Select(g => (Tool: g.Key, Count: g.Count(), Bytes: g.Sum(i => i.CountedSize)))
             .OrderByDescending(x => x.Bytes).ThenBy(x => x.Tool.RawValue, StringComparer.Ordinal);
         foreach (var g in byTool)
             result.Add(SidebarGroup.ForTool(g.Tool, g.Tool.KnownDisplayName ?? g.Tool.RawValue, g.Count, g.Bytes));
 
         var byCategory = _raw.GroupBy(i => i.Category)
-            .Select(g => (Category: g.Key, Count: g.Count(), Bytes: g.Sum(i => i.SizeAllocated)))
+            .Select(g => (Category: g.Key, Count: g.Count(), Bytes: g.Sum(i => i.CountedSize)))
             .OrderByDescending(x => x.Bytes).ThenBy(x => (int)x.Category);
         foreach (var g in byCategory)
             result.Add(SidebarGroup.ForCategory(g.Category, _s[CategoryPresentation.Key(g.Category)], g.Count, g.Bytes));

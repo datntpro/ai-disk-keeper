@@ -122,7 +122,7 @@ public sealed class ScanEngine
                         else if (!_context.Guard.Check(im.Item.Path).IsAllowed) break;
                         if (!claims.Claim(im.Item.Path)) break; // overlaps an accepted item: first wins
                         items.Add(im.Item);
-                        bytesFound += im.Item.SizeAllocated;
+                        bytesFound += im.Item.CountedSize;
                         yield return new ScanItemFound(im.Item);
                         break;
                     case WarnMsg wm:

@@ -46,7 +46,7 @@ public static class ItemCategoryExtensions
         ItemCategory.Worktree => "Worktrees",
         ItemCategory.BuildArtifact => "Build artifacts",
         ItemCategory.ModelWeights => "Model weights",
-        ItemCategory.SystemJunk => "System junk",
+        ItemCategory.SystemJunk => "Temporary files",
         ItemCategory.Docker => "Docker",
         ItemCategory.LargeFile => "Large files",
         ItemCategory.Duplicate => "Duplicates",
