@@ -17,12 +17,13 @@ public enum MaintenanceAction: String, CaseIterable, Sendable, Codable {
     public var shellCommand: String {
         switch self {
         case .flushDNS: "/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder"
-        case .reindexSpotlight: "/usr/sbin/mdutil -E /"
+        case .reindexSpotlight: "/usr/bin/mdutil -E /"
         }
     }
 
-    /// The same command for pasting into Terminal.
-    public var copyCommand: String { "sudo " + shellCommand }
+    /// The same command for pasting into Terminal. `sudo /bin/sh -c '…'` so every step (not just the first) runs as root,
+    /// exactly like the administrator prompt. Safe to single-quote: the commands contain no quote characters (tested).
+    public var copyCommand: String { "sudo /bin/sh -c '" + shellCommand + "'" }
 
     /// The one AppleScript that runs `shellCommand` through the macOS administrator prompt. Fixed text per action.
     var appleScript: String { "do shell script \"" + shellCommand + "\" with administrator privileges" }
@@ -69,7 +70,7 @@ public struct MaintenanceRunner: Sendable {
             if r.timedOut { outcome = .timedOut }
             else if r.exitStatus == 0 { outcome = .succeeded }
             // osascript reports a dismissed password prompt as error -128 "User canceled."
-            else if r.stderrTail.contains("-128") { outcome = .cancelled }
+            else if r.stderrTail.contains("(-128)") { outcome = .cancelled }
             else { outcome = .failed(exitStatus: r.exitStatus, message: String(r.stderrTail.suffix(300))) }
         } catch is CancellationError {
             try? await audit.appendMaintenanceEvent(record("result", "cancelled"))

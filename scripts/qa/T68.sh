@@ -20,7 +20,7 @@ case "${1:-}" in
     ;;
   dns-check)
     echo "/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder"
-    echo "/usr/sbin/mdutil -E /"
+    echo "/usr/bin/mdutil -E /"
     ;;
   *) echo "usage: $0 battery|audit|dns-check" >&2; exit 2 ;;
 esac

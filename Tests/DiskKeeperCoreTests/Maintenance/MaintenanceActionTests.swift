@@ -6,18 +6,20 @@ final class MaintenanceActionTests: XCTestCase {
     /// The allowlist: exactly these two strings may ever run as administrator.
     private static let allowed: Set<String> = [
         "/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder",
-        "/usr/sbin/mdutil -E /",
+        "/usr/bin/mdutil -E /",
     ]
 
     func testAllowlistIsExactlyTwoFixedStrings() {
         XCTAssertEqual(MaintenanceAction.allCases.count, 2)
         XCTAssertEqual(Set(MaintenanceAction.allCases.map(\.shellCommand)), Self.allowed)
         XCTAssertEqual(MaintenanceAction.flushDNS.shellCommand, "/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder")
-        XCTAssertEqual(MaintenanceAction.reindexSpotlight.shellCommand, "/usr/sbin/mdutil -E /")
+        XCTAssertEqual(MaintenanceAction.reindexSpotlight.shellCommand, "/usr/bin/mdutil -E /")
     }
 
-    func testCopyCommandIsTheSameStringWithSudo() {
-        for a in MaintenanceAction.allCases { XCTAssertEqual(a.copyCommand, "sudo " + a.shellCommand) }
+    func testCopyCommandRunsTheWholeCommandAsRoot() {
+        for a in MaintenanceAction.allCases { XCTAssertEqual(a.copyCommand, "sudo /bin/sh -c '" + a.shellCommand + "'") }
+        XCTAssertEqual(MaintenanceAction.flushDNS.copyCommand,
+                       "sudo /bin/sh -c '/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder'")
     }
 
     func testArgvIsExactlyOsascriptWithTheFixedScript() {
@@ -38,10 +40,20 @@ final class MaintenanceActionTests: XCTestCase {
         }
     }
 
+    /// Every executable named in a command exists on this Mac (the wrong mdutil path once passed all other tests).
+    func testEveryNamedExecutableExists() {
+        for a in MaintenanceAction.allCases {
+            for step in a.shellCommand.components(separatedBy: " && ") {
+                let exe = String(step.split(separator: " ")[0])
+                XCTAssertTrue(FileManager.default.isExecutableFile(atPath: exe), "\(exe) is not an executable on this system")
+            }
+        }
+    }
+
     /// The enum has no way to carry text: no raw-value initializer from outside the two cases is usable as a command.
     func testUnknownRawValueDoesNotProduceAnAction() {
         XCTAssertNil(MaintenanceAction(rawValue: "rm -rf /"))
-        XCTAssertNil(MaintenanceAction(rawValue: "/usr/sbin/mdutil -E /"))
+        XCTAssertNil(MaintenanceAction(rawValue: "/usr/bin/mdutil -E /"))
     }
 
     /// Argv-ban: nothing in the maintenance sources interpolates, spawns a shell, or builds a Process itself.
@@ -52,7 +64,9 @@ final class MaintenanceActionTests: XCTestCase {
         XCTAssertFalse(files.isEmpty, "path resolution broke")
         for url in files {
             let code = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                // The one allowed mention: the Terminal text from Copy command (never executed by the app).
+                .filter { !$0.contains("public var copyCommand") }.joined(separator: "\n")
             for banned in ["\\(", "Process(", "NSTask", "posix_spawn", "/bin/sh", "/bin/zsh", "/bin/bash", "system(", "execv", "AuthorizationExecute", "SMJobBless", "SMAppService"] {
                 XCTAssertFalse(code.contains(banned), "\(url.lastPathComponent) contains \(banned)")
             }

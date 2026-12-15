@@ -11324,7 +11324,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hai thao tác tùy chọn cho những sự cố cụ thể. Mỗi thao tác chạy một lệnh cố định sau khi bạn xác nhận, và macOS sẽ hỏi mật khẩu quản trị viên. Không có gì tự chạy, và mỗi lần chạy đều được ghi vào nhật ký kiểm tra."
+            "value" : "Hai thao tác tùy chọn cho những sự cố cụ thể. Mỗi thao tác chạy một lệnh cố định sau khi bạn xác nhận, và macOS sẽ hỏi mật khẩu quản trị viên. Không có gì tự chạy, và mỗi lần chạy đều được ghi vào nhật ký thao tác."
           }
         }
       }
@@ -11340,7 +11340,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Không ghi được nhật ký kiểm tra nên không có gì được chạy."
+            "value" : "Không ghi được nhật ký thao tác nên không có gì được chạy."
           }
         }
       }

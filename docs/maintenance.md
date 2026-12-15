@@ -9,11 +9,11 @@
 | Action | Runs as administrator |
 |---|---|
 | Flush DNS cache | `/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder` |
-| Rebuild Spotlight index | `/usr/sbin/mdutil -E /` |
+| Rebuild Spotlight index | `/usr/bin/mdutil -E /` |
 
 - A closed two-case enum: no initializer from text, no associated values, no argument of any kind. There is no user-controlled argv and nothing is interpolated.
 - The only process ever started is `/usr/bin/osascript -e 'do shell script "<fixed command>" with administrator privileges'`, so macOS shows its own password prompt. No privileged helper, no `SMAppService`/`SMJobBless`, no stored credentials.
-- UI: Run… → confirm sheet (shows the exact command) → prompt. "Copy command" puts `sudo <command>` on the pasteboard instead.
+- UI: Run… → confirm sheet (shows the exact command) → prompt. "Copy command" puts `sudo /bin/sh -c '<command>'` on the pasteboard instead.
 - Audit: `kind: "maintenance"` lines in `audit.jsonl`: an `intent` line is written *before* the prompt (if it cannot be written, nothing runs), then a `result` line (`succeeded`, `cancelled`, `failed`, `timedOut`) sharing a `flowID`. History ignores them for now.
 
 Tests pin it: `MaintenanceActionTests` (allowlist is exactly two strings; argv is exactly `["-e", <fixed script>]`; a source scan bans interpolation, `Process(`, shells and helper APIs in the `Maintenance` folder), `MaintenanceRunnerTests` (fake runner, audit order, cancel, audit failure blocks the run), `MaintenanceModelTests` (nothing runs before the confirm button; Copy runs nothing).

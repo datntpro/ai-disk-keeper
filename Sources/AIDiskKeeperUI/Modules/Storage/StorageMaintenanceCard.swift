@@ -53,12 +53,13 @@ private struct MaintenanceSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ADKTheme.Spacing.md) {
             Text(MaintenanceCopy.confirmTitle(action)).font(.title3.weight(.semibold))
-            Text(MaintenanceCopy.about(action)).foregroundStyle(.adkText2)
+            Text(MaintenanceCopy.about(action)).foregroundStyle(.adkText2).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(MaintenanceCopy.commandLabel).font(.caption).foregroundStyle(.adkText3)
                 Text(verbatim: action.shellCommand).font(.callout.monospaced()).textSelection(.enabled)
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
             }
-            Text(MaintenanceCopy.passwordNote).font(.caption).foregroundStyle(.adkText2)
+            Text(MaintenanceCopy.passwordNote).font(.caption).foregroundStyle(.adkText2).fixedSize(horizontal: false, vertical: true)
             footer
         }
         .padding(ADKTheme.Spacing.lg)
@@ -88,7 +89,7 @@ private struct MaintenanceSheet: View {
 
     private func result(_ text: String) -> some View {
         HStack {
-            Text(text)
+            Text(text).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button(MaintenanceCopy.close) { model.dismissResult() }.keyboardShortcut(.defaultAction)
         }
