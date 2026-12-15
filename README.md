@@ -26,6 +26,16 @@ preview first, writes an audit log, and never touches credentials, auth or confi
 
 > **Free public beta.** Some planned features are labeled **Pro — free during beta**.
 
+**With Homebrew:**
+
+```sh
+brew install --cask 1vision-work/tap/ai-disk-keeper
+```
+
+Update with `brew upgrade --cask ai-disk-keeper`; remove with `brew uninstall --cask ai-disk-keeper` (add `--zap` to also delete its settings and history). Then continue at step 4 below. The cask lives in [1vision-work/homebrew-tap](https://github.com/1vision-work/homebrew-tap) and installs the same signed, notarized DMG as below.
+
+**Or download the DMG:**
+
 1. Download the DMG (`AI-Disk-Keeper-<version>.dmg`; this name must match `scripts/release-local.sh`) from the [Releases](https://github.com/datntpro/ai-disk-keeper/releases) page.
 2. Open the DMG and drag **AI Disk Keeper** into **Applications**. Eject the DMG.
 3. **First open (Gatekeeper):** if macOS says the app can't be verified, Control-click (right-click) the app → **Open** → **Open**.
