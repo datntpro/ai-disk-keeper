@@ -20377,6 +20377,22 @@
         }
       }
     },
+    "storage.trash.emptyInFinder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To empty a Trash, use Finder (File ▸ Empty Trash). This app never deletes Trash contents."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Để dọn một Thùng rác, hãy dùng Finder (Tệp ▸ Dọn sạch Thùng rác). Ứng dụng này không bao giờ xóa nội dung Thùng rác."
+          }
+        }
+      }
+    },
     "storage.trash.grantFDA" : {
       "localizations" : {
         "en" : {
@@ -20469,6 +20485,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không đo được Thùng rác (%@)."
+          }
+        }
+      }
+    },
+    "storage.trash.volumeRow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@ · %@ items"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@: %@ · %@ mục"
+          }
+        }
+      }
+    },
+    "storage.trash.volumeUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@: %@"
           }
         }
       }
