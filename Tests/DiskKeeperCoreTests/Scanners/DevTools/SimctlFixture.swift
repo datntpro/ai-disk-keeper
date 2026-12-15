@@ -48,13 +48,20 @@ final class SimctlFixture {
 
     /// Writes the fake xcrun: logs argv (one line per call), prints `listJSON` for `list`, and for `delete`
     /// removes the folder when `deletes` is true.
-    func installXcrun(listJSON: String, deletes: Bool = true, listExit: Int = 0, extra: String = "") throws {
+    func installXcrun(listJSON: String, deletes: Bool = true, listExit: Int = 0, extra: String = "",
+                      runtimeJSON: String = "{}", runtimeDeletes: Bool = true) throws {
         let json = home.abs("$TMP/list.json")
         try listJSON.write(toFile: json, atomically: true, encoding: .utf8)
+        let rjson = home.abs("$TMP/runtimes.json")
+        try runtimeJSON.write(toFile: rjson, atomically: true, encoding: .utf8)
         let body = """
         touch '\(marker)'
         echo "$@" >> '\(log)'
         \(extra)
+        case "$1 $2 $3" in
+          "simctl runtime list") cat '\(rjson)'; exit 0 ;;
+          "simctl runtime delete") \(runtimeDeletes ? "echo '{}' > '\(rjson)'" : "true"); exit 0 ;;
+        esac
         case "$1 $2" in
           "simctl list") cat '\(json)'; exit \(listExit) ;;
           "simctl delete") \(deletes ? "rm -rf '\(devices)'/\"$3\"" : "true"); exit 0 ;;
@@ -73,6 +80,27 @@ final class SimctlFixture {
         ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }
     var launched: Bool { FileManager.default.fileExists(atPath: marker) }
+
+    static let runtimeA = "11111111-AAAA-4AAA-8AAA-AAAAAAAAAAAA"
+    static let runtimeB = "22222222-BBBB-4BBB-8BBB-BBBBBBBBBBBB"
+
+    /// `simctl runtime list -j` output for (identifier, runtimeIdentifier, version, deletable, kind).
+    func runtimeJSON(_ rows: [(id: String, runtime: String, version: String, deletable: Bool, kind: String)]) -> String {
+        let body = rows.map { r in
+            ##""\##(r.id)":{"identifier":"\##(r.id)","runtimeIdentifier":"\##(r.runtime)","platformIdentifier":"com.apple.platform.iphonesimulator","version":"\##(r.version)","build":"21F79","sizeBytes":7000000000,"deletable":\##(r.deletable),"kind":"\##(r.kind)","state":"Ready"}"##
+        }
+        return "{" + body.joined(separator: ",") + "}"
+    }
+
+    func runtimeScanner() -> SimulatorRuntimeScanner {
+        SimulatorRuntimeScanner(candidates: [xcrun], developer: developer)
+    }
+
+    func runtimeScan() async throws -> (items: [ScanItem], warnings: [ScanWarning]) {
+        let c = ItemCollector()
+        try await runtimeScanner().scan(context: try context(), sink: c.sink)
+        return (await c.items, await c.warnings)
+    }
 
     func scanner() -> UnavailableSimulatorScanner {
         UnavailableSimulatorScanner(devicesRoot: devices, candidates: [xcrun], developer: developer)

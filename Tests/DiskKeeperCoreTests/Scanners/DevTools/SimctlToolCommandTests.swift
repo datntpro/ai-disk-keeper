@@ -75,12 +75,14 @@ final class SimctlToolCommandTests: XCTestCase {
         if case .success = fx.registry().match(fx.item(F.udidA, args: args), environment: fx.env) { XCTFail("read spec ran as cleanup") }
     }
 
-    func testBuiltInRegistryHasExactlyTheTwoSpecsAndNoForbiddenWords() {
+    func testBuiltInRegistryHasExactlyTheFiveSpecsAndNoForbiddenWords() {
         let specs = ToolCommandRegistry.builtIn.specs.filter { $0.command == "xcrun" }
-        XCTAssertEqual(Set(specs.map(\.id)), ["simctl.list.unavailable", "simctl.delete"])
-        XCTAssertEqual(specs.filter(\.isDestructive).count, 1)
+        XCTAssertEqual(Set(specs.map(\.id)), [
+            "simctl.list.unavailable", "simctl.delete", "simctl.list.devices", "simctl.runtime.list", "simctl.runtime.delete",
+        ])
+        XCTAssertEqual(Set(specs.filter(\.isDestructive).map(\.id)), ["simctl.delete", "simctl.runtime.delete"])
         XCTAssertFalse(ToolCommandRegistry.builtIn.specs.contains { $0.command == "brew" })
-        let forbidden: Set<String> = ["erase", "all", "shutdown", "boot", "runtime", "--set", "-f", "--force"]
+        let forbidden: Set<String> = ["erase", "all", "shutdown", "boot", "--all", "--set", "-f", "--force"]
         for spec in specs {
             for case .literal(let s) in spec.template {
                 XCTAssertFalse(forbidden.contains(s), "forbidden literal \(s)")

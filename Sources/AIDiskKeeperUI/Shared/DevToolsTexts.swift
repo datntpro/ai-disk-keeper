@@ -1,11 +1,45 @@
 import DiskKeeperCore
 import Foundation
+import os
 
 /// Wording for the unavailable-simulator items (a code scanner, so not in the rule JSON).
 enum DevToolsTexts: Sendable {
     nonisolated static func text(for item: ScanItem) -> ScannerTexts.Text? {
-        guard item.ruleID == "tool.devtools.simulator.unavailable" else { return nil }
-        return ScannerTexts.Text(name: nil, explanation: explanation(runtime: runtime(of: item)))
+        switch item.ruleID {
+        case "tool.devtools.simulator.unavailable":
+            return ScannerTexts.Text(name: nil, explanation: explanation(runtime: runtime(of: item)))
+        case SimctlToolCommands.runtimeRuleID:
+            return runtimeText(for: item)
+        case "system.ios-backups":
+            return backupText(for: item)
+        default:
+            return nil
+        }
+    }
+
+    /// `iOS 17.5 (21F79) simulator runtime` -> the name and a plain explanation; a running simulator means Keep.
+    nonisolated private static func runtimeText(for item: ScanItem) -> ScannerTexts.Text {
+        let label = item.displayName.replacingOccurrences(of: " simulator runtime", with: "")
+        let name = loc("devtools.runtime.name", "\(label) simulator runtime")
+        let explanation = item.tier == .keep
+            ? loc("devtools.runtime.inUse", "A simulator that uses \(label) is running, so this runtime is kept.")
+            : loc("devtools.runtime.explain",
+                  "The simulator runtime for \(label). Removing it frees the download. Simulators that use it can't start until you download it again in Xcode.")
+        return ScannerTexts.Text(name: name, explanation: explanation)
+    }
+
+    /// Finder backups: the device name, model and date from the backup's own Info.plist; the folder name when unreadable.
+    nonisolated private static func backupText(for item: ScanItem) -> ScannerTexts.Text? {
+        guard let info = BackupLabels.info(for: item.path) else { return nil }
+        let name = info.productName.map { "\(info.deviceName) (\($0))" } ?? info.deviceName
+        let date = info.lastBackupDate.map { $0.formatted(date: .abbreviated, time: .omitted) }
+            ?? loc("devtools.backup.unknownDate", "an unknown date")
+        let base = loc("devtools.backup.explain",
+                       "A Finder backup of \(info.deviceName), last made \(date). Deleting it means you can't restore the device to this backup. If it's your only backup, keep it. Never marked Safe.")
+        let explanation = info.isEncrypted == true
+            ? base + " " + loc("devtools.backup.encrypted", "This backup is encrypted, so it also holds saved passwords. You need its password to restore it.")
+            : base
+        return ScannerTexts.Text(name: name, explanation: explanation)
     }
 
     /// The runtime in `Name (iOS 17.5)`; empty when the name has no suffix.
@@ -17,5 +51,17 @@ enum DevToolsTexts: Sendable {
     nonisolated static func explanation(runtime: String) -> String {
         loc("devtools.simulator.explain",
             "A simulator for \(runtime), which is no longer installed, so it can't start. Deleting it with simctl removes the device and the apps and data inside it.")
+    }
+}
+
+/// One read of a backup's plists per folder; rows ask for their label many times.
+enum BackupLabels: Sendable {
+    private static let cache = OSAllocatedUnfairLock(initialState: [String: DeviceBackupInfo?]())
+
+    nonisolated static func info(for path: String) -> DeviceBackupInfo? {
+        if let hit = cache.withLock({ $0[path] }) { return hit }
+        let info = DeviceBackupReader.read(folder: path)
+        cache.withLock { $0[path] = .some(info) }
+        return info
     }
 }
