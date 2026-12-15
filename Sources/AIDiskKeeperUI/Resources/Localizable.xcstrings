@@ -507,7 +507,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ứng dụng từ Mac App Store. Được chuyển vào Thùng rác; có thể xem cả các tệp còn sót lại."
           }
         }
@@ -523,7 +523,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Thuộc macOS hoặc phần mềm của Apple. Chỉ hiển thị dung lượng; không thể gỡ ở đây."
           }
         }
@@ -539,7 +539,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ứng dụng này không có bundle identifier. Chỉ hiển thị dung lượng."
           }
         }
@@ -555,7 +555,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cài cho mọi người dùng (không thuộc về bạn). Hãy gỡ trong Finder; có thể cần mật khẩu quản trị viên."
           }
         }
@@ -571,7 +571,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nằm trong thư mục con của Applications (thư mục bộ ứng dụng hoặc nhà phát hành). Chỉ hiển thị dung lượng."
           }
         }
@@ -587,7 +587,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Liên kết tới ứng dụng lưu ở nơi khác. Chỉ hiển thị dung lượng."
           }
         }
@@ -603,7 +603,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nằm trên ổ hệ thống được bảo vệ. Chỉ hiển thị dung lượng."
           }
         }
@@ -619,7 +619,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Được chuyển vào Thùng rác; có thể xem cả các tệp còn sót lại."
           }
         }
@@ -2749,7 +2749,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Số liệu là dung lượng mỗi mô-đun có thể giải phóng; Mô hình & Docker hiển thị dung lượng đang dùng"
           }
         }
@@ -4699,7 +4699,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Chưa dọn mục nào"
           }
         }
@@ -5551,7 +5551,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Phiên Codex · %@"
           }
         }
@@ -7695,7 +7695,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ứng dụng đang chạy nên mục này đã được giữ nguyên."
           }
         }
@@ -7711,7 +7711,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Không xác định được ứng dụng có đang chạy hay không nên mục này đã được giữ nguyên."
           }
         }
@@ -7727,7 +7727,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mục này chứa tệp được bảo vệ nên đã được giữ nguyên."
           }
         }
@@ -7743,7 +7743,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Có tiến trình đang dùng mục này nên đã được giữ nguyên."
           }
         }
@@ -7759,7 +7759,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đây là một trong các phiên mới nhất nên được giữ nguyên, không nén."
           }
         }
@@ -7775,7 +7775,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cách dọn này chưa được hỗ trợ."
           }
         }
@@ -7791,7 +7791,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Vị trí này được bảo vệ nên đã được giữ nguyên."
           }
         }
@@ -7807,7 +7807,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Không đo lại được dung lượng mục này nên đã được giữ nguyên."
           }
         }
@@ -7823,7 +7823,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Một thư mục cha là liên kết tượng trưng nên mục này đã được giữ nguyên."
           }
         }
@@ -7839,7 +7839,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Phiên này quá mới để nén."
           }
         }
@@ -7855,7 +7855,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Công cụ cần để dọn mục này chưa chạy."
           }
         }
@@ -7871,7 +7871,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Công cụ từ chối xóa mục này nên đã được giữ nguyên."
           }
         }
@@ -7887,7 +7887,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Không tìm thấy công cụ cần để dọn mục này hoặc công cụ không an toàn để chạy."
           }
         }
@@ -7903,7 +7903,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Worktree không còn an toàn để dọn nên đã được giữ nguyên."
           }
         }
@@ -12125,7 +12125,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "transformers (cache cũ)"
           }
         }
@@ -22323,7 +22323,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Có thay đổi chưa commit"
           }
         }
@@ -22339,7 +22339,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Có commit chưa được lưu ở nơi khác"
           }
         }
@@ -22355,7 +22355,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mới được dùng gần đây"
           }
         }
@@ -22371,7 +22371,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Có tệp bí mật hoặc dữ liệu bị git bỏ qua"
           }
         }
@@ -22387,7 +22387,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đang có tiến trình chạy ở đây"
           }
         }
@@ -22403,7 +22403,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Là bản checkout chính"
           }
         }
@@ -22419,7 +22419,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Còn việc chưa xong"
           }
         }
@@ -23001,7 +23001,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hoạt động gần nhất %@"
           }
         }
@@ -23275,7 +23275,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hoạt động gần nhất %@"
           }
         }
