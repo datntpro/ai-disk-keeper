@@ -143,14 +143,19 @@ final class GeneralJunkRulesTests: XCTestCase {
     func testAppLogsSkipAppleCrashReportsAndAIToolLogs() async throws {
         let f = try FixtureHome()
         for n in ["DiagnosticReports", "CrashReporter", "com.apple.xpc.launchd", "Apple Pay", "AppleSetupAssistant",
-                  "CoreSimulator", "Claude", "Cursor", "Windsurf", "Kiro", "kirocrew-desktop", "Antigravity", "orca",
-                  "Codex", "AIDiskKeeper", "DiskKeeper", "com.anthropic.x", "com.exafunction.windsurf",
-                  "com.todesktop.230313mzl4w4u92"] {
+                  "Assistant", "Baseband", "PhotosSearch.aapbz", "PhotosUpgrade.aapbz", "PrivacyPreservingMeasurement",
+                  "SiriTTSService", "MobileDevice",
+                  "Claude", "Cursor", "Windsurf", "Kiro", "kirocrew-desktop", "Antigravity", "orca",
+                  "Codex", "AIDiskKeeper", "DiskKeeper"] {
             try make(f, "Library/Logs/\(n)", days: 90)
         }
+        try f.file("Library/Logs/fsck_hfs.log", modified: ago(days: 90))
+        try f.file("Library/Logs/fsck_apfs.log", modified: ago(days: 90))
         try make(f, "Library/Logs/Zoom", days: 90)
+        try make(f, "Library/Logs/Cloudflare WARP", days: 90)
         let r = try await run(f)
-        XCTAssertEqual(r.items.map(\.path), [f.abs("Library/Logs/Zoom")])
+        XCTAssertEqual(r.items.map(\.path).sorted(), [f.abs("Library/Logs/Cloudflare WARP"), f.abs("Library/Logs/Zoom")])
+        XCTAssertFalse(r.items.contains { $0.path.contains("aapbz") || $0.path.contains("fsck_") })
     }
 
     func testEveryAIToolLogsRuleIsExcludedFromGenericLogs() throws {
@@ -236,5 +241,9 @@ final class GeneralJunkRulesTests: XCTestCase {
         let ids = result.allRules.map(\.rule.id)
         XCTAssertEqual(ids.count, Set(ids).count, "rule ids must be unique")
         XCTAssertTrue(ids.contains("general.app-logs"))
+    }
+
+    func testToolHasADisplayName() {
+        XCTAssertEqual(ToolID(rawValue: "general").knownDisplayName, "General cleanup")
     }
 }

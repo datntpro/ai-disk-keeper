@@ -93,6 +93,7 @@ public struct ToolID: RawRepresentable, Codable, Sendable, Hashable, Comparable,
         case "git": "Git"
         case "system": "System"
         case "build-caches": "Build caches"
+        case "general": "General cleanup"
         case "files": "Your files"
         case "apps": "Applications"
         default: nil

@@ -459,21 +459,21 @@
         "type": "any",
         "exclude": [
           "DiagnosticReports",
-          "CrashReporter",
-          "com.apple.*",
-          "Apple*",
-          "Claude*",
-          "com.anthropic.*",
-          "Cursor",
+          "Crash*",
+          "*apple*",
+          "Assistant",
+          "Baseband",
+          "Privacy*",
+          "Siri*",
+          "Photos*",
+          "fsck_*",
+          "MobileDevice*",
+          "C[lou][adr]*",
           "Windsurf",
           "*kiro*",
           "Antigravity",
           "orca",
-          "Codex",
-          "*DiskKeeper*",
-          "CoreSimulator",
-          "com.exafunction.*",
-          "com.todesktop.*"
+          "*DiskKeeper*"
         ]
       },
       "tier": "keep",
@@ -485,11 +485,11 @@
           "tier": "safe"
         }
       ],
-      "explanation": "Regenerable: diagnostic logs an app wrote to its own item in your Logs folder. Apps write new logs as they run. Only items not changed for more than 7 days are offered. Apple's own logs, crash reports and the logs of the AI tools handled by their own rules are not listed here.",
+      "explanation": "Regenerable: diagnostic logs an app wrote to its own item in your Logs folder. Apps write new logs as they run. Only items not changed for more than 7 days are offered. Logs that macOS and Apple apps write, crash reports and the logs of the AI tools handled by their own rules are not listed here.",
       "localized": {
         "vi": {
           "title": "Nhật ký ứng dụng",
-          "explanation": "Tạo lại được: nhật ký chẩn đoán mà ứng dụng ghi vào mục riêng trong thư mục Logs của bạn. Ứng dụng sẽ ghi nhật ký mới khi chạy. Chỉ những mục không thay đổi trong hơn 7 ngày mới được đề xuất. Nhật ký của Apple, báo cáo sự cố và nhật ký của các công cụ AI đã có quy tắc riêng không nằm trong danh sách này."
+          "explanation": "Tạo lại được: nhật ký chẩn đoán mà ứng dụng ghi vào mục riêng trong thư mục Logs của bạn. Ứng dụng sẽ ghi nhật ký mới khi chạy. Chỉ những mục không thay đổi trong hơn 7 ngày mới được đề xuất. Nhật ký do macOS và các ứng dụng của Apple ghi, báo cáo sự cố và nhật ký của các công cụ AI đã có quy tắc riêng không nằm trong danh sách này."
         }
       },
       "cleanup": {
@@ -547,11 +547,11 @@
           "tier": "keep"
         }
       ],
-      "explanation": "Regenerable: libraries Maven downloaded for your builds. Maven downloads them again when a project needs them, so the next builds are slower and offline builds fail until then. Your settings.xml, which can hold credentials, is outside this folder and is never touched. Folders changed in the last day are kept.",
+      "explanation": "Regenerable: libraries Maven downloaded for your builds. Maven downloads them again when a project needs them, except libraries you installed locally with `mvn install`, so the next builds are slower and offline builds fail until then. Your settings.xml, which can hold credentials, is outside this folder and is never touched. Folders changed in the last day are kept.",
       "localized": {
         "vi": {
           "title": "Kho Maven",
-          "explanation": "Tạo lại được: các thư viện mà Maven đã tải cho bản dựng của bạn. Maven tải lại khi dự án cần, nên các bản dựng tiếp theo sẽ chậm hơn và bản dựng ngoại tuyến sẽ không thành công cho đến lúc đó. Tệp settings.xml, có thể chứa thông tin đăng nhập, nằm ngoài thư mục này và không bao giờ bị chạm tới. Thư mục thay đổi trong ngày gần nhất được giữ lại."
+          "explanation": "Tạo lại được: các thư viện mà Maven đã tải cho bản dựng của bạn. Maven tải lại khi dự án cần, trừ các thư viện bạn đã cài cục bộ bằng `mvn install`, nên các bản dựng tiếp theo sẽ chậm hơn và bản dựng ngoại tuyến sẽ không thành công cho đến lúc đó. Tệp settings.xml, có thể chứa thông tin đăng nhập, nằm ngoài thư mục này và không bao giờ bị chạm tới. Thư mục thay đổi trong ngày gần nhất được giữ lại."
         }
       },
       "cleanup": {
