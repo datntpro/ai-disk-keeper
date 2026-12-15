@@ -41,3 +41,56 @@ final class TrashInfoTests: XCTestCase {
         do { _ = try await s.measure(); XCTFail() } catch is CancellationError {}
     }
 }
+
+final class ExternalTrashSizerTests: XCTestCase {
+    private func makeRoot() throws -> TemporaryDirectory { try TemporaryDirectory() }
+
+    func testMeasuresPerVolumeTrashForCurrentUser() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/Disk A/.Trashes/501/x", contents: Data(repeating: 1, count: 4096))
+        _ = try tmp.file("Vols/Disk A/.Trashes/502/other", contents: Data(repeating: 1, count: 4096))
+        _ = try tmp.file("Vols/Disk B/data", contents: Data(count: 1))
+        let root = tmp.path("Vols")
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: root, uid: 501) { _ in
+            SizeReport(allocatedBytes: 4096)
+        }
+        let r = try await sizer.measure()
+        XCTAssertEqual(r.count, 1)
+        XCTAssertEqual(r[0].volumeName, "Disk A")
+        XCTAssertEqual(r[0].path, root + "/Disk A/.Trashes/501")
+        XCTAssertEqual(r[0].allocatedBytes, 4096)
+        XCTAssertEqual(r[0].itemCount, 1)
+    }
+
+    func testStartupVolumeSymlinkAndHiddenEntriesSkipped() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/.hidden/.Trashes/501/x", contents: Data(count: 1))
+        try FileManager.default.createDirectory(atPath: tmp.path("Vols"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: tmp.path("Vols/Macintosh HD"), withDestinationPath: "/")
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501) { _ in
+            XCTFail("must not measure"); throw CancellationError()
+        }
+        let r = try await sizer.measure()
+        XCTAssertTrue(r.isEmpty)
+    }
+
+    func testPermissionDeniedBecomesFullDiskAccessState() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/Disk A/.Trashes/501/x", contents: Data(count: 1))
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501) { _ in
+            throw FileSizerError.rootInaccessible(path: "x", errno: EPERM)
+        }
+        let r = try await sizer.measure()
+        XCTAssertEqual(r.first?.state, .needsFullDiskAccess)
+        XCTAssertNil(r.first?.allocatedBytes)
+    }
+
+    func testMissingVolumesRootIsEmpty() async throws {
+        let fx = try FixtureHome()
+        let r = try await ExternalTrashSizer(environment: fx.env, volumesRoot: fx.home + "/nope", uid: 501).measure()
+        XCTAssertTrue(r.isEmpty)
+    }
+}

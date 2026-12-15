@@ -57,7 +57,7 @@ struct StorageView: View {
                     StorageSnapshotsCard(listing: overview.snapshots, openTimeMachine: {
                         NSWorkspace.shared.open(Self.timeMachineSettingsURL)
                     })
-                    StorageTrashCard(trash: overview.trash, openTrash: { NSWorkspace.shared.open(trashURL) },
+                    StorageTrashCard(trash: overview.trash, externalTrashes: overview.externalTrashes, openTrash: { NSWorkspace.shared.open(trashURL) },
                                      grantAccess: { NSWorkspace.shared.open(SystemSettingsLinks.fullDiskAccess) })
                 }
                 .padding(ADKTheme.Spacing.lg)
