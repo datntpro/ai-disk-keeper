@@ -33,6 +33,7 @@ extension ToolID {
         // Rule-family ids that are not brands; never show the raw id.
         case "dev-caches": loc("tool.devCaches", "Dev caches")
         case "build-caches": loc("tool.buildCaches", "Build caches")
+        case "general": loc("tool.general", "General cleanup")
         default: knownDisplayName ?? rawValue
         }
     }
@@ -51,6 +52,7 @@ extension ToolID {
         case "files": "doc"
         case "apps": "app"
         case "dev-caches", "build-caches": "hammer"
+        case "general": "globe"
         default: "wrench.and.screwdriver"
         }
     }
