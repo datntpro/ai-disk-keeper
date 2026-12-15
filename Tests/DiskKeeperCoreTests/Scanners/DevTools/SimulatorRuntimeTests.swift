@@ -52,6 +52,51 @@ final class SimulatorRuntimeTests: XCTestCase {
         XCTAssertEqual(item.tier, .keep)
     }
 
+    func testRuntimeWithAnyNonShutdownSimulatorIsKept() async throws {
+        for state in ["Booting", "Shutting Down", "Creating"] {
+            let fx = try fixture(devices: [(F.udidA, true, state, nil)])
+            let scanned = try await fx.runtimeScan().items
+            XCTAssertEqual(scanned.first?.tier, .keep, state)
+        }
+        let blocked = try fixture(devices: [(F.udidA, true, "Shutting Down", nil)])
+        let blockedResult = try await plan(blocked, item())
+        XCTAssertNil(blockedResult, "revalidate blocks on any non-Shutdown state")
+    }
+
+    func testShutDownSimulatorsKeepReviewAndAreCounted() async throws {
+        let fx = try fixture(devices: [(F.udidA, true, "Shutdown", nil), (F.udidB, true, "Shutdown", nil)])
+        let scanned = try await fx.runtimeScan().items
+        let item = try XCTUnwrap(scanned.first)
+        XCTAssertEqual(item.tier, .review)
+        XCTAssertNotEqual(item.tier, .safe)
+        XCTAssertTrue(item.displayName.hasSuffix(SimulatorRuntimeScanner.countSuffix + "2"), item.displayName)
+        XCTAssertTrue(item.explanation.contains("2 simulator"), item.explanation)
+        XCTAssertTrue(item.explanation.contains("unavailable"))
+    }
+
+    func testRuntimesThatAreNotReadyAreNotOffered() async throws {
+        let fx = try SimctlFixture()
+        try fx.installXcrun(listJSON: fx.listJSON([]),
+                            runtimeJSON: fx.runtimeJSON([(F.runtimeA, rt17, "17.5", true, "Disk Image")], state: "Deleting"))
+        let items = try await fx.runtimeScan().items
+        XCTAssertTrue(items.isEmpty)
+        let blocked = try await plan(fx, item())
+        XCTAssertNil(blocked, "a runtime that is already being deleted is not deleted again")
+    }
+
+    /// The runtime scanner owns the `simctl` virtual namespace: the engine must keep its items (it dropped them before).
+    func testItemsSurviveTheScanEngine() async throws {
+        let fx = try fixture()
+        let engine = try ScanEngine.makeDefault(environment: fx.env, bundledRulesDirectory: nil, extraScanners: [fx.runtimeScanner()])
+        var found: [ScanItem] = []
+        for await event in try await engine.scan() {
+            if case .itemFound(let i) = event, i.ruleID == SimctlToolCommands.runtimeRuleID { found.append(i) }
+            if case .finished = event { break }
+        }
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(SimulatorRuntimeScanner().virtualNamespace, SimctlToolCommands.runtimeNamespace)
+    }
+
     func testNoDeveloperDirectoryLaunchesNothing() async throws {
         let fx = try fixture()
         fx.hasDeveloperDir = false
@@ -134,6 +179,30 @@ final class SimulatorRuntimeTests: XCTestCase {
         try gone.installXcrun(listJSON: "{}", runtimeJSON: "{}")
         let missing = try await plan(gone, item())
         XCTAssertNil(missing, "a runtime that is no longer installed is not deleted")
+    }
+
+    /// Real `simctl runtime delete` exits 0 and leaves the runtime listed as `Deleting` for a while: that is success.
+    func testVerifyTreatsDeletingAsSuccessAndStuckReadyAsFailure() async throws {
+        let fx = try fixtureDeleting()
+        let context = ToolCommandContext(environment: fx.env, runner: ToolCommandRunner())
+        _ = try await ToolCommandRunner().run(executable: URL(fileURLWithPath: fx.xcrun), arguments: ["simctl", "runtime", "delete", F.runtimeA],
+                                              environment: context.baseEnvironment, timeout: .seconds(10), maxStdout: 1024)
+        let result = await SimctlToolCommands.verifyRemoved(id: F.runtimeA, context: context, candidates: [fx.xcrun],
+                                                            developer: fx.developer, attempts: 3, pause: .milliseconds(10))
+        XCTAssertNil(result, "Deleting means the delete went through")
+        let stuck = try fixture(deletes: true)
+        let stuckContext = ToolCommandContext(environment: stuck.env, runner: ToolCommandRunner())
+        let failure = await SimctlToolCommands.verifyRemoved(id: F.runtimeA, context: stuckContext, candidates: [stuck.xcrun],
+                                                             developer: stuck.developer, attempts: 3, pause: .milliseconds(10))
+        XCTAssertNotNil(failure, "still Ready after the bounded wait is a failure")
+    }
+
+    private func fixtureDeleting() throws -> SimctlFixture {
+        let fx = try SimctlFixture()
+        let ready = fx.runtimeJSON([(F.runtimeA, rt17, "17.5", true, "Disk Image")])
+        let deleting = fx.runtimeJSON([(F.runtimeA, rt17, "17.5", true, "Disk Image")], state: "Deleting")
+        try fx.installXcrun(listJSON: fx.listJSON([]), runtimeJSON: ready, afterDeleteJSON: deleting)
+        return fx
     }
 
     func testPerformerDeletesAndVerifies() async throws {

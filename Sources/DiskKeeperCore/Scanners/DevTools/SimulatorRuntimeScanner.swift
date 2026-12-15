@@ -5,6 +5,11 @@ import Foundation
 /// are Review. Cleanup is the per-identifier `simctl runtime delete` (a tool command), never a file delete.
 public struct SimulatorRuntimeScanner: Scanner {
     public let id = "dev-tools.simulator-runtimes"
+    /// Runtime items are virtual; without this the engine drops them.
+    public var virtualNamespace: String? { SimctlToolCommands.runtimeNamespace }
+
+    /// `displayName` carries the number of simulators after this marker (the app names the row in the app language).
+    public static let countSuffix = " · simulators: "
 
     private let candidates: [String]
     private let developer: SimctlEnvironment
@@ -40,20 +45,26 @@ public struct SimulatorRuntimeScanner: Scanner {
                                            code: .scannerFailed(scannerID: id)))
             return
         }
-        for runtime in runtimes where runtime.deletable && !runtime.kind.lowercased().contains("bundled") {
+        for runtime in runtimes where runtime.deletable && runtime.isReady && !runtime.kind.lowercased().contains("bundled") {
             try Task.checkCancellation()
             guard ArgPattern.uppercaseUUID.matches(runtime.identifier),
                   let path = SimctlToolCommands.runtimePath(runtime.identifier) else { continue }
-            let inUse = devices.contains { $0.runtimeID == runtime.runtimeIdentifier && $0.isBooted }
+            let users = devices.filter { $0.runtimeID == runtime.runtimeIdentifier }
+            // Anything but Shutdown (Booting, Shutting Down, Creating...) is in use. Shut-down simulators don't block:
+            // the row stays Review and says how many simulators will become unavailable.
+            let inUse = users.contains { $0.isRunning }
+            let label = "\(runtime.platformName) \(runtime.version)"
+            let countText = users.isEmpty ? "" : Self.countSuffix + String(users.count)
             await sink.item(ScanItem(
-                url: URL(fileURLWithPath: path), displayName: runtime.displayName + " simulator runtime",
+                url: URL(fileURLWithPath: path), displayName: runtime.displayName + " simulator runtime" + countText,
                 tool: "dev-caches", category: .systemJunk,
                 sizeAllocated: runtime.sizeBytes, sizeLogical: runtime.sizeBytes, fileCount: 0, lastModified: nil,
                 tier: inUse ? .keep : .review,
                 explanation: inUse
-                    ? "A simulator using \(runtime.platformName) \(runtime.version) is running, so this runtime is kept."
-                    : "The simulator runtime for \(runtime.platformName) \(runtime.version). Removing it frees the download; "
-                        + "simulators that use it can't start until you download it again in Xcode.",
+                    ? "A simulator using \(label) is running, so this runtime is kept."
+                    : "The simulator runtime for \(label). Removing it frees the download; "
+                        + (users.isEmpty ? "" : "the \(users.count) simulator(s) that use it become unavailable and can't start until you download it again in Xcode. ")
+                        + "Removing it can't be undone from here.",
                 ruleID: SimctlToolCommands.runtimeRuleID,
                 cleanupMethod: .toolCommand(command: "xcrun", arguments: ["simctl", "runtime", "delete", runtime.identifier]),
                 requiresAppQuit: "com.apple.iphonesimulator"))

@@ -17,14 +17,27 @@ enum DevToolsTexts: Sendable {
         }
     }
 
-    /// `iOS 17.5 (21F79) simulator runtime` -> the name and a plain explanation; a running simulator means Keep.
+    /// `iOS 17.5 (21F79) simulator runtime · simulators: 5` -> the name and a plain explanation. A running simulator
+    /// means Keep; shut-down simulators that use the runtime are counted and become unavailable once it is removed.
     nonisolated private static func runtimeText(for item: ScanItem) -> ScannerTexts.Text {
-        let label = item.displayName.replacingOccurrences(of: " simulator runtime", with: "")
+        var label = item.displayName
+        var simulators = 0
+        if let r = label.range(of: SimulatorRuntimeScanner.countSuffix) {
+            simulators = Int(label[r.upperBound...]) ?? 0
+            label = String(label[..<r.lowerBound])
+        }
+        label = label.replacingOccurrences(of: " simulator runtime", with: "")
         let name = loc("devtools.runtime.name", "\(label) simulator runtime")
-        let explanation = item.tier == .keep
-            ? loc("devtools.runtime.inUse", "A simulator that uses \(label) is running, so this runtime is kept.")
-            : loc("devtools.runtime.explain",
-                  "The simulator runtime for \(label). Removing it frees the download. Simulators that use it can't start until you download it again in Xcode.")
+        let explanation: String
+        if item.tier == .keep {
+            explanation = loc("devtools.runtime.inUse", "A simulator that uses \(label) is running, so this runtime is kept.")
+        } else if simulators > 0 {
+            explanation = loc("devtools.runtime.explain.simulators",
+                              "The simulator runtime for \(label). Removing it frees the download. Simulators using it: \(simulators). They become unavailable after the runtime is removed and can't start until you download it again in Xcode.")
+        } else {
+            explanation = loc("devtools.runtime.explain",
+                              "The simulator runtime for \(label). Removing it frees the download. Simulators that use it can't start until you download it again in Xcode.")
+        }
         return ScannerTexts.Text(name: name, explanation: explanation)
     }
 

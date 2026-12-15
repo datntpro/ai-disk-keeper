@@ -11,6 +11,8 @@ public struct SimctlDevice: Sendable, Hashable {
     public let state: String?
 
     public var isBooted: Bool { state?.lowercased() == "booted" }
+    /// Any state other than `Shutdown` (Booted, Booting, Shutting Down, Creating, or unknown) counts as in use.
+    public var isRunning: Bool { state?.lowercased() != "shutdown" }
 
     /// "iOS 17.5" from `com.apple.CoreSimulator.SimRuntime.iOS-17-5`; the raw id's last part when it doesn't parse.
     public var runtimeShortName: String {

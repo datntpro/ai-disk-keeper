@@ -12,7 +12,7 @@ ROOT="$HOME/ADKQA-T66"
 [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = "1" ] || { echo "refusing to run outside a VM" >&2; exit 1; }
 
 plist() { # plist <file> <Key> <string|bool> <value>
-  /usr/libexec/PlistBuddy -c "Add :$2 $3 $4" "$1" >/dev/null
+  /usr/libexec/PlistBuddy -c "Add :\"$2\" $3 \"$4\"" "$1" >/dev/null
 }
 
 case "${1:-}" in

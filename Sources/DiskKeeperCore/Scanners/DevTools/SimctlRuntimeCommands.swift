@@ -46,10 +46,10 @@ extension SimctlToolCommands {
                 guard case .success(let runtimes) = try? await probeRuntimes(context: freshContext, candidates: xcrunCandidates, developer: developer),
                       case .success(let devices) = try? await probeAllDevices(context: freshContext, candidates: xcrunCandidates, developer: developer)
                 else { return [.toolUnavailable(tool: "xcrun")] }
-                guard let runtime = runtimes.first(where: { $0.identifier == id }), runtime.deletable else {
-                    return [.inUseByTool(detail: "runtime is no longer installed or can't be removed")]
+                guard let runtime = runtimes.first(where: { $0.identifier == id }), runtime.deletable, runtime.isReady else {
+                    return [.inUseByTool(detail: "runtime is no longer installed, is being removed, or can't be removed")]
                 }
-                if devices.contains(where: { $0.runtimeID == runtime.runtimeIdentifier && $0.isBooted }) {
+                if devices.contains(where: { $0.runtimeID == runtime.runtimeIdentifier && $0.isRunning }) {
                     return [.inUseByTool(detail: "a simulator using this runtime is running")]
                 }
                 return []
@@ -57,9 +57,7 @@ extension SimctlToolCommands {
             verifyAfter: { ctx, item, _ in
                 guard let id = VirtualItemPath.parse(item.path)?.id else { return nil }
                 let freshContext = ToolCommandContext(environment: ctx.environment, runner: ctx.runner)
-                guard case .success(let runtimes) = try? await probeRuntimes(context: freshContext, candidates: xcrunCandidates, developer: developer)
-                else { return nil }
-                return runtimes.contains(where: { $0.identifier == id }) ? "simctl reported success but the runtime is still installed" : nil
+                return await verifyRemoved(id: id, context: freshContext, candidates: xcrunCandidates, developer: developer)
             })
         return [list, devices, delete]
     }
@@ -103,5 +101,20 @@ extension SimctlToolCommands {
         if result.timedOut { return .failure(.timedOut) }
         guard result.exitStatus == 0 else { return .failure(.exited(result.exitStatus)) }
         return .success(result.stdout)
+    }
+
+    /// After a clean exit `simctl` lists the runtime as `Deleting` for up to about a minute: that is success. A runtime
+    /// still `Ready` gets a bounded wait (it may take a moment to flip) before it counts as a failure. An unreadable
+    /// list is not a failure either: the command itself succeeded.
+    static func verifyRemoved(id: String, context: ToolCommandContext, candidates: [String], developer: SimctlEnvironment,
+                              attempts: Int = 5, pause: Duration = .seconds(1)) async -> String? {
+        for attempt in 0..<attempts {
+            guard case .success(let runtimes) = try? await probeRuntimes(context: context, candidates: candidates, developer: developer)
+            else { return nil }
+            guard let runtime = runtimes.first(where: { $0.identifier == id }) else { return nil }
+            if runtime.isDeleting { return nil }
+            if attempt < attempts - 1 { try? await Task.sleep(for: pause) }
+        }
+        return "simctl reported success but the runtime is still installed"
     }
 }

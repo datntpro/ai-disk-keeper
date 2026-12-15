@@ -18,8 +18,13 @@ public enum AppNameResolver {
         return name
     }
 
+    private static let fallbackNames = ["com.apple.iphonesimulator": "Simulator"]
+
     private static func resolve(_ bundleID: String) -> String {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            // Simulator.app lives inside Xcode and is often not registered; never show the raw bundle id as a badge.
+            return fallbackNames[bundleID] ?? bundleID
+        }
         if let bundle = Bundle(url: url),
            let n = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
            !n.isEmpty {

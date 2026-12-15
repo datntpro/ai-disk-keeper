@@ -12,6 +12,11 @@ public struct SimctlRuntime: Sendable, Hashable {
     public let sizeBytes: Int64
     public let kind: String
     public let deletable: Bool
+    /// `Ready`, `Deleting`, ... as `simctl` reports it; empty when absent.
+    public let state: String
+
+    public var isReady: Bool { state.lowercased() == "ready" }
+    public var isDeleting: Bool { state.lowercased() == "deleting" }
 
     /// "iOS", "watchOS", "tvOS", "visionOS"; the raw platform id's last part otherwise.
     public var platformName: String {
@@ -48,7 +53,8 @@ public enum SimctlRuntimeList {
             if let n = r["sizeBytes"] as? NSNumber, n.int64Value >= 0 { size = n.int64Value } else { size = 0 }
             out.append(SimctlRuntime(identifier: id, runtimeIdentifier: runtimeID, platformIdentifier: platform,
                                      version: version, build: r["build"] as? String ?? "", sizeBytes: size,
-                                     kind: r["kind"] as? String ?? "", deletable: r["deletable"] as? Bool ?? false))
+                                     kind: r["kind"] as? String ?? "", deletable: r["deletable"] as? Bool ?? false,
+                                     state: r["state"] as? String ?? ""))
         }
         return out
     }
