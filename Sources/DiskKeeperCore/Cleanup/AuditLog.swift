@@ -134,6 +134,34 @@ public struct ProcessControlAuditRecord: Codable, Sendable, Hashable {
     }
 }
 
+/// One line of `audit.jsonl` per maintenance command (`kind == "maintenance"`): an `intent` line before the macOS
+/// password prompt and a `result` line after. `AuditLog.read` skips these by design. Never counted in byte totals.
+public struct MaintenanceAuditRecord: Codable, Sendable, Hashable {
+    public let schemaVersion: Int
+    public let kind: String
+    public let timestamp: Date
+    /// One confirmed run = one flow; the intent and result lines share it.
+    public let flowID: UUID
+    /// `MaintenanceAction` raw value.
+    public let action: String
+    /// The exact command that runs as root.
+    public let command: String
+    /// "intent" | "result"
+    public let phase: String
+    /// "succeeded" | "cancelled" | "failed" | "timedOut"; nil for `intent`.
+    public let result: String?
+    public let exitStatus: Int32?
+    public let error: String?
+
+    public init(schemaVersion: Int = 1, timestamp: Date, flowID: UUID, action: String, command: String, phase: String,
+                result: String?, exitStatus: Int32?, error: String?) {
+        self.schemaVersion = schemaVersion
+        self.kind = "maintenance"
+        self.timestamp = timestamp; self.flowID = flowID; self.action = action; self.command = command
+        self.phase = phase; self.result = result; self.exitStatus = exitStatus; self.error = error
+    }
+}
+
 public enum AuditLogError: Error, Equatable {
     case notOpen
     case unsafePath(String)
@@ -196,6 +224,13 @@ public actor AuditLog {
 
     /// Opens (ref-counted), appends one process-control line, fsyncs, closes.
     public func appendProcessControlEvent(_ record: ProcessControlAuditRecord) throws {
+        try open()
+        defer { close() }
+        try appendLine(record)
+    }
+
+    /// Opens (ref-counted), appends one maintenance line, fsyncs, closes. Throws like `open()` / `append`.
+    public func appendMaintenanceEvent(_ record: MaintenanceAuditRecord) throws {
         try open()
         defer { close() }
         try appendLine(record)

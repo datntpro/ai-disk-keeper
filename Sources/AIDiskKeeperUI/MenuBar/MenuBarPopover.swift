@@ -16,6 +16,8 @@ struct MenuBarPopover: View {
     let suite: SuiteModel
     var hostLoad: DiskActivityModel?
     var processControl: ProcessControlModel?
+    /// The shared battery reading (read-only, free). nil in tests that don't care.
+    var battery: BatteryHealthModel?
     var open: () -> Void = {}
     @Environment(\.openWindow) private var openWindow
 
@@ -51,6 +53,7 @@ struct MenuBarPopover: View {
                 Divider()
                 SystemMonitorSection(monitor: monitor)
             }
+            if let battery { BatteryRow(model: battery) }
             if let text = model.trendText { trendRow(text) }
             if let hostLoad, !hostLoad.topWorktrees.isEmpty { diskActivity(hostLoad) }
             if let processControl, processControl.pausedCount > 0 { pausedRow(processControl) }
@@ -190,5 +193,21 @@ struct MenuBarPopover: View {
         openWindow(id: "main")
         NSApp.activate()
         open()
+    }
+}
+
+/// One line: charge, maximum capacity, cycles. Absent on a Mac without a battery. Reads once per open (5-minute cache).
+private struct BatteryRow: View {
+    let model: BatteryHealthModel
+
+    var body: some View {
+        Group {
+            if case .ready(let h) = model.state {
+                Label(BatteryCopy.menuBarRow(h), systemImage: h.isCharging ? "battery.100.bolt" : "battery.75")
+                    .font(.callout).foregroundStyle(h.needsAttention ? Color.adkReviewInk : .secondary)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .task { model.refreshIfNeeded() }
     }
 }

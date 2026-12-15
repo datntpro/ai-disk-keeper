@@ -12,6 +12,10 @@
 - Installed simulator runtimes are listed with their size (`simctl runtime list`) and can be removed one at a time (`simctl runtime delete <id>`). A runtime used by a running simulator is Keep; the rest are Review. Removal needs Xcode's developer tools and is a Pro tool command.
 - Xcode Archives are Keep until they are a year old, then Review. They are never Safe.
 
+### Battery and Maintenance (C)
+- Storage has a Battery card (charge, maximum capacity against design capacity, charge cycles, temperature, power state) and the menu bar popover a one-line battery row. Both are read from the system's battery entry, read-only, free, and hidden on a Mac without a battery.
+- Storage ▸ Maintenance offers two fixed commands: flush the DNS cache and rebuild the Spotlight index. Each needs a confirm sheet and then goes through the macOS administrator password prompt; "Copy command" gives the same command for Terminal. There is no helper tool, no user-typed command, and every run is written to the audit log (an intent line, then the result). Pro tool ("Pro — free during beta"). See `docs/maintenance.md`.
+
 ### Storage
 - The Trash card also measures the Trash on external volumes (`.Trashes/<your user>`), one row per volume. Measuring only reads; emptying a Trash stays in Finder.
 

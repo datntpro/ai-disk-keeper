@@ -2,7 +2,7 @@
 
 v1 public beta locks nothing. `Sources/AIDiskKeeperUI/Entitlements/` holds:
 
-- `ProFeature`: the 13 Pro features (Commercialization plan §3, Pro column). Safety features (audit log, protected paths, Keep, dry-run preview) are never in it.
+- `ProFeature`: the 14 Pro features (Commercialization plan §3, Pro column). Safety features (audit log, protected paths, Keep, dry-run preview) are never in it.
 - `EntitlementProvider` / `PublicBetaEntitlements`: v1 returns `.proFreeDuringBeta` for every feature.
 - `Entitlements`: the single seam. Licensing later replaces `Entitlements.provider`; call sites do not change.
 - `ProBadge`: display-only "PRO" label ("Pro — free during beta"). It never enables or disables anything.

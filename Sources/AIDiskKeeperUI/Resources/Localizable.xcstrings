@@ -1779,6 +1779,294 @@
         }
       }
     },
+    "battery.capacity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum capacity"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dung lượng tối đa"
+          }
+        }
+      }
+    },
+    "battery.celsius" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld °C"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld °C"
+          }
+        }
+      }
+    },
+    "battery.charge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mức pin"
+          }
+        }
+      }
+    },
+    "battery.cycles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge cycles"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Số chu kỳ sạc"
+          }
+        }
+      }
+    },
+    "battery.cyclesOf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of about %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ trên khoảng %@"
+          }
+        }
+      }
+    },
+    "battery.loading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading battery…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang đọc thông tin pin…"
+          }
+        }
+      }
+    },
+    "battery.menubar.capacity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "capacity %lld%%"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "dung lượng %lld%%"
+          }
+        }
+      }
+    },
+    "battery.menubar.cycles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cycles"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ chu kỳ"
+          }
+        }
+      }
+    },
+    "battery.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These are the battery's own readings (read-only). Maximum capacity is its current full charge compared with its design capacity."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đây là số liệu do chính pin báo cáo (chỉ đọc). Dung lượng tối đa là mức sạc đầy hiện tại so với dung lượng thiết kế."
+          }
+        }
+      }
+    },
+    "battery.percent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "battery.power" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nguồn điện"
+          }
+        }
+      }
+    },
+    "battery.power.battery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On battery"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang dùng pin"
+          }
+        }
+      }
+    },
+    "battery.power.charging" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang sạc"
+          }
+        }
+      }
+    },
+    "battery.power.plugged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugged in, not charging"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã cắm sạc, không sạc thêm"
+          }
+        }
+      }
+    },
+    "battery.temperature" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nhiệt độ"
+          }
+        }
+      }
+    },
+    "battery.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pin"
+          }
+        }
+      }
+    },
+    "battery.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery data isn't available on this Mac"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Máy Mac này không có dữ liệu pin"
+          }
+        }
+      }
+    },
+    "battery.warning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The battery holds noticeably less than when it was new. macOS and Apple Support can tell you what that means for your Mac."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pin hiện giữ được ít hơn đáng kể so với lúc mới. macOS và Apple Support có thể cho bạn biết điều đó có ý nghĩa gì với máy của bạn."
+          }
+        }
+      }
+    },
     "breakdown.a11y" : {
       "localizations" : {
         "en" : {
@@ -10845,6 +11133,390 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sẽ nén"
+          }
+        }
+      }
+    },
+    "maintenance.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hủy"
+          }
+        }
+      }
+    },
+    "maintenance.close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đóng"
+          }
+        }
+      }
+    },
+    "maintenance.commandLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command that will run as administrator"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lệnh sẽ chạy với quyền quản trị viên"
+          }
+        }
+      }
+    },
+    "maintenance.continue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiếp tục"
+          }
+        }
+      }
+    },
+    "maintenance.copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã sao chép"
+          }
+        }
+      }
+    },
+    "maintenance.copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy command"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sao chép lệnh"
+          }
+        }
+      }
+    },
+    "maintenance.dns.about" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For when a website or server name keeps resolving to an old address, for example after a DNS or network change. It clears the Mac's cached lookups; the next visit looks them up again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dùng khi một trang web hoặc tên máy chủ cứ trỏ về địa chỉ cũ, ví dụ sau khi đổi DNS hoặc mạng. Lệnh xóa các tra cứu đã lưu của máy Mac; lần truy cập sau sẽ tra cứu lại."
+          }
+        }
+      }
+    },
+    "maintenance.dns.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flush the DNS cache?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xóa bộ nhớ đệm DNS?"
+          }
+        }
+      }
+    },
+    "maintenance.dns.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The DNS cache was flushed."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã xóa bộ nhớ đệm DNS."
+          }
+        }
+      }
+    },
+    "maintenance.dns.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flush the DNS cache"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xóa bộ nhớ đệm DNS"
+          }
+        }
+      }
+    },
+    "maintenance.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xong"
+          }
+        }
+      }
+    },
+    "maintenance.intro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two optional fixes for specific problems. Each runs one fixed command after you confirm, and macOS asks for your administrator password. Nothing runs on its own, and every run is written to the audit log."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hai thao tác tùy chọn cho những sự cố cụ thể. Mỗi thao tác chạy một lệnh cố định sau khi bạn xác nhận, và macOS sẽ hỏi mật khẩu quản trị viên. Không có gì tự chạy, và mỗi lần chạy đều được ghi vào nhật ký kiểm tra."
+          }
+        }
+      }
+    },
+    "maintenance.outcome.auditUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The audit log couldn't be written, so nothing was run."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Không ghi được nhật ký kiểm tra nên không có gì được chạy."
+          }
+        }
+      }
+    },
+    "maintenance.outcome.cancelled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled. Nothing was changed."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đã hủy. Không có gì bị thay đổi."
+          }
+        }
+      }
+    },
+    "maintenance.outcome.failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The command failed (exit status %lld)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lệnh thất bại (mã thoát %lld)."
+          }
+        }
+      }
+    },
+    "maintenance.outcome.timedOut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It took too long and was stopped."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mất quá nhiều thời gian nên đã bị dừng."
+          }
+        }
+      }
+    },
+    "maintenance.passwordNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS will ask for your administrator password. AI Disk Keeper never sees or stores it. If you prefer, copy the command and run it yourself in Terminal."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOS sẽ hỏi mật khẩu quản trị viên của bạn. AI Disk Keeper không bao giờ thấy hay lưu mật khẩu đó. Nếu muốn, bạn có thể sao chép lệnh và tự chạy trong Terminal."
+          }
+        }
+      }
+    },
+    "maintenance.run" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chạy…"
+          }
+        }
+      }
+    },
+    "maintenance.running" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running… macOS may be waiting for your password."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đang chạy… macOS có thể đang chờ mật khẩu của bạn."
+          }
+        }
+      }
+    },
+    "maintenance.spotlight.about" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For when Spotlight search is missing files that are there. It erases and rebuilds the search index of the startup volume. Spotlight results can be incomplete and the Mac may be busier for a while (up to hours on a large disk) while it rebuilds."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dùng khi Spotlight không tìm thấy các tệp vẫn còn đó. Lệnh xóa và xây dựng lại chỉ mục tìm kiếm của ổ khởi động. Kết quả Spotlight có thể chưa đầy đủ và máy có thể bận hơn một lúc (tới vài giờ với ổ đĩa lớn) trong khi chỉ mục được tạo lại."
+          }
+        }
+      }
+    },
+    "maintenance.spotlight.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuild the Spotlight index?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xây dựng lại chỉ mục Spotlight?"
+          }
+        }
+      }
+    },
+    "maintenance.spotlight.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight is rebuilding its index. Search results fill in as it goes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spotlight đang xây dựng lại chỉ mục. Kết quả tìm kiếm sẽ đầy dần lên."
+          }
+        }
+      }
+    },
+    "maintenance.spotlight.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuild the Spotlight index"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Xây dựng lại chỉ mục Spotlight"
+          }
+        }
+      }
+    },
+    "maintenance.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenance"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bảo trì"
           }
         }
       }

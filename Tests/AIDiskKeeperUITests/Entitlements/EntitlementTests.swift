@@ -7,7 +7,7 @@ final class EntitlementTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
-    func testThirteenProFeatures() { XCTAssertEqual(ProFeature.allCases.count, 13) }
+    func testFourteenProFeatures() { XCTAssertEqual(ProFeature.allCases.count, 14) }
 
     func testPublicBetaEnablesEveryProFeature() {
         let p = PublicBetaEntitlements()

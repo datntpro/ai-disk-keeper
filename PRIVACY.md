@@ -34,6 +34,11 @@ traffic goes or what is in it. Those names and rates stay in memory only: they a
 dropped when the popover closes. Switch off *Show apps using the network* in **Settings** and `nettop` is never run.
 Their output is used on-device and is not sent anywhere by the app. The app only *reads* Ollama's model files; it does not run `ollama`.
 Hints such as `pnpm`, `npm`, `go` or `tart` commands are shown as text you can copy; the app never runs them.
+Storage ▸ Maintenance offers two fixed commands, **only when you press Run and confirm**: flushing the DNS cache
+(`dscacheutil -flushcache` and `killall -HUP mDNSResponder`) and rebuilding the Spotlight index (`mdutil -E /`). They run through the
+standard macOS administrator password prompt (`osascript`); the app never sees or stores the password, installs no helper and
+runs nothing else as administrator. Each run is recorded in the local audit log. You can copy the same command and run it yourself instead.
+Battery details (charge, capacity, cycle count, temperature) are read from the system's battery entry and stay on your Mac.
 
 ### The one network use: "Check PR status with GitHub CLI"
 This setting is **off by default**. When you turn it on, the app runs `gh pr list`, and the GitHub CLI
@@ -81,6 +86,11 @@ hay chứa gì. Tên và tốc độ chỉ nằm trong bộ nhớ: không đư�
 Tắt *Hiện ứng dụng dùng mạng* trong **Cài đặt** thì `nettop` không bao giờ được chạy.
 Kết quả chỉ được dùng trên máy và ứng dụng không gửi đi đâu. Ứng dụng chỉ *đọc* tệp mô hình của Ollama, không chạy `ollama`.
 Các gợi ý như lệnh `pnpm`, `npm`, `go` hay `tart` chỉ hiện dưới dạng văn bản để bạn sao chép; ứng dụng không bao giờ chạy chúng.
+Mục Lưu trữ ▸ Bảo trì có hai lệnh cố định, **chỉ chạy khi bạn bấm Chạy và xác nhận**: xóa bộ nhớ đệm DNS
+(`dscacheutil -flushcache` và `killall -HUP mDNSResponder`) và xây dựng lại chỉ mục Spotlight (`mdutil -E /`). Chúng chạy qua hộp thoại
+mật khẩu quản trị viên chuẩn của macOS (`osascript`); ứng dụng không bao giờ thấy hay lưu mật khẩu, không cài trình hỗ trợ nào và
+không chạy gì khác với quyền quản trị viên. Mỗi lần chạy được ghi vào nhật ký kiểm tra trên máy. Bạn cũng có thể sao chép lệnh và tự chạy.
+Thông tin pin (mức sạc, dung lượng, số chu kỳ, nhiệt độ) được đọc từ mục pin của hệ thống và ở lại trên máy của bạn.
 
 ### Lần dùng mạng duy nhất: "Check PR status with GitHub CLI"
 Cài đặt này **tắt theo mặc định**. Khi bật, ứng dụng chạy `gh pr list`, và GitHub CLI sẽ kết nối tới GitHub
