@@ -1,0 +1,562 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "id": "general",
+    "name": "General"
+  },
+  "rules": [
+    {
+      "id": "general.browser-chrome-cache",
+      "title": "Chrome cache",
+      "category": "systemJunk",
+      "paths": [
+        "$CACHES/Google/Chrome"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: the pages, images and scripts the browser saved to load sites faster. Chrome rebuilds it as you browse, so the first pages may load a little slower. Quit Chrome first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm Chrome",
+          "explanation": "Tạo lại được: trang, ảnh và tập lệnh mà trình duyệt đã lưu để tải trang nhanh hơn. Chrome sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Chrome trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.google.Chrome"
+      }
+    },
+    {
+      "id": "general.browser-chrome-code-cache",
+      "title": "Chrome code cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Google/Chrome"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Code Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: compiled scripts the browser saved. Chrome rebuilds it as you browse, so the first pages may load a little slower. Quit Chrome first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm mã Chrome",
+          "explanation": "Tạo lại được: tập lệnh đã biên dịch mà trình duyệt đã lưu. Chrome sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Chrome trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.google.Chrome"
+      }
+    },
+    {
+      "id": "general.browser-chrome-gpu-cache",
+      "title": "Chrome GPU cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Google/Chrome"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "GPUCache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: graphics data the browser saved. Chrome rebuilds it as you browse, so the first pages may load a little slower. Quit Chrome first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm GPU Chrome",
+          "explanation": "Tạo lại được: dữ liệu đồ họa mà trình duyệt đã lưu. Chrome sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Chrome trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.google.Chrome"
+      }
+    },
+    {
+      "id": "general.browser-edge-cache",
+      "title": "Edge cache",
+      "category": "systemJunk",
+      "paths": [
+        "$CACHES/Microsoft Edge"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: the pages, images and scripts the browser saved to load sites faster. Edge rebuilds it as you browse, so the first pages may load a little slower. Quit Edge first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm Edge",
+          "explanation": "Tạo lại được: trang, ảnh và tập lệnh mà trình duyệt đã lưu để tải trang nhanh hơn. Edge sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Edge trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.microsoft.edgemac"
+      }
+    },
+    {
+      "id": "general.browser-edge-code-cache",
+      "title": "Edge code cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Microsoft Edge"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Code Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: compiled scripts the browser saved. Edge rebuilds it as you browse, so the first pages may load a little slower. Quit Edge first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm mã Edge",
+          "explanation": "Tạo lại được: tập lệnh đã biên dịch mà trình duyệt đã lưu. Edge sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Edge trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.microsoft.edgemac"
+      }
+    },
+    {
+      "id": "general.browser-edge-gpu-cache",
+      "title": "Edge GPU cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Microsoft Edge"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "GPUCache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: graphics data the browser saved. Edge rebuilds it as you browse, so the first pages may load a little slower. Quit Edge first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm GPU Edge",
+          "explanation": "Tạo lại được: dữ liệu đồ họa mà trình duyệt đã lưu. Edge sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Edge trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.microsoft.edgemac"
+      }
+    },
+    {
+      "id": "general.browser-brave-cache",
+      "title": "Brave cache",
+      "category": "systemJunk",
+      "paths": [
+        "$CACHES/BraveSoftware/Brave-Browser"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: the pages, images and scripts the browser saved to load sites faster. Brave rebuilds it as you browse, so the first pages may load a little slower. Quit Brave first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm Brave",
+          "explanation": "Tạo lại được: trang, ảnh và tập lệnh mà trình duyệt đã lưu để tải trang nhanh hơn. Brave sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Brave trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.brave.Browser"
+      }
+    },
+    {
+      "id": "general.browser-brave-code-cache",
+      "title": "Brave code cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/BraveSoftware/Brave-Browser"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Code Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: compiled scripts the browser saved. Brave rebuilds it as you browse, so the first pages may load a little slower. Quit Brave first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm mã Brave",
+          "explanation": "Tạo lại được: tập lệnh đã biên dịch mà trình duyệt đã lưu. Brave sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Brave trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.brave.Browser"
+      }
+    },
+    {
+      "id": "general.browser-brave-gpu-cache",
+      "title": "Brave GPU cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/BraveSoftware/Brave-Browser"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "GPUCache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: graphics data the browser saved. Brave rebuilds it as you browse, so the first pages may load a little slower. Quit Brave first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm GPU Brave",
+          "explanation": "Tạo lại được: dữ liệu đồ họa mà trình duyệt đã lưu. Brave sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Brave trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.brave.Browser"
+      }
+    },
+    {
+      "id": "general.browser-vivaldi-cache",
+      "title": "Vivaldi cache",
+      "category": "systemJunk",
+      "paths": [
+        "$CACHES/Vivaldi"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: the pages, images and scripts the browser saved to load sites faster. Vivaldi rebuilds it as you browse, so the first pages may load a little slower. Quit Vivaldi first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm Vivaldi",
+          "explanation": "Tạo lại được: trang, ảnh và tập lệnh mà trình duyệt đã lưu để tải trang nhanh hơn. Vivaldi sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Vivaldi trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.vivaldi.Vivaldi"
+      }
+    },
+    {
+      "id": "general.browser-vivaldi-code-cache",
+      "title": "Vivaldi code cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Vivaldi"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "Code Cache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: compiled scripts the browser saved. Vivaldi rebuilds it as you browse, so the first pages may load a little slower. Quit Vivaldi first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm mã Vivaldi",
+          "explanation": "Tạo lại được: tập lệnh đã biên dịch mà trình duyệt đã lưu. Vivaldi sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Vivaldi trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.vivaldi.Vivaldi"
+      }
+    },
+    {
+      "id": "general.browser-vivaldi-gpu-cache",
+      "title": "Vivaldi GPU cache",
+      "category": "systemJunk",
+      "paths": [
+        "$APP_SUPPORT/Vivaldi"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "GPUCache",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: graphics data the browser saved. Vivaldi rebuilds it as you browse, so the first pages may load a little slower. Quit Vivaldi first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm GPU Vivaldi",
+          "explanation": "Tạo lại được: dữ liệu đồ họa mà trình duyệt đã lưu. Vivaldi sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Vivaldi trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.vivaldi.Vivaldi"
+      }
+    },
+    {
+      "id": "general.browser-firefox-cache",
+      "title": "Firefox cache",
+      "category": "systemJunk",
+      "paths": [
+        "$CACHES/Firefox/Profiles"
+      ],
+      "match": {
+        "kind": "children",
+        "glob": "cache2",
+        "type": "directory",
+        "depth": 2
+      },
+      "tier": "safe",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: the pages, images and scripts the browser saved to load sites faster. Firefox rebuilds it as you browse, so the first pages may load a little slower. Quit Firefox first. Folders changed in the last day are kept. Your bookmarks, history, passwords, cookies and sign-ins are not part of this and are never touched.",
+      "localized": {
+        "vi": {
+          "title": "Bộ nhớ đệm Firefox",
+          "explanation": "Tạo lại được: trang, ảnh và tập lệnh mà trình duyệt đã lưu để tải trang nhanh hơn. Firefox sẽ tự tạo lại khi bạn duyệt web, nên các trang đầu tiên có thể tải chậm hơn một chút. Hãy thoát Firefox trước. Thư mục thay đổi trong ngày gần nhất được giữ lại. Dấu trang, lịch sử, mật khẩu, cookie và phiên đăng nhập không thuộc mục này và không bao giờ bị chạm tới."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "org.mozilla.firefox"
+      }
+    },
+    {
+      "id": "general.app-logs",
+      "title": "App logs",
+      "category": "systemJunk",
+      "paths": [
+        "$LOGS"
+      ],
+      "match": {
+        "kind": "children",
+        "type": "any",
+        "exclude": [
+          "DiagnosticReports",
+          "CrashReporter",
+          "com.apple.*",
+          "Apple*",
+          "Claude*",
+          "com.anthropic.*",
+          "Cursor",
+          "Windsurf",
+          "*kiro*",
+          "Antigravity",
+          "orca",
+          "Codex",
+          "*DiskKeeper*",
+          "CoreSimulator",
+          "com.exafunction.*",
+          "com.todesktop.*"
+        ]
+      },
+      "tier": "keep",
+      "tierWhen": [
+        {
+          "if": {
+            "olderThanDays": 7
+          },
+          "tier": "safe"
+        }
+      ],
+      "explanation": "Regenerable: diagnostic logs an app wrote to its own item in your Logs folder. Apps write new logs as they run. Only items not changed for more than 7 days are offered. Apple's own logs, crash reports and the logs of the AI tools handled by their own rules are not listed here.",
+      "localized": {
+        "vi": {
+          "title": "Nhật ký ứng dụng",
+          "explanation": "Tạo lại được: nhật ký chẩn đoán mà ứng dụng ghi vào mục riêng trong thư mục Logs của bạn. Ứng dụng sẽ ghi nhật ký mới khi chạy. Chỉ những mục không thay đổi trong hơn 7 ngày mới được đề xuất. Nhật ký của Apple, báo cáo sự cố và nhật ký của các công cụ AI đã có quy tắc riêng không nằm trong danh sách này."
+        }
+      },
+      "cleanup": {
+        "method": "trash"
+      }
+    },
+    {
+      "id": "general.mail-downloads",
+      "title": "Mail attachment copies",
+      "category": "systemJunk",
+      "paths": [
+        "$CONTAINERS/com.apple.mail/Data/Library/Mail Downloads"
+      ],
+      "match": {
+        "kind": "children",
+        "type": "any"
+      },
+      "tier": "review",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 30
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Copies of attachments Mail saved when you opened them. The original attachments stay in your messages, and Mail can save them again. Review the list first: if you edited an attachment here and have not saved it elsewhere, keep it. Items changed in the last 30 days are kept. Quit Mail first. Reading this folder may need Full Disk Access.",
+      "localized": {
+        "vi": {
+          "title": "Bản sao tệp đính kèm của Mail",
+          "explanation": "Bản sao của các tệp đính kèm mà Mail đã lưu khi bạn mở chúng. Tệp đính kèm gốc vẫn nằm trong thư của bạn và Mail có thể lưu lại. Hãy xem danh sách trước: nếu bạn đã chỉnh sửa một tệp đính kèm ở đây mà chưa lưu ở nơi khác thì hãy giữ lại. Mục thay đổi trong 30 ngày gần nhất được giữ lại. Hãy thoát Mail trước. Việc đọc thư mục này có thể cần quyền Truy cập toàn bộ đĩa."
+        }
+      },
+      "cleanup": {
+        "method": "trash",
+        "requiresAppQuit": "com.apple.mail"
+      }
+    },
+    {
+      "id": "general.maven-repository",
+      "title": "Maven repository",
+      "category": "systemJunk",
+      "paths": [
+        "~/.m2/repository"
+      ],
+      "match": {
+        "kind": "self"
+      },
+      "tier": "review",
+      "tierWhen": [
+        {
+          "if": {
+            "newerThanDays": 1
+          },
+          "tier": "keep"
+        }
+      ],
+      "explanation": "Regenerable: libraries Maven downloaded for your builds. Maven downloads them again when a project needs them, so the next builds are slower and offline builds fail until then. Your settings.xml, which can hold credentials, is outside this folder and is never touched. Folders changed in the last day are kept.",
+      "localized": {
+        "vi": {
+          "title": "Kho Maven",
+          "explanation": "Tạo lại được: các thư viện mà Maven đã tải cho bản dựng của bạn. Maven tải lại khi dự án cần, nên các bản dựng tiếp theo sẽ chậm hơn và bản dựng ngoại tuyến sẽ không thành công cho đến lúc đó. Tệp settings.xml, có thể chứa thông tin đăng nhập, nằm ngoài thư mục này và không bao giờ bị chạm tới. Thư mục thay đổi trong ngày gần nhất được giữ lại."
+        }
+      },
+      "cleanup": {
+        "method": "trash"
+      }
+    }
+  ]
+}

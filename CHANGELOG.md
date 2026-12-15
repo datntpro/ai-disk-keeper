@@ -1,5 +1,12 @@
 # Changelog
 
+## macOS 1.1 (unreleased)
+
+### More things the scan can find
+- Browser caches for Chrome, Edge, Brave, Vivaldi and Firefox (cache, code cache and GPU cache folders only). They are Safe, need the browser to be quit, and anything changed in the last day is kept. Bookmarks, history, passwords, cookies and sign-ins are never touched; Safari is not included.
+- Logs that other apps keep in `~/Library/Logs`: Safe once they have not changed for 7 days. Apple's logs, crash reports and the AI tools that already have their own rules are left out.
+- Copies of opened Mail attachments (Review, items from the last 30 days are kept; may need Full Disk Access) and the Maven repository `~/.m2/repository` (Review). See `docs/general-junk.md`.
+
 ## macOS 1.0.1 (unreleased)
 
 Fixes and polish on top of macOS 1.0.0.
