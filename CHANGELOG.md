@@ -12,6 +12,9 @@
 - Installed simulator runtimes are listed with their size (`simctl runtime list`) and can be removed one at a time (`simctl runtime delete <id>`). A runtime used by a running simulator is Keep; the rest are Review. Removal needs Xcode's developer tools and is a Pro tool command.
 - Xcode Archives are Keep until they are a year old, then Review. They are never Safe.
 
+### Storage
+- The Trash card also measures the Trash on external volumes (`.Trashes/<your user>`), one row per volume. Measuring only reads; emptying a Trash stays in Finder.
+
 ## macOS 1.0.1 (unreleased)
 
 Fixes and polish on top of macOS 1.0.0.

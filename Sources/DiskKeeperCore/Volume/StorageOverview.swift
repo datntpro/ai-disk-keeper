@@ -7,9 +7,13 @@ public struct StorageOverview: Sendable, Hashable {
     public let systemVolume: VolumeInfo?
     public let snapshots: SnapshotListing
     public let trash: TrashInfo
+    /// `.Trashes/<uid>` on each other mounted volume that has one.
+    public let externalTrashes: [TrashInfo]
     public let measuredAt: Date
 
-    public init(dataVolume: VolumeInfo, systemVolume: VolumeInfo?, snapshots: SnapshotListing, trash: TrashInfo, measuredAt: Date) {
+    public init(dataVolume: VolumeInfo, systemVolume: VolumeInfo?, snapshots: SnapshotListing, trash: TrashInfo,
+                externalTrashes: [TrashInfo] = [], measuredAt: Date) {
+        self.externalTrashes = externalTrashes
         self.dataVolume = dataVolume
         self.systemVolume = systemVolume
         self.snapshots = snapshots
@@ -34,16 +38,18 @@ public struct StorageOverviewService: Sendable {
     private let volumes: any VolumeInfoProviding
     private let snapshots: LocalSnapshotLister
     private let trash: TrashSizer
+    private let externalTrash: ExternalTrashSizer
     private let now: @Sendable () -> Date
 
     public init(
         environment: PathEnvironment, volumes: any VolumeInfoProviding = LiveVolumeInfoProvider(),
-        snapshots: LocalSnapshotLister = LocalSnapshotLister(), trash: TrashSizer? = nil,
+        snapshots: LocalSnapshotLister = LocalSnapshotLister(), trash: TrashSizer? = nil, externalTrash: ExternalTrashSizer? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.volumes = volumes
         self.snapshots = snapshots
         self.trash = trash ?? TrashSizer(environment: environment)
+        self.externalTrash = externalTrash ?? ExternalTrashSizer(environment: environment)
         self.now = now
     }
 
@@ -51,9 +57,11 @@ public struct StorageOverviewService: Sendable {
         async let volumePair = loadVolumes()
         async let snaps = snapshots.list(volume: "/")
         async let trashInfo = trash.measure()
+        async let external = externalTrash.measure()
         let (data, system) = try await volumePair
         return StorageOverview(
-            dataVolume: data, systemVolume: system, snapshots: try await snaps, trash: try await trashInfo, measuredAt: now())
+            dataVolume: data, systemVolume: system, snapshots: try await snaps, trash: try await trashInfo,
+            externalTrashes: try await external, measuredAt: now())
     }
 
     private func loadVolumes() async throws -> (VolumeInfo, VolumeInfo?) {
