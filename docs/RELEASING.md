@@ -79,7 +79,7 @@ keychain (`xcrun notarytool store-credentials aidk-notary ...`, once). Never com
 passwords or Key ID/Issuer (`.gitignore` blocks `*.p12`, `*.p8`, `AuthKey_*`).
 
 ```sh
-git checkout v1.0.0-rc.1 && ./scripts/release-local.sh 1.0.0-rc.1
+git checkout v1.0.1 && ./scripts/release-local.sh 1.0.1
 ```
 
 The script refuses to run unless: the tree is clean and HEAD is the `v<version>` tag, the tag matches
@@ -89,7 +89,7 @@ in the keychain. Then it runs make-app (release, universal), sign-app, zip, nota
 notarize and staple the DMG, and the same Verify as `release.yml` (hardened runtime, `Authority=Developer ID
 Application`, `TeamIdentifier`, `spctl` app/DMG, `stapler validate`, `--verify-resources` from the mounted DMG),
 plus a check that the entitlements are exactly an empty dict. It writes `dist/SHA256SUMS.txt`.
-Test the DMG on a clean machine, then publish: `gh release create v1.0.0 dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --draft`.
+Test the DMG on a clean machine, then publish: `gh release create v1.0.1 dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --draft`.
 
 On a tag push, CI in unsigned mode (no Apple secrets) only uploads artifacts and does **not** create a GitHub
 release, so it cannot race the local release for the same tag.

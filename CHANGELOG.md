@@ -1,5 +1,26 @@
 # Changelog
 
+## macOS 1.0.1 (unreleased)
+
+Fixes and polish on top of macOS 1.0.0.
+
+### Accuracy (#229)
+- Shared Ollama model blobs are counted once in the module total and the Care Scan figures; report-only bytes (removed with `ollama rm`) stay out of the Care headline. The Hugging Face legacy cache name follows the app language. (PR #263)
+
+### Copy and interface (#250, #232, #247)
+- Overview "Top reclaimable" uses the localized rule explanation; worktree badges show the failing check; "ago ago" is gone; Codex session folders are named by date.
+- Cleanup history explains skipped items in the app language, and a cleanup where every item was skipped no longer shows a success tick.
+- Focus ring, button and Activity view fixes. (PR #257)
+
+### Safety (#237, #168)
+- Cleanup fails closed when the `/.vol` path is unavailable: the item is left alone rather than deleted through the plain path. Permanent deletes get a post-check. (PR #273)
+
+### Cleanup details (#231)
+- Cleanup history gives a specific message for every safety-check blocker code. (PR #262)
+
+### Build (#241)
+- CI runs the Swift Testing suites. (PR #258)
+
 ## Windows 1.0.1 — first Microsoft Store release (unreleased)
 
 The first Windows release distributed through the Microsoft Store (MSIX `1.0.1.0`, x64).
