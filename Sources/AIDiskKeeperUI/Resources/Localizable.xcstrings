@@ -5989,6 +5989,118 @@
         }
       }
     },
+    "devtools.backup.encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This backup is encrypted, so it also holds saved passwords. You need its password to restore it."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bản sao lưu này được mã hóa nên cũng chứa mật khẩu đã lưu. Bạn cần mật khẩu của nó để khôi phục."
+          }
+        }
+      }
+    },
+    "devtools.backup.explain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Finder backup of %@, last made %@. Deleting it means you can't restore the device to this backup. If it's your only backup, keep it. Never marked Safe."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bản sao lưu Finder của %@, tạo lần cuối vào %@. Xóa nó nghĩa là bạn không thể khôi phục thiết bị về bản sao lưu này. Nếu đây là bản sao lưu duy nhất, hãy giữ lại. Không bao giờ được xếp vào mức An toàn."
+          }
+        }
+      }
+    },
+    "devtools.backup.unknownDate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "an unknown date"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "một ngày không rõ"
+          }
+        }
+      }
+    },
+    "devtools.runtime.explain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The simulator runtime for %@. Removing it frees the download. Simulators that use it can't start until you download it again in Xcode."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Runtime simulator cho %@. Gỡ bỏ sẽ giải phóng dung lượng bản tải về. Các simulator dùng runtime này sẽ không khởi động được cho đến khi bạn tải lại trong Xcode."
+          }
+        }
+      }
+    },
+    "devtools.runtime.explain.simulators" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The simulator runtime for %@. Removing it frees the download. Simulators using it: %lld. They become unavailable after the runtime is removed and can't start until you download it again in Xcode."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Runtime simulator cho %@. Gỡ bỏ sẽ giải phóng dung lượng bản tải về. Số simulator đang dùng nó: %lld. Chúng sẽ không còn khả dụng sau khi runtime bị gỡ và không khởi động được cho đến khi bạn tải lại trong Xcode."
+          }
+        }
+      }
+    },
+    "devtools.runtime.inUse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A simulator that uses %@ is running, so this runtime is kept."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Một simulator dùng %@ đang chạy nên runtime này được giữ lại."
+          }
+        }
+      }
+    },
+    "devtools.runtime.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ simulator runtime"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Runtime simulator %@"
+          }
+        }
+      }
+    },
     "devtools.simulator.explain" : {
       "localizations" : {
         "en" : {
