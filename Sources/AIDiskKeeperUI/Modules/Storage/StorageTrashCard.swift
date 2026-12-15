@@ -21,7 +21,7 @@ struct StorageTrashCard: View {
                 }
                 ForEach(externalTrashes, id: \.path) { volumeRow($0) }
                 if !externalTrashes.isEmpty {
-                    Text(loc("storage.trash.emptyInFinder", "To empty a Trash, use Finder (File ▸ Empty Trash). This app never deletes Trash contents."))
+                    Text(loc("storage.trash.emptyInFinder", "To empty a Trash, use Finder (Finder ▸ Empty Trash). This app never deletes Trash contents."))
                         .font(.caption).foregroundStyle(.adkText2)
                 }
                 HStack {
