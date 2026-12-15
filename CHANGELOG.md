@@ -7,6 +7,11 @@
 - Logs that other apps keep in `~/Library/Logs`: Safe once they have not changed for 7 days. Apple's logs, crash reports and the AI tools that already have their own rules are left out.
 - Copies of opened Mail attachments (Review, items from the last 30 days are kept; may need Full Disk Access) and the Maven repository `~/.m2/repository` (Review). See `docs/general-junk.md`.
 
+### iOS backups and Xcode runtimes (A3)
+- iPhone and iPad backups show the device name, model, last backup date and whether the backup is encrypted, read from the backup's own `Info.plist` and `Manifest.plist`. Backups stay Review and are never Safe.
+- Installed simulator runtimes are listed with their size (`simctl runtime list`) and can be removed one at a time (`simctl runtime delete <id>`). A runtime used by a running simulator is Keep; the rest are Review. Removal needs Xcode's developer tools and is a Pro tool command.
+- Xcode Archives are Keep until they are a year old, then Review. They are never Safe.
+
 ## macOS 1.0.1 (unreleased)
 
 Fixes and polish on top of macOS 1.0.0.

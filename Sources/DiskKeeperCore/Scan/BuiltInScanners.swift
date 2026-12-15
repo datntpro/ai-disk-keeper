@@ -7,6 +7,7 @@ public enum BuiltInScanners {
         [
             DockerScanner(layout: { DockerRuntimeLayout.live(environment: $0) }),
             UnavailableSimulatorScanner.live(environment: environment),
+            SimulatorRuntimeScanner(),
             DerivedDataScanner.live(environment: environment),
             TartTmpScanner.live(environment: environment),
             ModelWeightsScanner.live(environment: environment),

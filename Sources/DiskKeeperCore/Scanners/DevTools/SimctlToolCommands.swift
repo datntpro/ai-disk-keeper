@@ -1,8 +1,8 @@
 import Darwin
 import Foundation
 
-/// The allowlisted `xcrun simctl` commands (PLAN §7 invariant 19). Exactly two: a read-only list and a per-UDID
-/// delete. Nothing else runs `xcrun`, and nothing here runs `brew`.
+/// The allowlisted `xcrun simctl` commands (PLAN §7 invariant 19): read-only lists, a per-UDID device delete and a
+/// per-identifier runtime delete. Nothing else runs `xcrun`, and nothing here runs `brew`.
 public enum SimctlToolCommands {
     public static let ruleID = "tool.devtools.simulator.unavailable"
     public static let listSpecID = "simctl.list.unavailable"
@@ -62,7 +62,8 @@ public enum SimctlToolCommands {
                 if lstat(item.path, &st) != 0 && errno == ENOENT { return nil }
                 return "simctl reported success but the simulator folder is still there"
             })
-        return [list, delete]
+        return [list, delete] + runtimeSpecs(xcrunCandidates: xcrunCandidates, developer: developer,
+                                             executable: executable, environment: environment)
     }
 
     // MARK: Read probe (scanner and re-validation)

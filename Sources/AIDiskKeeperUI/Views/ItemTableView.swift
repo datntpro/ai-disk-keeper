@@ -76,7 +76,7 @@ struct ItemTableView: View {
                 }.width(28)
                 TableColumn(loc("column.name", "Name"), sortUsing: ItemSortComparator(key: .name, order: .forward)) { item in
                     HStack(spacing: 6) {
-                        Text(item.uiNameWithProject()).lineLimit(1)
+                        Text(item.uiNameWithProject()).lineLimit(1).layoutPriority(1)
                         if item.isSelectable, let bundleID = item.requiresAppQuit { QuitAppBadge(bundleID: bundleID) }
                     }
                     .accessibilityElement(children: .combine)

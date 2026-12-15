@@ -109,15 +109,19 @@ final class DevCachesRulesTests: XCTestCase {
         XCTAssertEqual(r2.items.filter { $0.ruleID == "dev-caches.go-mod" }.count, 1)
     }
 
-    func testArchivesNeverSafe() async throws {
+    func testArchivesNeverSafeAndKeptUntilAYearOld() async throws {
         let f = try FixtureHome()
         let a = "Library/Developer/Xcode/Archives/2023-01-01/App 1-1-23.xcarchive"
+        let recent = "Library/Developer/Xcode/Archives/2026-01-01/App 1-1-26.xcarchive"
         try make(f, a, days: 1100)
+        try make(f, recent, days: 200)
         try f.dir("Library/Developer/Xcode/Archives/2023-01-01", modified: ago(days: 1100))
         try make(f, "Library/Developer/Xcode/Archives/2023-01-01/Notes.txt.d", days: 1100)
         let r = try await run(f)
         XCTAssertEqual(r.tier(f.abs(a)), .review)
-        XCTAssertEqual(r.items.map(\.path), [f.abs(a)])
+        XCTAssertEqual(r.tier(f.abs(recent)), .keep)
+        XCTAssertFalse(r.items.contains { $0.tier == .safe })
+        XCTAssertEqual(Set(r.items.map(\.path)), [f.abs(a), f.abs(recent)])
         XCTAssertEqual(r.items.first?.ruleID, "dev-caches.xcode-archives")
     }
 

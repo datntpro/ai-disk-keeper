@@ -361,12 +361,20 @@
         "glob": "*.xcarchive",
         "type": "directory"
       },
-      "tier": "review",
-      "explanation": "An Xcode archive of a build you made. It contains the debug symbols (dSYMs) needed to read crash reports for that version, and it may be the only copy of a build you shipped. Deleting it cannot be undone by rebuilding. Never marked Safe.",
+      "tier": "keep",
+      "tierWhen": [
+        {
+          "if": {
+            "olderThanDays": 365
+          },
+          "tier": "review"
+        }
+      ],
+      "explanation": "An Xcode archive of a build you made. It contains the debug symbols (dSYMs) needed to read crash reports for that version, and it may be the only copy of a build you shipped. Deleting it cannot be undone by rebuilding. Archives changed in the last year are kept; older ones are offered for review. Never marked Safe.",
       "localized": {
         "vi": {
           "title": "Bản lưu trữ Xcode",
-          "explanation": "Bản lưu trữ (archive) Xcode của một bản dựng bạn đã tạo. Nó chứa các ký hiệu gỡ lỗi (dSYM) cần để đọc báo cáo lỗi của phiên bản đó, và có thể là bản duy nhất của bản dựng bạn đã phát hành. Dựng lại không khôi phục được nội dung đã xóa. Không bao giờ được xếp vào mức An toàn."
+          "explanation": "Bản lưu trữ (archive) Xcode của một bản dựng bạn đã tạo. Nó chứa các ký hiệu gỡ lỗi (dSYM) cần để đọc báo cáo lỗi của phiên bản đó, và có thể là bản duy nhất của bản dựng bạn đã phát hành. Dựng lại không khôi phục được nội dung đã xóa. Bản lưu trữ thay đổi trong vòng một năm gần nhất được giữ lại; bản cũ hơn được đưa ra để bạn xem xét. Không bao giờ được xếp vào mức An toàn."
         }
       },
       "cleanup": {
