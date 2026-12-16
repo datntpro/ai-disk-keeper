@@ -14,4 +14,5 @@ public enum ProFeature: String, CaseIterable, Sendable {
     case menuBarInsights       // menu bar: Safe total + AI data growth
     case lowSpaceAlert         // low disk space alert
     case systemMonitor         // menu bar system monitor (T50)
+    case maintenanceActions    // Storage ▸ Maintenance: flush DNS cache, reindex Spotlight (T68)
 }

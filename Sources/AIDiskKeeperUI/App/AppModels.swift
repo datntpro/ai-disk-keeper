@@ -75,6 +75,7 @@ extension AppModels {
 // The menu bar's views are internal to the UI module; the App target gets them as opaque views.
 extension AppModels {
     public var menuBarInserted: Binding<Bool> { MenuBarModel.insertedBinding(env.settings) }
-    public var menuBarPopover: some View { MenuBarPopover(model: menuBar, monitor: monitor, suite: suite, hostLoad: hostLoad, processControl: env.processControl).environment(appNetwork) }
+    public var menuBarPopover: some View { MenuBarPopover(model: menuBar, monitor: monitor, suite: suite, hostLoad: hostLoad, processControl: env.processControl,
+                                                  battery: StorageModule.model(env: env, suite: suite).battery).environment(appNetwork) }
     public var menuBarLabel: some View { MenuBarLabel(monitor: monitor) }
 }

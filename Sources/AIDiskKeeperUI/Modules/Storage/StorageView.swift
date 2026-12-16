@@ -53,12 +53,14 @@ struct StorageView: View {
                     }
                     StorageCapacityCard(model: model)
                     StorageSSDCard(model: model.ssdHealth)
+                    StorageBatteryCard(model: model.battery)
                     StorageExplainCard()
                     StorageSnapshotsCard(listing: overview.snapshots, openTimeMachine: {
                         NSWorkspace.shared.open(Self.timeMachineSettingsURL)
                     })
                     StorageTrashCard(trash: overview.trash, externalTrashes: overview.externalTrashes, openTrash: { NSWorkspace.shared.open(trashURL) },
                                      grantAccess: { NSWorkspace.shared.open(SystemSettingsLinks.fullDiskAccess) })
+                    StorageMaintenanceCard(model: model.maintenance)
                 }
                 .padding(ADKTheme.Spacing.lg)
             }

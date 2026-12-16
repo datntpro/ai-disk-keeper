@@ -12,7 +12,7 @@ enum StorageModule: ModuleProvider {
 
     @MainActor static func model(env appEnv: AppEnvironment, suite: SuiteModel) -> StorageModel {
         let env = appEnv.pathEnvironment
-        return suite.state(.storage) { StorageModel(load: live(environment: env)) }
+        return suite.state(.storage) { StorageModel(load: live(environment: env), maintenance: MaintenanceModel.live(environment: env)) }
     }
 
     static func live(environment env: PathEnvironment) -> @Sendable () async throws -> StorageOverview {
