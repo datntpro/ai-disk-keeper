@@ -1789,7 +1789,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dung lượng tối đa"
           }
         }
@@ -1805,7 +1805,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld °C"
           }
         }
@@ -1821,7 +1821,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mức pin"
           }
         }
@@ -1837,7 +1837,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Số chu kỳ sạc"
           }
         }
@@ -1853,7 +1853,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ trên khoảng %@"
           }
         }
@@ -1869,7 +1869,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đang đọc thông tin pin…"
           }
         }
@@ -1885,7 +1885,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "dung lượng %lld%%"
           }
         }
@@ -1901,7 +1901,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ chu kỳ"
           }
         }
@@ -1917,7 +1917,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đây là số liệu do chính pin báo cáo (chỉ đọc). Dung lượng tối đa là mức sạc đầy hiện tại so với dung lượng thiết kế."
           }
         }
@@ -1933,7 +1933,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld%%"
           }
         }
@@ -1949,7 +1949,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nguồn điện"
           }
         }
@@ -1965,7 +1965,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đang dùng pin"
           }
         }
@@ -1981,7 +1981,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đang sạc"
           }
         }
@@ -1997,7 +1997,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đã cắm sạc, không sạc thêm"
           }
         }
@@ -2013,7 +2013,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nhiệt độ"
           }
         }
@@ -2029,7 +2029,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pin"
           }
         }
@@ -2045,7 +2045,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Máy Mac này không có dữ liệu pin"
           }
         }
@@ -2061,7 +2061,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pin hiện giữ được ít hơn đáng kể so với lúc mới. macOS và Apple Support có thể cho bạn biết điều đó có ý nghĩa gì với máy của bạn."
           }
         }
@@ -6287,7 +6287,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bản sao lưu này được mã hóa nên cũng chứa mật khẩu đã lưu. Bạn cần mật khẩu của nó để khôi phục."
           }
         }
@@ -6303,7 +6303,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bản sao lưu Finder của %@, tạo lần cuối vào %@. Xóa nó nghĩa là bạn không thể khôi phục thiết bị về bản sao lưu này. Nếu đây là bản sao lưu duy nhất, hãy giữ lại. Không bao giờ được xếp vào mức An toàn."
           }
         }
@@ -6319,7 +6319,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "một ngày không rõ"
           }
         }
@@ -6335,7 +6335,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Runtime simulator cho %@. Gỡ bỏ sẽ giải phóng dung lượng bản tải về. Các simulator dùng runtime này sẽ không khởi động được cho đến khi bạn tải lại trong Xcode."
           }
         }
@@ -6351,7 +6351,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Runtime simulator cho %@. Gỡ bỏ sẽ giải phóng dung lượng bản tải về. Số simulator đang dùng nó: %lld. Chúng sẽ không còn khả dụng sau khi runtime bị gỡ và không khởi động được cho đến khi bạn tải lại trong Xcode."
           }
         }
@@ -6367,7 +6367,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Một simulator dùng %@ đang chạy nên runtime này được giữ lại."
           }
         }
@@ -6383,7 +6383,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Runtime simulator %@"
           }
         }
@@ -11147,7 +11147,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hủy"
           }
         }
@@ -11163,7 +11163,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đóng"
           }
         }
@@ -11179,7 +11179,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lệnh sẽ chạy với quyền quản trị viên"
           }
         }
@@ -11195,7 +11195,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tiếp tục"
           }
         }
@@ -11211,7 +11211,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đã sao chép"
           }
         }
@@ -11227,7 +11227,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sao chép lệnh"
           }
         }
@@ -11243,7 +11243,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dùng khi một trang web hoặc tên máy chủ cứ trỏ về địa chỉ cũ, ví dụ sau khi đổi DNS hoặc mạng. Lệnh xóa các tra cứu đã lưu của máy Mac; lần truy cập sau sẽ tra cứu lại."
           }
         }
@@ -11259,7 +11259,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Xóa bộ nhớ đệm DNS?"
           }
         }
@@ -11275,7 +11275,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đã xóa bộ nhớ đệm DNS."
           }
         }
@@ -11291,7 +11291,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Xóa bộ nhớ đệm DNS"
           }
         }
@@ -11307,7 +11307,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Xong"
           }
         }
@@ -11323,7 +11323,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hai thao tác tùy chọn cho những sự cố cụ thể. Mỗi thao tác chạy một lệnh cố định sau khi bạn xác nhận, và macOS sẽ hỏi mật khẩu quản trị viên. Không có gì tự chạy, và mỗi lần chạy đều được ghi vào nhật ký thao tác."
           }
         }
@@ -11339,7 +11339,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Không ghi được nhật ký thao tác nên không có gì được chạy."
           }
         }
@@ -11355,7 +11355,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đã hủy. Không có gì bị thay đổi."
           }
         }
@@ -11371,7 +11371,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lệnh thất bại (mã thoát %lld)."
           }
         }
@@ -11387,7 +11387,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mất quá nhiều thời gian nên đã bị dừng."
           }
         }
@@ -11403,7 +11403,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "macOS sẽ hỏi mật khẩu quản trị viên của bạn. AI Disk Keeper không bao giờ thấy hay lưu mật khẩu đó. Nếu muốn, bạn có thể sao chép lệnh và tự chạy trong Terminal."
           }
         }
@@ -11419,7 +11419,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Chạy…"
           }
         }
@@ -11435,7 +11435,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Đang chạy… macOS có thể đang chờ mật khẩu của bạn."
           }
         }
@@ -11451,7 +11451,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dùng khi Spotlight không tìm thấy các tệp vẫn còn đó. Lệnh xóa và xây dựng lại chỉ mục tìm kiếm của ổ khởi động. Kết quả Spotlight có thể chưa đầy đủ và máy có thể bận hơn một lúc (tới vài giờ với ổ đĩa lớn) trong khi chỉ mục được tạo lại."
           }
         }
@@ -11467,7 +11467,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Xây dựng lại chỉ mục Spotlight?"
           }
         }
@@ -11483,7 +11483,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Spotlight đang xây dựng lại chỉ mục. Kết quả tìm kiếm sẽ đầy dần lên."
           }
         }
@@ -11499,7 +11499,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Xây dựng lại chỉ mục Spotlight"
           }
         }
@@ -11515,7 +11515,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bảo trì"
           }
         }
@@ -21059,7 +21059,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Để dọn một Thùng rác, hãy dùng Finder (Finder ▸ Dọn sạch Thùng rác). Ứng dụng này không bao giờ xóa nội dung Thùng rác."
           }
         }
@@ -21171,7 +21171,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@: %@ · %@ mục"
           }
         }
@@ -21187,7 +21187,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@: %@"
           }
         }
@@ -22515,7 +22515,7 @@
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dọn dẹp chung"
           }
         }
