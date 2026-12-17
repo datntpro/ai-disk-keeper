@@ -192,4 +192,27 @@ final class CareSummaryTests: XCTestCase {
         XCTAssertEqual(report.totals.reviewBytes, 700, "parent minus the child already counted; a later item inside the parent adds nothing")
         XCTAssertEqual(report.summaries[.apps]?.reviewBytes, 1_050, "module summaries stay undeduplicated")
     }
+
+    /// #272: every report-only item (`cleanupMethod .none`), not just model weights, stays out of the headline but in
+    /// the module summary.
+    func testReportOnlyItemsStayOutOfTheHeadline() async throws {
+        func reportOnly(_ path: String, category: ItemCategory, size: Int64) -> ScanItem {
+            ScanItem(url: URL(fileURLWithPath: path), displayName: (path as NSString).lastPathComponent, tool: .files,
+                     category: category, sizeAllocated: size, sizeLogical: size, fileCount: 1, lastModified: nil,
+                     tier: .review, explanation: "x", ruleID: "t.r", cleanupMethod: CleanupMethod.none)
+        }
+        let events = try await CareKit.run([
+            FakeStage.spec(.rules, modules: [.aiTools, .modelsDocker], items: [
+                CareKit.item("/f/a", tier: .safe, size: 10),
+                reportOnly("/f/vm", category: .aiToolData, size: 5_000),
+                reportOnly("/f/model", category: .modelWeights, size: 7_000)]),
+            FakeStage.spec(.largeOld, modules: [.largeOld], items: [
+                reportOnly("/f/linked.bin", category: .largeFile, size: 9_000)]),
+        ])
+        let report = try XCTUnwrap(CareKit.report(events))
+        XCTAssertEqual(report.totals.safeBytes, 10)
+        XCTAssertEqual(report.totals.reviewBytes, 0)
+        XCTAssertEqual(report.summaries[.aiTools]?.reviewBytes, 5_000, "the module badge still shows the disk usage")
+        XCTAssertEqual(report.summaries[.largeOld]?.reviewBytes, 9_000)
+    }
 }

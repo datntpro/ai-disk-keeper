@@ -32,6 +32,10 @@ enum OverviewCopy {
     static var cleanSafeHint: String { loc("care.cleanSafe.hint", "Opens a preview. Nothing is deleted until you confirm.") }
     static func growthUp(_ bytes: String) -> String { loc("care.growth.up", "AI tools +\(bytes) since last scan") }
     static func growthDown(_ bytes: String) -> String { loc("care.growth.down", "AI tools \(bytes) smaller since last scan") }
+    static func trashNote(_ bytes: String) -> String {
+        loc("care.trash.note", "\(bytes) is already in the Trash; emptying it in Finder frees it. Not counted above.")
+    }
+    static var trashOpen: String { loc("care.trash.open", "Open Trash") }
 
     static func chipsA11y(_ list: String) -> String { loc("care.chips.a11y", "Scanning: \(list)") }
     static func chipA11y(_ name: String, _ state: String) -> String { loc("care.chip.a11y", "\(name) \(state)") }

@@ -33,6 +33,19 @@ final class BiggestWinsTests: XCTestCase {
         XCTAssertEqual(BiggestWins.top([ollama, item("/a/1", 100)]).map(\.path), ["/a/1"])
     }
 
+    func testEveryReportOnlyItemNeverCountsAsAWin() {
+        func reportOnly(_ path: String, _ category: ItemCategory) -> ScanItem {
+            ScanItem(url: URL(fileURLWithPath: path), displayName: path, tool: .files, category: category,
+                     sizeAllocated: 9000, sizeLogical: 9000, fileCount: 1, lastModified: nil, tier: .review,
+                     explanation: "Why.", ruleID: "r", cleanupMethod: CleanupMethod.none)
+        }
+        let vm = reportOnly("/vm/tart", .aiToolData), linked = reportOnly("/big/linked", .largeFile)
+        XCTAssertTrue(vm.isReportOnly)
+        XCTAssertEqual(vm.headlineBytes, 0)
+        XCTAssertEqual(linked.headlineBytes, 0)
+        XCTAssertEqual(BiggestWins.top([vm, linked, item("/a/1", 100)]).map(\.path), ["/a/1"])
+    }
+
     func testZeroByteItemsNeverWin() {
         XCTAssertTrue(BiggestWins.top([item("/a", 0)]).isEmpty)
     }

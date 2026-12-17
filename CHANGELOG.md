@@ -17,7 +17,8 @@
 - Storage ▸ Maintenance offers two fixed commands: flush the DNS cache and rebuild the Spotlight index. Each needs a confirm sheet and then goes through the macOS administrator password prompt; "Copy command" gives the same command for Terminal. There is no helper tool, no user-typed command, and every run is written to the audit log (an intent line, then the result). Pro tool ("Pro — free during beta"). See `docs/maintenance.md`.
 
 ### Storage
-- The Trash card also measures the Trash on external volumes (`.Trashes/<your user>`), one row per volume. Measuring only reads; emptying a Trash stays in Finder.
+- The Trash card also measures the Trash on external volumes (`.Trashes/<your user>`), one row per volume. Measuring only reads; emptying a Trash stays in Finder. Only local volumes are read, each with a 5-second limit, and a `.Trashes` folder that is a link is ignored. The home Trash row is named once volume rows appear, and the Care Scan shows a note (not part of the headline) when 1 GB or more is already in the Trash. (#282)
+- Care Scan headline and Biggest wins leave out every report-only item (Tart VMs, hard-linked large files, mounted disk images), not just model weights. (#272)
 
 ## macOS 1.0.1 (unreleased)
 

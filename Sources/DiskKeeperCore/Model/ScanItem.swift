@@ -45,12 +45,13 @@ public struct ScanItem: Identifiable, Codable, Sendable, Hashable {
     /// model by name). The row keeps showing `sizeAllocated`. Never above `sizeAllocated`.
     public var countedBytes: Int64
 
-    /// Report-only model weights (Ollama: removed with `ollama rm`, not by us) are disk usage, not something we can
-    /// free, so they stay out of the Care headline and Biggest wins.
-    public var isReportOnlyModel: Bool { category == .modelWeights && cleanupMethod == .none }
+    /// Report-only items (`cleanupMethod == .none`: Ollama models removed with `ollama rm`, Tart VMs, hard-linked or
+    /// cloned large files, mounted disk images) are disk usage, not something we can free, so they stay out of the Care
+    /// headline and Biggest wins.
+    public var isReportOnly: Bool { cleanupMethod == .none }
 
-    /// What the Care headline and Biggest wins count: ``countedBytes``, or 0 for report-only model weights.
-    public var headlineBytes: Int64 { isReportOnlyModel ? 0 : countedBytes }
+    /// What the Care headline and Biggest wins count: ``countedBytes``, or 0 for any report-only item.
+    public var headlineBytes: Int64 { isReportOnly ? 0 : countedBytes }
 
     public init(id: ID? = nil,
                 url: URL,

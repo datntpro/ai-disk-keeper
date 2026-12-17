@@ -114,8 +114,8 @@ struct CareTally {
             .add(bytes: bytes, tier: item.tier)
         summaries[module, default: ModuleSummary(module: module)].add(bytes: bytes, tier: item.tier)
         guard var net else { return }
-        // Report-only model weights are disk usage (module badge), not reclaimable: out of the headline.
-        if item.isReportOnlyModel { net = 0 }
+        // Report-only items are disk usage (module badge), not reclaimable: out of the headline.
+        if item.isReportOnly { net = 0 }
         switch item.tier {
         case .safe: totals.safeBytes += net
         case .review: totals.reviewBytes += net
