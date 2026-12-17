@@ -39,14 +39,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
       # The WinUI 3 app's MRT/PRI generation needs the AppxPackage MSBuild tasks that ship with
       # Visual Studio's MSBuild, not the bare .NET SDK (same reason as ci-windows.yml).
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
 
       - name: Version
         env:
@@ -159,12 +159,26 @@ jobs:
           foreach ($need in 'DiskKeeperApp.exe', 'DiskKeeperApp.pri') {
             if (-not (Test-Path (Join-Path $out $need))) { throw "$need is missing from the zip" }
           }
-          if (-not (Get-ChildItem $out -Filter *.xbf)) { throw 'the zip contains no .xbf files' }
+          # Every XAML page must have its compiled .xbf at the same relative path (a single missing page crashes
+          # only when that page is first shown).
+          $src = Join-Path $env:GITHUB_WORKSPACE 'windows/src/DiskKeeperApp'
+          $missing = @(Get-ChildItem $src -Recurse -Filter *.xaml |
+            Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' } |
+            ForEach-Object { [IO.Path]::ChangeExtension($_.FullName.Substring($src.Length + 1), '.xbf') } |
+            Where-Object { -not (Test-Path (Join-Path $out $_)) })
+          if ($missing.Count -gt 0) { throw "the zip is missing compiled XAML for: $($missing -join ', ')" }
+          $start = Get-Date
           $p = Start-Process (Join-Path $out 'DiskKeeperApp.exe') -WorkingDirectory $out -PassThru
           try {
             Start-Sleep -Seconds 15
             $p.Refresh()
-            if ($p.HasExited) { throw "DiskKeeperApp.exe exited early with code $($p.ExitCode)" }
+            if ($p.HasExited) {
+              Write-Host '--- recent Application events (.NET Runtime / Application Error) ---'
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $start } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
+                Select-Object -First 15 | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName): $($_.Message)" }
+              throw "DiskKeeperApp.exe exited early with code $($p.ExitCode)"
+            }
             Write-Host "DiskKeeperApp.exe (pid $($p.Id)) is still running after 15 s"
           } finally {
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }

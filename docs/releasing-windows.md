@@ -19,6 +19,10 @@ code-signing certificate is trusted immediately; an OV certificate earns reputat
 certificate exists, every build is **UNSIGNED** and any release is created as a **draft**, mirroring the
 macOS unsigned fallback.
 
+The zip job's launch smoke test also fails when any `.xaml` page under `windows/src/DiskKeeperApp` has no
+matching compiled `.xbf` in the zip, and on a failed launch prints recent `.NET Runtime` / `Application Error`
+events. The actions are pinned by commit SHA (`scripts/tests/test_windows_workflows.py` enforces this).
+
 ### Why a zip, not an MSIX
 
 `windows/src/DiskKeeperApp/DiskKeeperApp.csproj` is **unpackaged** (`WindowsPackageType=None`,
@@ -91,11 +95,12 @@ the default unpackaged build, `ci-windows.yml` and the zip release are unchanged
   -p:UapAppxPackageBuildMode=StoreUpload -p:AppxPackageSigningEnabled=false -p:AppxBundle=Always
   -p:AppxBundlePlatforms=x64 -p:WindowsAppSDKSelfContained=false`. The package depends on the Windows App
   Runtime framework package, which the Store installs. x64 only (runs emulated on Arm).
-- **Output**: the `store-msixupload` artifact (`*.msixupload`, unsigned; the Store signs it) and
-  `store-msix-unsigned` (the bare unsigned `.msix`, which Partner Center also accepts). A single-project MSIX
-  build produces no bundle (`AppxBundle` has no effect), so CI zips the `.msix` and its symbols into the
-  `.msixupload` itself, and asserts the `.msix` has no `AppxSignature.p7x`. Upload one of them in Partner
-  Center -> Packages.
+- **Output**: `store-msix-unsigned` (the bare unsigned `.msix`; **upload this one** in Partner Center -> Packages)
+  and `store-msixupload` (a `.msixupload` that is just a zip of that `.msix`). Neither contains the `.msixsym`
+  symbols: Partner Center rejects them ("The file ..._x64.msixsym is not supported", issue #279, hit on the
+  win-v1.0.1 draft). A single-project MSIX build produces no bundle (`AppxBundle` has no effect), so CI builds the
+  `.msixupload` itself, asserts it holds exactly the `.msix` and no `.msixsym`, and asserts the `.msix` has no
+  `AppxSignature.p7x`.
 - **Smoke job**: signs a *copy* of the `.msix` with an ephemeral self-signed certificate (same subject, never
   uploaded), installs it, checks the PFN, launches it for 20 s (on the runner's normal profile), runs a helper
   inside the package identity (a new file must land in the package LocalCache, which proves package context,
