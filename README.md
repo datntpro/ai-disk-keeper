@@ -52,7 +52,7 @@ Update with `brew upgrade --cask ai-disk-keeper`; remove with `brew uninstall --
 
 ## Privacy & license
 
-The app is offline and has no telemetry. See [PRIVACY.md](PRIVACY.md) (English + Tiếng Việt). Licensed under the terms in [LICENSE](LICENSE).
+The app is offline and has no telemetry; its only request to the developer's server is the optional, anonymous update check. See [PRIVACY.md](PRIVACY.md) (English + Tiếng Việt). Licensed under the terms in [LICENSE](LICENSE).
 
 ## Build & test
 

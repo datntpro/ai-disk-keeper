@@ -11,6 +11,10 @@ let package = Package(
         // Machine status for coding agents (`adk status`); shipped at Contents/MacOS/adk. Reads one file, no app launch.
         .executable(name: "adk", targets: ["adk"]),
     ],
+    dependencies: [
+        // Sparkle 2: signed, user-approved app updates (EdDSA, HTTPS appcast). Linked by the UI target only.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.6"),
+    ],
     targets: [
         // Read-only NVMe SMART page through Apple's public IOKit plug-in (H9). C because the plug-in is a COM vtable.
         .target(name: "CNVMeSMART", linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreFoundation")]),
@@ -24,7 +28,7 @@ let package = Package(
         // SwiftUI views and view models. A library so view models are testable without importing an executable.
         .target(
             name: "AIDiskKeeperUI",
-            dependencies: ["DiskKeeperCore"],
+            dependencies: ["DiskKeeperCore", .product(name: "Sparkle", package: "Sparkle")],
             resources: [.process("Resources/Localizable.xcstrings")],
             swiftSettings: [.enableExperimentalFeature("StrictConcurrency")]
         ),

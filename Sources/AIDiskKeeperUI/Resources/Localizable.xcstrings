@@ -22633,6 +22633,86 @@
         }
       }
     },
+    "updates.settings.automatic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates automatically"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tự động kiểm tra cập nhật"
+          }
+        }
+      }
+    },
+    "updates.settings.checkNow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kiểm tra cập nhật…"
+          }
+        }
+      }
+    },
+    "updates.settings.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this is on, AI Disk Keeper asks the update server once a day whether a newer version exists. That request is all that is sent: no ID, no system information and nothing about your files. The server only counts how many requests it gets. An update is never installed without your approval, and it must carry a valid signature from the developer."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Khi bật, AI Disk Keeper hỏi máy chủ cập nhật mỗi ngày một lần xem có phiên bản mới không. Đó là thông tin duy nhất được gửi: không có mã định danh, không có thông tin hệ thống và không có gì về tệp của bạn. Máy chủ chỉ đếm số yêu cầu nhận được. Bản cập nhật không bao giờ được cài khi bạn chưa đồng ý, và phải có chữ ký hợp lệ của nhà phát triển."
+          }
+        }
+      }
+    },
+    "updates.settings.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cập nhật"
+          }
+        }
+      }
+    },
+    "updates.settings.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates are only available in the packaged app. “Check for Updates…” opens the releases page instead."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chỉ có thể cập nhật trong ứng dụng đã đóng gói. “Kiểm tra cập nhật…” sẽ mở trang các bản phát hành."
+          }
+        }
+      }
+    },
     "warning.code.appDamagedPlist" : {
       "localizations" : {
         "en" : {

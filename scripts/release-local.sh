@@ -6,7 +6,8 @@
 #   --allow-unreviewed  rc builds only: skip the needs_review == 0 gate (prints a loud warning)
 # Reads non-secret settings from Packaging/release.env. Notarization credentials come from the
 # keychain profile named there (xcrun notarytool store-credentials). Nothing secret is printed or stored.
-# Output: dist/AI-Disk-Keeper-<version>.{zip,dmg} and dist/SHA256SUMS.txt
+# Output: dist/AI-Disk-Keeper-<version>.{zip,dmg}, dist/SHA256SUMS.txt and (final versions) dist/appcast.xml
+# Sparkle: sign_update comes from the pinned SPM artifact (override: SPARKLE_BIN=<dir>); the EdDSA private key stays in the login keychain.
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -14,7 +15,7 @@ die() { echo "error: $*" >&2; exit 1; }
 VERSION="" ALLOW_UNREVIEWED=0
 for a in "$@"; do
   case "$a" in
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     --allow-unreviewed) ALLOW_UNREVIEWED=1 ;;
     -*) die "unknown option: $a" ;;
     *) [ -z "$VERSION" ] || die "version given twice"; VERSION="$a" ;;
@@ -28,7 +29,7 @@ if [ "$BASE" != "$VERSION" ]; then IS_RC=1; else IS_RC=0; fi
 if [ "$ALLOW_UNREVIEWED" = 1 ] && [ "$IS_RC" = 0 ]; then die "--allow-unreviewed is only permitted for pre-release versions (e.g. 1.0.0-rc.1)"; fi
 
 cd "$(cd "$(dirname "$0")/.." && pwd)"
-for t in git gh jq codesign spctl xcrun ditto hdiutil shasum plutil swift security; do command -v "$t" >/dev/null || die "missing tool: $t"; done
+for t in git gh jq codesign spctl xcrun ditto hdiutil shasum plutil swift security xmllint; do command -v "$t" >/dev/null || die "missing tool: $t"; done
 
 # shellcheck source=/dev/null
 source Packaging/release.env
@@ -68,6 +69,12 @@ if [ "$NEEDS_REVIEW" != 0 ]; then
   else
     die "$NEEDS_REVIEW localization strings are needs_review (must be 0; rc builds may pass --allow-unreviewed)"
   fi
+fi
+if [ "$IS_RC" = 0 ]; then
+  # Default: the checksum-pinned SPM artifact that the build already uses (same Sparkle version as the framework in the app).
+  SPARKLE_BIN="${SPARKLE_BIN:-$PWD/.build/artifacts/sparkle/Sparkle/bin}"
+  SIGN_UPDATE="$SPARKLE_BIN/sign_update"
+  [ -x "$SIGN_UPDATE" ] || die "sign_update not found in $SPARKLE_BIN (run swift package resolve, or set SPARKLE_BIN); see docs/RELEASING.md section 9"
 fi
 security find-identity -v -p codesigning | grep -qF "$SIGN_IDENTITY" || die "signing identity not found in keychain: $SIGN_IDENTITY"
 
@@ -129,6 +136,46 @@ mkdir -p "$MNT"
 hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >/dev/null
 "$MNT/AI Disk Keeper.app/Contents/MacOS/AIDiskKeeper" --verify-resources
 hdiutil detach "$MNT" >/dev/null
+
+if [ "$IS_RC" = 0 ]; then
+  echo "==> Appcast item (EdDSA-signed update archive and feed)"
+  # The app must carry the public key whose private half signs the archive: refuse to publish an update that would be rejected.
+  PUBKEY="$(plutil -extract SUPublicEDKey raw -o - "$APP/Contents/Info.plist")" || die "SUPublicEDKey missing from the built app"
+  FEED="$(plutil -extract SUFeedURL raw -o - "$APP/Contents/Info.plist")" || die "SUFeedURL missing from the built app"
+  case "$FEED" in https://*) ;; *) die "SUFeedURL is not https: $FEED" ;; esac
+  BUILD="$(plutil -extract CFBundleVersion raw -o - "$APP/Contents/Info.plist")"
+  # sign_update prints only the public signature and length (sparkle:edSignature="..." length="..."); the key is read from the keychain.
+  SIG_ATTRS="$("$SIGN_UPDATE" "$ZIP")" || die "sign_update failed"
+  ED_SIG="$(printf '%s' "$SIG_ATTRS" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p')"
+  ED_LEN="$(printf '%s' "$SIG_ATTRS" | sed -n 's/.*length="\([0-9]*\)".*/\1/p')"
+  [ -n "$ED_SIG" ] && [ -n "$ED_LEN" ] || die "could not parse sign_update output"
+  [ "$ED_LEN" = "$(stat -f %z "$ZIP")" ] || die "signed length does not match the zip size"
+  "$SIGN_UPDATE" --verify "$ZIP" "$ED_SIG" || die "EdDSA signature does not verify"
+  PUB_DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
+  RELEASE_URL="https://github.com/datntpro/ai-disk-keeper/releases"
+  cat > "$OUT/appcast.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>AI Disk Keeper</title>
+    <item>
+      <title>Version $BASE</title>
+      <pubDate>$PUB_DATE</pubDate>
+      <sparkle:version>$BUILD</sparkle:version>
+      <sparkle:shortVersionString>$BASE</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>$RELEASE_URL/tag/$TAG</sparkle:releaseNotesLink>
+      <enclosure url="$RELEASE_URL/download/$TAG/$(basename "$ZIP")" sparkle:edSignature="$ED_SIG" length="$ED_LEN" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
+XML
+  xmllint --noout "$OUT/appcast.xml" || die "appcast.xml is not valid XML"
+  # Sign the feed itself (Info.plist sets SURequireSignedFeed): the signature is embedded, so never edit the file after this.
+  "$SIGN_UPDATE" "$OUT/appcast.xml" >/dev/null || die "could not sign appcast.xml"
+  "$SIGN_UPDATE" --verify "$OUT/appcast.xml" >/dev/null || die "appcast.xml signature does not verify"
+  echo "appcast: $OUT/appcast.xml (upload it to $FEED; the app's public key is $PUBKEY)"
+fi
 
 echo "==> Checksums"
 ( cd "$OUT" && shasum -a 256 "$(basename "$DMG")" "$(basename "$ZIP")" > SHA256SUMS.txt && cat SHA256SUMS.txt )

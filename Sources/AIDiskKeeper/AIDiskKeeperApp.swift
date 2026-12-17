@@ -36,6 +36,7 @@ struct AIDiskKeeperApp: App {
     @State private var models: AppModels
 
     init() {
+        UpdateCenter.start()
         let models = AppModels.live()
         _models = State(initialValue: models)
         AppDelegate.keepRunningWithoutWindows = { models.env.settings.settings.showMenuBarItem }
