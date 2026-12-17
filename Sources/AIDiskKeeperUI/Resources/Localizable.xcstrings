@@ -3448,7 +3448,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ đang nằm trong Thùng rác; dọn Thùng rác trong Finder để lấy lại dung lượng. Không tính vào số ở trên."
+            "value" : "%@ đang trong Thùng rác (không tính ở trên); dọn trong Finder để lấy lại dung lượng."
           }
         }
       }
@@ -21157,6 +21157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@ mục"
+          }
+        }
+      }
+    },
+    "storage.trash.timedOut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Took too long to measure; skipped."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Đo quá lâu nên đã bỏ qua."
           }
         }
       }

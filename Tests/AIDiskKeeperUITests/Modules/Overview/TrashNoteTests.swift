@@ -36,4 +36,11 @@ final class TrashNoteTests: XCTestCase {
         let fallback = StorageTrashCard.homeRowText(bytes: 5_000, items: 2, homeName: nil, hasVolumeRows: true)
         XCTAssertTrue(fallback.hasPrefix("Your Trash:"), fallback)
     }
+
+    func testTimedOutRowHasItsOwnMessageNotStrerror() {
+        let message = TrashInfo.State.unavailable(errno: ETIMEDOUT).uiMessage
+        XCTAssertEqual(message, "Took too long to measure; skipped.")
+        XCTAssertNotEqual(message, TrashInfo.State.unavailable(errno: EIO).uiMessage)
+        XCTAssertTrue(TrashInfo.State.unavailable(errno: EIO).uiMessage?.contains(String(cString: strerror(EIO))) ?? false)
+    }
 }
