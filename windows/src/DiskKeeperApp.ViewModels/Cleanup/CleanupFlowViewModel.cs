@@ -186,6 +186,13 @@ public sealed class CleanupFlowViewModel : ObservableObject
             if (ReferenceEquals(_planCts, planCts)) _planCts = null;
         }
 
+        // Cancelled during the last item walk: Plan() returned a full result anyway. Discard it like any other cancel (#260).
+        if (planToken.IsCancellationRequested)
+        {
+            _dispatch(() => { if (generation == _planGeneration && _stage == CleanupStage.Planning) Dismiss(); });
+            return;
+        }
+
         _dispatch(() =>
         {
             // Dismissed or superseded while planning: drop the result instead of re-opening the sheet.

@@ -142,11 +142,19 @@ public class ScanViewModelCleanupTests
     {
         public SelectionMode? LastMode;
         public IReadOnlySet<string>? LastBulkIds;
+        /// <summary>Set once Plan() has recorded its arguments; tests await it instead of sleeping.</summary>
+        public readonly TaskCompletionSource Planned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async Task WaitPlannedAsync()
+        {
+            var done = await Task.WhenAny(Planned.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+            Assert.True(done == Planned.Task, "Plan() was not called within 10 s");
+        }
         public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
             IReadOnlySet<string>? bulkIds = null)
         {
             LastMode = mode;
             LastBulkIds = bulkIds;
+            Planned.TrySetResult();
             return new(Guid.NewGuid(), DateTimeOffset.Now, Array.Empty<CleanupPlanEntry>());
         }
         public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
@@ -161,14 +169,14 @@ public class ScanViewModelCleanupTests
         var vm = await ScannedVm(src);
         vm.SelectAllSafeCommand.Execute(null);
         vm.CleanCommand.Execute(null);
-        await Task.Delay(200);
+        await src.WaitPlannedAsync();
         Assert.Equal(SelectionMode.Bulk, src.LastMode);
 
         var src2 = new ModeRecordingSource();
         var vm2 = await ScannedVm(src2);
         vm2.VisibleItems.Single(r => r.Tier == RiskTier.Review).IsSelected = true;
         vm2.CleanCommand.Execute(null);
-        await Task.Delay(200);
+        await src2.WaitPlannedAsync();
         Assert.Equal(SelectionMode.Individual, src2.LastMode);
     }
 
@@ -180,10 +188,47 @@ public class ScanViewModelCleanupTests
         vm.VisibleItems.Single(r => r.Tier == RiskTier.Review).IsSelected = true;
         vm.SelectAllSafeCommand.Execute(null);
         vm.CleanCommand.Execute(null);
-        await Task.Delay(200);
+        await src.WaitPlannedAsync();
         Assert.Equal(SelectionMode.Individual, src.LastMode);
         Assert.NotNull(src.LastBulkIds);
         var safeId = vm.VisibleItems.Single(r => r.Tier == RiskTier.Safe).Item.Id;
         Assert.Equal(new[] { safeId }, src.LastBulkIds!.ToArray());
+    }
+
+    /// <summary>Plan() cancels the flow from inside (as CancelPlanning would during the last walk) and still returns a result.</summary>
+    private sealed class CancelsDuringPlanSource : ICleanupSource
+    {
+        public Action? OnPlan;
+        public readonly TaskCompletionSource Returned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CleanupPlan Plan(IReadOnlyList<ScanItem> items, SelectionMode mode, CancellationToken ct = default,
+            IReadOnlySet<string>? bulkIds = null)
+        {
+            OnPlan?.Invoke();
+            Returned.TrySetResult();
+            return new(Guid.NewGuid(), DateTimeOffset.Now, Array.Empty<CleanupPlanEntry>());   // ignores ct, like a walk past its last check
+        }
+        public CleanupReport Execute(CleanupPlan plan, Action<CleanupProgress>? progress = null, CancellationToken ct = default)
+            => new(plan.Id, DateTimeOffset.Now, DateTimeOffset.Now, Array.Empty<CleanupItemResult>(), false, null);
+        public IReadOnlyList<AuditRecord> ReadHistory() => Array.Empty<AuditRecord>();
+    }
+
+    [Fact]
+    public async Task A_plan_that_returns_after_CancelPlanning_is_discarded_not_previewed()
+    {
+        var src = new CancelsDuringPlanSource();
+        var vm = await ScannedVm(src);
+        src.OnPlan = () => vm.Cleanup!.CancelPlanning();   // cancellation lands while the plan is still being produced
+        vm.SelectAllSafeCommand.Execute(null);
+        vm.CleanCommand.Execute(null);
+
+        var done = await Task.WhenAny(src.Returned.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.True(done == src.Returned.Task, "Plan() was not called within 10 s");
+        // The dispatch is synchronous in tests, but the continuation after Task.Run runs on the pool: wait for Idle.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (vm.Cleanup!.Stage == CleanupStage.Planning && DateTime.UtcNow < deadline) await Task.Delay(10);
+
+        Assert.Equal(CleanupStage.Idle, vm.Cleanup.Stage);
+        Assert.False(vm.Cleanup.IsPreviewing);
+        Assert.Equal(0, vm.Cleanup.PreviewTrashRows.Count);
     }
 }

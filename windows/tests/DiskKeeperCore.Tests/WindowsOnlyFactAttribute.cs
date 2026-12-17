@@ -15,3 +15,13 @@ public sealed class WindowsOnlyFactAttribute : FactAttribute
             Skip = "Windows-only: requires NTFS-style absolute paths and Win32 file sizing.";
     }
 }
+
+/// <summary>A <see cref="TheoryAttribute"/> that is skipped off Windows (see <see cref="WindowsOnlyFactAttribute"/>).</summary>
+public sealed class WindowsOnlyTheoryAttribute : TheoryAttribute
+{
+    public WindowsOnlyTheoryAttribute()
+    {
+        if (!OperatingSystem.IsWindows())
+            Skip = "Windows-only: requires NTFS-style absolute paths and Win32 behaviour.";
+    }
+}

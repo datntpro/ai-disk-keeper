@@ -61,6 +61,7 @@ The first Windows release distributed through the Microsoft Store (MSIX `1.0.1.0
 ### Safety (#235)
 - A mixed selection (hand-picked items plus Select all Safe) still sends the bulk subset through the bulk safety check.
 - The in-use probe has a directory budget and honours cancellation; over budget or cancelled is treated as in use, never as free.
+- A cleanup preview whose planning was cancelled while it was finishing is discarded instead of flashing on screen (#260). New tests cover a folder held as a working directory or by an open directory handle (#271).
 
 ### Parity with macOS 1.0.1 (#229, #231, #232, #250)
 - Shared Ollama model blobs are counted once in totals; report-only bytes stay out of the reclaimable figure.
