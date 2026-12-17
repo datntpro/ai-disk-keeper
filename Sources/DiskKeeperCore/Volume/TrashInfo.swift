@@ -73,42 +73,92 @@ public struct TrashSizer: Sendable {
     }
 }
 
-/// Measures `<volume>/.Trashes/<uid>` on every mounted volume other than the startup volume. Never deletes anything.
-/// A volume with no Trash folder for this user (or one that can't be listed) contributes no row.
+/// Measures `<volume>/.Trashes/<uid>` on every mounted local volume other than the startup volume. Never deletes anything.
+/// A volume with no real Trash folder for this user (or one that can't be read) contributes no row; a volume that takes
+/// longer than `timeout` gets an "unavailable" row, so one slow disk never holds up the others or the Storage screen.
 public struct ExternalTrashSizer: Sendable {
     private let volumesRoot: String
     private let uid: uid_t
     private let sizer: TrashSizer
+    private let timeout: Duration
+    private let isLocal: @Sendable (String) -> Bool
 
     public init(environment: PathEnvironment, volumesRoot: String = "/Volumes", uid: uid_t = getuid(), sizer: FileSizer = FileSizer()) {
         self.volumesRoot = volumesRoot
         self.uid = uid
         self.sizer = TrashSizer(environment: environment, sizer: sizer)
+        self.timeout = Self.defaultTimeout
+        self.isLocal = Self.isLocalMount
     }
 
-    init(environment: PathEnvironment, volumesRoot: String, uid: uid_t, size: @escaping @Sendable (URL) async throws -> SizeReport) {
+    init(environment: PathEnvironment, volumesRoot: String, uid: uid_t, timeout: Duration = ExternalTrashSizer.defaultTimeout,
+         isLocal: @escaping @Sendable (String) -> Bool = ExternalTrashSizer.isLocalMount,
+         size: @escaping @Sendable (URL) async throws -> SizeReport) {
         self.volumesRoot = volumesRoot
         self.uid = uid
         self.sizer = TrashSizer(environment: environment, size: size)
+        self.timeout = timeout
+        self.isLocal = isLocal
     }
+
+    static let defaultTimeout: Duration = .seconds(5)
 
     public func measure() async throws -> [TrashInfo] {
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: volumesRoot) else { return [] }
-        var out: [TrashInfo] = []
+        var candidates: [(name: String, trash: String)] = []
         for name in names.sorted() where !name.hasPrefix(".") {
             let mount = volumesRoot + "/" + name
             // The startup volume appears in /Volumes as a symlink to "/"; its Trash is the home Trash.
             if (try? fm.destinationOfSymbolicLink(atPath: mount)) != nil { continue }
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: mount, isDirectory: &isDir), isDir.boolValue else { continue }
+            // A network share can hang every stat below it: only local mounts are looked at.
+            guard isLocal(mount) else { continue }
+            // `.Trashes` is traversable, not listable (mode 1333); both it and the per-user folder must be real
+            // directories. A symlink there would make the item count and size come from somewhere else.
             let trash = mount + "/.Trashes/\(uid)"
-            // `.Trashes` itself is root-owned and listable; the per-user folder is absent until something was trashed there.
-            guard fm.fileExists(atPath: trash) || Self.isPermissionDenied(trash) else { continue }
-            try Task.checkCancellation()
-            out.append(try await sizer.measure(path: trash, volumeName: name))
+            guard Self.isRealDirectory(mount + "/.Trashes") else { continue }
+            // The per-user folder is absent until something was trashed there; EPERM means Full Disk Access is missing.
+            guard Self.isRealDirectory(trash) || Self.isPermissionDenied(trash) else { continue }
+            candidates.append((name, trash))
         }
-        return out
+        try Task.checkCancellation()
+        let sizer = sizer
+        let timeout = timeout
+        // One task per volume: each is raced against the timeout, results are put back in name order.
+        let results = try await withThrowingTaskGroup(of: (Int, TrashInfo).self) { group in
+            for (index, c) in candidates.enumerated() {
+                group.addTask { (index, try await Self.measureWithTimeout(sizer, path: c.trash, volumeName: c.name, timeout: timeout)) }
+            }
+            var out: [(Int, TrashInfo)] = []
+            for try await r in group { out.append(r) }
+            return out
+        }
+        return results.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+
+    private static func measureWithTimeout(_ sizer: TrashSizer, path: String, volumeName: String, timeout: Duration) async throws -> TrashInfo {
+        try await withThrowingTaskGroup(of: TrashInfo.self) { group in
+            group.addTask { try await sizer.measure(path: path, volumeName: volumeName) }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                return TrashInfo(path: path, state: .unavailable(errno: ETIMEDOUT), allocatedBytes: nil, itemCount: nil, volumeName: volumeName)
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+    }
+
+    /// `statfs` says the mount is on a local device (MNT_LOCAL); unknown counts as not local.
+    @Sendable static func isLocalMount(_ path: String) -> Bool {
+        var fs = statfs()
+        return statfs(path, &fs) == 0 && (fs.f_flags & UInt32(MNT_LOCAL)) != 0
+    }
+
+    private static func isRealDirectory(_ path: String) -> Bool {
+        var st = stat()
+        return lstat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR
     }
 
     private static func isPermissionDenied(_ path: String) -> Bool {

@@ -3437,6 +3437,38 @@
         }
       }
     },
+    "care.trash.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already in the Trash; emptying it in Finder frees it. Not counted above."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ đang nằm trong Thùng rác; dọn Thùng rác trong Finder để lấy lại dung lượng. Không tính vào số ở trên."
+          }
+        }
+      }
+    },
+    "care.trash.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Trash"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mở Thùng rác"
+          }
+        }
+      }
+    },
     "care.wins.seeAll" : {
       "localizations" : {
         "en" : {
@@ -21077,6 +21109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cấp Toàn quyền truy cập ổ đĩa…"
+          }
+        }
+      }
+    },
+    "storage.trash.homeName" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Trash"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thùng rác của bạn"
           }
         }
       }

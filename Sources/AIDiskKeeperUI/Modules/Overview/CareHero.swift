@@ -21,6 +21,18 @@ struct CareHero: View {
         return OverviewCopy.cleanSafeCTA(Formatting.bytes(bytes))
     }
 
+    /// Over this much in the Trash earns a note under the Care results (never part of the headline).
+    static let trashNoteThreshold: Int64 = 1_000_000_000
+
+    /// "X GB is already in the Trash; emptying it in Finder frees it", or nil below the threshold or while unmeasured.
+    /// The Trash is never counted in the headline: the app does not empty it.
+    static func trashNote(_ overview: StorageOverview?) -> String? {
+        guard let overview else { return nil }
+        let bytes = ([overview.trash] + overview.externalTrashes).reduce(Int64(0)) { $0 + ($1.allocatedBytes ?? 0) }
+        guard bytes >= trashNoteThreshold else { return nil }
+        return OverviewCopy.trashNote(Formatting.bytes(bytes))
+    }
+
     /// Under Reduce Motion there is no sweep: a static ring with the percentage as text.
     static func ringStyle(reduceMotion: Bool) -> RingStyle { reduceMotion ? .static : .sweep }
 
@@ -138,6 +150,13 @@ struct CareHero: View {
         }
         if model.phase == .results, let line = model.growthLine {
             Label(line, systemImage: "chart.line.uptrend.xyaxis").font(.caption).foregroundStyle(.adkText2)
+        }
+        if model.phase == .results, let note = Self.trashNote(storage?.overview) {
+            HStack(spacing: ADKTheme.Spacing.sm) {
+                Label(note, systemImage: "trash").font(.caption).foregroundStyle(.adkText2)
+                Button(OverviewCopy.trashOpen) { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) }
+                    .controlSize(.small)
+            }
         }
     }
 

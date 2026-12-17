@@ -93,4 +93,53 @@ final class ExternalTrashSizerTests: XCTestCase {
         let r = try await ExternalTrashSizer(environment: fx.env, volumesRoot: fx.home + "/nope", uid: 501).measure()
         XCTAssertTrue(r.isEmpty)
     }
+
+    func testSymlinkedTrashesFoldersAreSkipped() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Elsewhere/x", contents: Data(count: 1))
+        _ = try tmp.file("Vols/Disk A/.Trashes/other/x", contents: Data(count: 1))
+        try FileManager.default.createSymbolicLink(atPath: tmp.path("Vols/Disk A/.Trashes/501"), withDestinationPath: tmp.path("Elsewhere"))
+        _ = try tmp.file("Vols/Disk B/data", contents: Data(count: 1))
+        try FileManager.default.createSymbolicLink(atPath: tmp.path("Vols/Disk B/.Trashes"), withDestinationPath: tmp.path("Vols/Disk A/.Trashes"))
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501) { _ in
+            XCTFail("must not measure a symlinked Trash"); throw CancellationError()
+        }
+        let r = try await sizer.measure()
+        XCTAssertTrue(r.isEmpty)
+    }
+
+    func testNonLocalVolumesAreSkipped() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/Share/.Trashes/501/x", contents: Data(count: 1))
+        _ = try tmp.file("Vols/Disk/.Trashes/501/x", contents: Data(count: 1))
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501,
+                                       isLocal: { !$0.hasSuffix("/Share") }) { _ in SizeReport(allocatedBytes: 1) }
+        let r = try await sizer.measure()
+        XCTAssertEqual(r.map(\.volumeName), ["Disk"])
+    }
+
+    func testRealTemporaryVolumeIsLocal() {
+        XCTAssertTrue(ExternalTrashSizer.isLocalMount("/"))
+        XCTAssertFalse(ExternalTrashSizer.isLocalMount("/definitely/not/mounted"))
+    }
+
+    func testSlowVolumeTimesOutWithoutHoldingBackTheOthers() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/Fast/.Trashes/501/x", contents: Data(count: 1))
+        _ = try tmp.file("Vols/Slow/.Trashes/501/x", contents: Data(count: 1))
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501, timeout: .milliseconds(100)) { url in
+            if url.path.contains("/Slow/") { try await Task.sleep(for: .seconds(30)) }
+            return SizeReport(allocatedBytes: 4096)
+        }
+        let started = ContinuousClock.now
+        let r = try await sizer.measure()
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(10))
+        XCTAssertEqual(r.map(\.volumeName), ["Fast", "Slow"], "rows stay in name order")
+        XCTAssertEqual(r[0].state, .measured)
+        XCTAssertEqual(r[1].state, .unavailable(errno: ETIMEDOUT))
+        XCTAssertNil(r[1].allocatedBytes)
+    }
 }
