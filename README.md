@@ -48,7 +48,11 @@ Update with `brew upgrade --cask ai-disk-keeper`; remove with `brew uninstall --
    `rm -rf ~/Library/Application\ Support/AIDiskKeeper`, delete `~/Library/Preferences/io.github.datntpro.aidiskkeeper.plist`,
    and remove it from Full Disk Access.
 
-**Windows:** preview, coming later.
+## Install (Windows)
+
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9nw871pkntkm?mode=direct)
+
+Install **AI Disk Keeper** from the [Microsoft Store](https://apps.microsoft.com/detail/9nw871pkntkm) (Store ID `9NW871PKNTKM`). The Store build is the supported way to install on Windows and updates automatically. A direct-download Windows zip is not recommended (see [#265](https://github.com/datntpro/ai-disk-keeper/issues/265)).
 
 ## Privacy & license
 
