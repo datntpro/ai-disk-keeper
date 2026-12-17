@@ -142,4 +142,35 @@ final class ExternalTrashSizerTests: XCTestCase {
         XCTAssertEqual(r[1].state, .unavailable(errno: ETIMEDOUT))
         XCTAssertNil(r[1].allocatedBytes)
     }
+
+    /// A syscall stuck in the kernel can't be cancelled: the size closure here blocks its thread and never looks at
+    /// cancellation, yet `measure()` must return near the timeout, and the fast volume is unaffected.
+    func testStuckSyscallDoesNotHoldBackMeasure() async throws {
+        let fx = try FixtureHome()
+        let tmp = try makeRoot()
+        _ = try tmp.file("Vols/Fast/.Trashes/501/x", contents: Data(count: 1))
+        _ = try tmp.file("Vols/Stuck/.Trashes/501/x", contents: Data(count: 1))
+        let sizer = ExternalTrashSizer(environment: fx.env, volumesRoot: tmp.path("Vols"), uid: 501, timeout: .milliseconds(200)) { url in
+            if url.path.contains("/Stuck/") { usleep(4_000_000) }   // uninterruptible, like a hung fts_read
+            return SizeReport(allocatedBytes: 4096)
+        }
+        let started = ContinuousClock.now
+        let r = try await sizer.measure()
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
+        XCTAssertEqual(r.map(\.volumeName), ["Fast", "Stuck"])
+        XCTAssertEqual(r[0].state, .measured)
+        XCTAssertEqual(r[1].state, .unavailable(errno: ETIMEDOUT))
+    }
+
+    func testRaceIgnoresALateResultAndCancellationResumes() async throws {
+        let value = try await ExternalTrashSizer.race(timeout: .milliseconds(50), onTimeout: "timeout") {
+            usleep(300_000); return "late"
+        }
+        XCTAssertEqual(value, "timeout")
+        let fast = try await ExternalTrashSizer.race(timeout: .seconds(5), onTimeout: "timeout") { "done" }
+        XCTAssertEqual(fast, "done")
+        let task = Task { try await ExternalTrashSizer.race(timeout: .seconds(30), onTimeout: "t") { usleep(2_000_000); return "w" } }
+        task.cancel()
+        do { _ = try await task.value; XCTFail("expected cancellation") } catch is CancellationError {}
+    }
 }

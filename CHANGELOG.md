@@ -18,6 +18,7 @@
 
 ### Storage
 - The Trash card also measures the Trash on external volumes (`.Trashes/<your user>`), one row per volume. Measuring only reads; emptying a Trash stays in Finder. Only local volumes are read, each with a 5-second limit, and a `.Trashes` folder that is a link is ignored. The home Trash row is named once volume rows appear, and the Care Scan shows a note (not part of the headline) when 1 GB or more is already in the Trash. (#282)
+- A volume that hangs while its Trash is measured no longer holds up the Storage screen: it is given up after 5 seconds and shows "Took too long to measure; skipped." The Care Scan Trash note wraps instead of being cut off in Vietnamese. (#288 follow-up)
 - Care Scan headline and Biggest wins leave out every report-only item (Tart VMs, hard-linked large files, mounted disk images), not just model weights. (#272)
 
 ## macOS 1.0.1 (unreleased)

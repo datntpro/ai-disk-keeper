@@ -53,7 +53,9 @@ extension TrashInfo.State {
         case .measured: nil
         case .needsFullDiskAccess: StorageExplanation.trashNeedsFullDiskAccess.uiText
         case .unavailable(let code):
-            if let code {
+            if code == ETIMEDOUT {
+                loc("storage.trash.timedOut", "Took too long to measure; skipped.")
+            } else if let code {
                 loc("storage.trash.unavailableErrno", "Couldn't measure the Trash (\(String(cString: strerror(code)))).")
             } else {
                 loc("storage.trash.unavailable", "Couldn't measure the Trash.")

@@ -104,49 +104,66 @@ public struct ExternalTrashSizer: Sendable {
     static let defaultTimeout: Duration = .seconds(5)
 
     public func measure() async throws -> [TrashInfo] {
-        let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: volumesRoot) else { return [] }
-        var candidates: [(name: String, trash: String)] = []
-        for name in names.sorted() where !name.hasPrefix(".") {
-            let mount = volumesRoot + "/" + name
-            // The startup volume appears in /Volumes as a symlink to "/"; its Trash is the home Trash.
-            if (try? fm.destinationOfSymbolicLink(atPath: mount)) != nil { continue }
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: mount, isDirectory: &isDir), isDir.boolValue else { continue }
-            // A network share can hang every stat below it: only local mounts are looked at.
-            guard isLocal(mount) else { continue }
-            // `.Trashes` is traversable, not listable (mode 1333); both it and the per-user folder must be real
-            // directories. A symlink there would make the item count and size come from somewhere else.
-            let trash = mount + "/.Trashes/\(uid)"
-            guard Self.isRealDirectory(mount + "/.Trashes") else { continue }
-            // The per-user folder is absent until something was trashed there; EPERM means Full Disk Access is missing.
-            guard Self.isRealDirectory(trash) || Self.isPermissionDenied(trash) else { continue }
-            candidates.append((name, trash))
-        }
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: volumesRoot) else { return [] }
+        let names2 = names.sorted().filter { !$0.hasPrefix(".") }
         try Task.checkCancellation()
-        let sizer = sizer
-        let timeout = timeout
-        // One task per volume: each is raced against the timeout, results are put back in name order.
-        let results = try await withThrowingTaskGroup(of: (Int, TrashInfo).self) { group in
-            for (index, c) in candidates.enumerated() {
-                group.addTask { (index, try await Self.measureWithTimeout(sizer, path: c.trash, volumeName: c.name, timeout: timeout)) }
+        let results = try await withThrowingTaskGroup(of: (Int, TrashInfo?).self) { group in
+            for (index, name) in names2.enumerated() {
+                group.addTask { (index, try await measureVolume(named: name)) }
             }
-            var out: [(Int, TrashInfo)] = []
+            var out: [(Int, TrashInfo?)] = []
             for try await r in group { out.append(r) }
             return out
         }
-        return results.sorted { $0.0 < $1.0 }.map(\.1)
+        return results.sorted { $0.0 < $1.0 }.compactMap(\.1)
     }
 
-    private static func measureWithTimeout(_ sizer: TrashSizer, path: String, volumeName: String, timeout: Duration) async throws -> TrashInfo {
-        try await withThrowingTaskGroup(of: TrashInfo.self) { group in
-            group.addTask { try await sizer.measure(path: path, volumeName: volumeName) }
-            group.addTask {
-                try await Task.sleep(for: timeout)
-                return TrashInfo(path: path, state: .unavailable(errno: ETIMEDOUT), allocatedBytes: nil, itemCount: nil, volumeName: volumeName)
+    /// One volume, start to end (the probes of the mount and the sizing), raced against the timeout. A stuck syscall
+    /// can't be cancelled, so the work runs unstructured and its late result is ignored: the caller never waits for it.
+    private func measureVolume(named name: String) async throws -> TrashInfo? {
+        let mount = volumesRoot + "/" + name
+        let trash = mount + "/.Trashes/\(uid)"
+        let work = self
+        return try await Self.race(timeout: timeout,
+                                   onTimeout: TrashInfo(path: trash, state: .unavailable(errno: ETIMEDOUT), allocatedBytes: nil,
+                                                        itemCount: nil, volumeName: name)) {
+            try await work.probeAndMeasure(mount: mount, trash: trash, name: name)
+        }
+    }
+
+    private func probeAndMeasure(mount: String, trash: String, name: String) async throws -> TrashInfo? {
+        let fm = FileManager.default
+        // The startup volume appears in /Volumes as a symlink to "/"; its Trash is the home Trash.
+        if (try? fm.destinationOfSymbolicLink(atPath: mount)) != nil { return nil }
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: mount, isDirectory: &isDir), isDir.boolValue else { return nil }
+        // A network share can hang every stat below it: only local mounts are looked at.
+        guard isLocal(mount) else { return nil }
+        // `.Trashes` is traversable, not listable (mode 1333); both it and the per-user folder must be real
+        // directories. A symlink there would make the item count and size come from somewhere else.
+        guard Self.isRealDirectory(mount + "/.Trashes") else { return nil }
+        // The per-user folder is absent until something was trashed there; EPERM means Full Disk Access is missing.
+        guard Self.isRealDirectory(trash) || Self.isPermissionDenied(trash) else { return nil }
+        try Task.checkCancellation()
+        return try await sizer.measure(path: trash, volumeName: name)
+    }
+
+    /// Resumes with whichever finishes first: `work`, or the timer. `work` runs in its own unstructured task that is
+    /// cancelled but never awaited, so a call stuck in the kernel can't hold the caller; its late result is dropped.
+    static func race<T: Sendable>(timeout: Duration, onTimeout: T, work: @escaping @Sendable () async throws -> T) async throws -> T {
+        let box = RaceBox<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<T, Error>) in
+                box.install(cont)
+                let job = Task.detached { do { box.finish(.success(try await work())) } catch { box.finish(.failure(error)) } }
+                let timer = Task.detached {
+                    try? await Task.sleep(for: timeout)
+                    box.finish(.success(onTimeout))
+                }
+                box.setTasks(job, timer)
             }
-            defer { group.cancelAll() }
-            return try await group.next()!
+        } onCancel: {
+            box.finish(.failure(CancellationError()))
         }
     }
 
@@ -164,5 +181,43 @@ public struct ExternalTrashSizer: Sendable {
     private static func isPermissionDenied(_ path: String) -> Bool {
         var st = stat()
         return lstat(path, &st) != 0 && errno == EPERM
+    }
+}
+
+/// Hands a result to a continuation exactly once; later results (a late measurement, the timer) are dropped.
+private final class RaceBox<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var pending: Result<T, Error>?
+    private var finished = false
+    private var tasks: [Task<Void, Never>] = []
+
+    /// A result that arrived before the continuation existed (cancellation) is delivered right away.
+    func install(_ c: CheckedContinuation<T, Error>) {
+        lock.lock()
+        let early = pending
+        if early == nil { continuation = c }
+        lock.unlock()
+        if let early { c.resume(with: early) }
+    }
+
+    func setTasks(_ job: Task<Void, Never>, _ timer: Task<Void, Never>) {
+        lock.lock()
+        tasks = [job, timer]
+        let done = finished
+        lock.unlock()
+        if done { job.cancel(); timer.cancel() }
+    }
+
+    func finish(_ result: Result<T, Error>) {
+        lock.lock()
+        guard !finished else { lock.unlock(); return }
+        finished = true
+        let c = continuation
+        if c == nil { pending = result }
+        let t = tasks
+        lock.unlock()
+        for task in t { task.cancel() }
+        c?.resume(with: result)
     }
 }

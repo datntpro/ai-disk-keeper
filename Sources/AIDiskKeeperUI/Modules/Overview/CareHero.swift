@@ -154,6 +154,7 @@ struct CareHero: View {
         if model.phase == .results, let note = Self.trashNote(storage?.overview) {
             HStack(spacing: ADKTheme.Spacing.sm) {
                 Label(note, systemImage: "trash").font(.caption).foregroundStyle(.adkText2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(OverviewCopy.trashOpen) { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) }
                     .controlSize(.small)
             }
