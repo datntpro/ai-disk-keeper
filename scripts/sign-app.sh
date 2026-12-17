@@ -26,6 +26,10 @@ INFO="$APP/Contents/Info.plist"
 EXE_NAME="$(plutil -extract CFBundleExecutable raw -o - "$INFO")" || die "cannot read CFBundleExecutable"
 BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$INFO")" || die "cannot read CFBundleIdentifier"
 MAIN_EXE="$APP/Contents/MacOS/$EXE_NAME"
+# A placeholder or malformed Sparkle public key would ship an app that can never verify (or never update): refuse to sign it.
+SU_KEY="$(plutil -extract SUPublicEDKey raw -o - "$INFO" 2>/dev/null || true)"
+case "$SU_KEY" in ""|*__*) die "SUPublicEDKey in $INFO is missing or a placeholder; put the real Sparkle public key in Packaging/Info.plist" ;; esac
+[ "$(printf '%s' "$SU_KEY" | base64 -D 2>/dev/null | wc -c | tr -d ' ')" = 32 ] || die "SUPublicEDKey is not a 32-byte Ed25519 public key"
 [ -n "$BUNDLE_ID" ] || die "could not read CFBundleIdentifier"
 
 # Sparkle.framework carries nested code (Installer/Downloader XPC services, Autoupdate, Updater.app). Each piece is

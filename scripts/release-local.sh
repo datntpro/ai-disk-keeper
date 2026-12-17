@@ -39,6 +39,9 @@ export BUNDLE_ID SIGN_IDENTITY NOTARY_KEYCHAIN_PROFILE
 unset NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER NOTARY_APPLE_ID NOTARY_APP_PASSWORD NOTARY_TEAM_ID
 
 echo "==> Preflight for $TAG"
+if ! grep -A1 '<key>SUPublicEDKey</key>' Packaging/Info.plist | grep -Eq '<string>[A-Za-z0-9+/]{43}=</string>'; then
+  die "Packaging/Info.plist SUPublicEDKey is a placeholder or malformed (see docs/RELEASING.md section 9)"
+fi
 [ -z "$(git status --porcelain)" ] || die "working tree is not clean"
 SHA="$(git rev-parse HEAD)"
 TAG_SHA="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" || die "tag $TAG does not exist locally"
