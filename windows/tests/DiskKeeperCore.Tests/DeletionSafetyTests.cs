@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DiskKeeperCore.Cleanup;
 using DiskKeeperCore.FS;
 using DiskKeeperCore.Model;
@@ -722,5 +723,106 @@ public class DeletionSafetyTests
             Assert.DoesNotContain(without.Blockers, b => b.Code == BlockerCode.ProtectedPath);
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    // MARK: Held folders through the whole engine (#271)
+
+    /// <summary>
+    /// Starts a PowerShell child that signals readiness and then sleeps, optionally with a working directory or after
+    /// running a prologue script. Dispose kills only that child.
+    /// </summary>
+    private sealed class ChildHolder : IDisposable
+    {
+        private readonly Process _child;
+        private readonly string _ready;
+
+        public ChildHolder(string prologue, string? workingDirectory)
+        {
+            _ready = Path.Combine(Path.GetTempPath(), "adk-held-ready-" + Guid.NewGuid().ToString("N"));
+            var body = prologue + $"New-Item -ItemType File -Path '{_ready.Replace("'", "''")}' | Out-Null; Start-Sleep -Seconds 120";
+            _child = Process.Start(new ProcessStartInfo("powershell.exe", new[] { "-NoProfile", "-NonInteractive", "-Command", body })
+            { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDirectory ?? string.Empty })!;
+            var deadline = DateTime.UtcNow.AddSeconds(60);
+            while (!File.Exists(_ready) && DateTime.UtcNow < deadline) Thread.Sleep(100);
+            Assert.True(File.Exists(_ready), "the helper process never signalled that it holds the folder");
+        }
+
+        public void Dispose()
+        {
+            try { _child.Kill(); _child.WaitForExit(5000); } catch { }
+            _child.Dispose();
+            try { File.Delete(_ready); } catch { }
+        }
+    }
+
+    private static string OpenDirectoryHandleScript(string dir, int shareMode) =>
+        "$ErrorActionPreference = 'Stop'; Add-Type -Namespace Adk -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"kernel32.dll\", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)] public static extern System.IntPtr CreateFileW(string n, uint a, uint s, System.IntPtr sa, uint d, uint f, System.IntPtr t);'; " +
+        $"$h=[Adk.Native]::CreateFileW('{dir.Replace("'", "''")}', [uint32]1, [uint32]{shareMode}, [IntPtr]::Zero, [uint32]3, [uint32]0x02000000, [IntPtr]::Zero); " +
+        "if ($h -eq [IntPtr]::Zero -or $h -eq [IntPtr](-1)) { exit 3 }; ";
+
+    private static string MakeFolderItemPath(Lab lab, string rel)
+    {
+        string dir = Path.Combine(lab.Home, rel);
+        Directory.CreateDirectory(Path.Combine(dir, "sub"));
+        File.WriteAllText(Path.Combine(dir, "a.txt"), "x");
+        File.WriteAllText(Path.Combine(dir, "sub", "b.txt"), "x");
+        return dir;
+    }
+
+    [WindowsOnlyFact]
+    public void Folder_held_as_a_process_working_directory_ends_Failed_with_the_folder_intact()
+    {
+        using var lab = new Lab();
+        string dir = MakeFolderItemPath(lab, @"p\held-cwd");
+        var item = lab.ItemFor(dir);
+        // Real pinner + real Recycle Bin; the probe says "free" on purpose (Restart Manager cannot see a working directory).
+        var engine = lab.Engine(RecycleBinTrashAdapter.Instance, new FakeProbe(), new WindowsParentPinner(), WindowsFileProbe.Default);
+        using var holder = new ChildHolder(prologue: "", workingDirectory: dir);
+
+        var outcome = RunOne(engine, item);
+
+        var failed = Assert.IsType<CleanupOutcome.Failed>(outcome);
+        // The shell's own failure code is reported verbatim ("IFileOperation failed (hr=0x........)"), never a generic success.
+        Assert.Matches(@"hr=0x[0-9A-F]{8}", failed.Error);
+        Assert.True(Directory.Exists(dir), "the held folder must still be in place");
+        Assert.True(File.Exists(Path.Combine(dir, "a.txt")));
+        Assert.True(File.Exists(Path.Combine(dir, "sub", "b.txt")));
+    }
+
+    [WindowsOnlyTheory]
+    [InlineData(3)]   // FILE_SHARE_READ | FILE_SHARE_WRITE: no delete sharing, like a file watcher
+    [InlineData(7)]   // plus FILE_SHARE_DELETE
+    public void Folder_with_an_open_directory_handle_is_never_half_moved(int shareMode)
+    {
+        using var lab = new Lab();
+        string dir = MakeFolderItemPath(lab, @"p\held-handle" + shareMode);
+        var item = lab.ItemFor(dir);
+        var engine = lab.Engine(RecycleBinTrashAdapter.Instance, new FakeProbe(), new WindowsParentPinner(), WindowsFileProbe.Default);
+        using var holder = new ChildHolder(OpenDirectoryHandleScript(dir, shareMode), workingDirectory: null);
+
+        var outcome = RunOne(engine, item);
+
+        switch (outcome)
+        {
+            case CleanupOutcome.Failed f:
+                // Delete sharing denied: the move failed and nothing changed.
+                Assert.Matches(@"hr=0x[0-9A-F]{8}", f.Error);
+                Assert.True(Directory.Exists(dir));
+                Assert.True(File.Exists(Path.Combine(dir, "sub", "b.txt")));
+                break;
+            case CleanupOutcome.Skipped:
+                Assert.True(Directory.Exists(dir));
+                break;
+            case CleanupOutcome.Trashed t:
+                // Only possible when the holder shared delete access: then the folder is wholly in the bin, wholly gone here.
+                Assert.Equal(7, shareMode);
+                Assert.False(Directory.Exists(dir));
+                Assert.True(Directory.Exists(t.RecycledPath!) || File.Exists(t.RecycledPath!));
+                try { Directory.Delete(t.RecycledPath!, true); } catch { }
+                break;
+            default:
+                Assert.Fail("unexpected outcome " + outcome);
+                break;
+        }
     }
 }
