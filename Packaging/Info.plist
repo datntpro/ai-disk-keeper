@@ -23,7 +23,7 @@
 	<!-- The feed URL is the only place the update host is named; the host is confirmed at release time. -->
 	<key>SUFeedURL</key><string>https://updates.datnt.work/adk/appcast.xml</string>
 	<!-- EdDSA public key (the private key lives only in the owner's login keychain). Every update must verify against it. -->
-	<key>SUPublicEDKey</key><string>__SU_PUBLIC_ED_KEY__</string>
+	<key>SUPublicEDKey</key><string>QYoYlq22YMqqjRvUpgqcb30Bci3dQSHPkC+m90/Sffc=</string>
 	<!-- The appcast itself must carry a valid EdDSA signature (scripts/release-local.sh signs it), so a tampered feed is ignored. -->
 	<key>SURequireSignedFeed</key><true/>
 	<!-- No SUEnableAutomaticChecks: Sparkle asks permission on the second launch. -->
