@@ -42,6 +42,17 @@ Fixes and polish on top of macOS 1.0.0.
 ### Build (#241)
 - CI runs the Swift Testing suites. (PR #258)
 
+## Windows 1.1.0 (unreleased)
+
+Update to the Microsoft Store release (MSIX `1.1.0.0`, x64). A small release: one fix, plus packaging checks. The macOS 1.1 additions (browser caches, Trash on external volumes, battery, maintenance) are not part of Windows.
+
+### Fixes
+- A cleanup preview whose planning was cancelled while it was finishing is discarded instead of flashing back on screen (#260).
+
+### Behind the scenes
+- New tests cover a folder held as a working directory or by an open directory handle (#271).
+- The Store upload is now a bare unsigned `.msix` with no symbol files, which Partner Center requires (#279); the build also checks every XAML page has its compiled `.xbf` (#269). No change to the app itself.
+
 ## Windows 1.0.1 — first Microsoft Store release (unreleased)
 
 The first Windows release distributed through the Microsoft Store (MSIX `1.0.1.0`, x64).
@@ -63,7 +74,6 @@ The first Windows release distributed through the Microsoft Store (MSIX `1.0.1.0
 ### Safety (#235)
 - A mixed selection (hand-picked items plus Select all Safe) still sends the bulk subset through the bulk safety check.
 - The in-use probe has a directory budget and honours cancellation; over budget or cancelled is treated as in use, never as free.
-- A cleanup preview whose planning was cancelled while it was finishing is discarded instead of flashing on screen (#260). New tests cover a folder held as a working directory or by an open directory handle (#271).
 
 ### Parity with macOS 1.0.1 (#229, #231, #232, #250)
 - Shared Ollama model blobs are counted once in totals; report-only bytes stay out of the reclaimable figure.

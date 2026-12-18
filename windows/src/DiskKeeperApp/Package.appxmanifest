@@ -12,7 +12,7 @@
   <Identity
     Name="NCB.AIDiskKeeper"
     Publisher="CN=FD073B58-EDFF-4E30-90AD-1D2F33D9407C"
-    Version="1.0.1.0" />
+    Version="1.1.0.0" />
 
   <Properties>
     <DisplayName>AI Disk Keeper</DisplayName>

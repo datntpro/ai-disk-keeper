@@ -88,7 +88,7 @@ the default unpackaged build, `ci-windows.yml` and the zip release are unchanged
 - **Triggers**: pull requests touching `windows/**`, manual dispatch, and tags `win-vX.Y.Z` (no secrets).
 - **Identity** (reserved in Partner Center, never change): `NCB.AIDiskKeeper`, publisher
   `CN=FD073B58-EDFF-4E30-90AD-1D2F33D9407C`, PFN `NCB.AIDiskKeeper_4rwz43agksg60`. Manifest:
-  `windows/src/DiskKeeperApp/Package.appxmanifest` (Windows 1.0.1 = MSIX `1.0.1.0`; the 4th part must be `0`,
+  `windows/src/DiskKeeperApp/Package.appxmanifest` (Windows 1.1.0 = MSIX `1.1.0.0`; the 4th part must be `0`,
   CI stamps it from the tag and rejects anything else). Resources en-US + vi-VN; the only capability is
   `runFullTrust`.
 - **Build flags**: `-p:WindowsPackageType=MSIX -p:EnableMsixTooling=true -p:GenerateAppxPackageOnBuild=true
