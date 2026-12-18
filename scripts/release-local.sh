@@ -156,6 +156,10 @@ if [ "$IS_RC" = 0 ]; then
   "$SIGN_UPDATE" --verify "$ZIP" "$ED_SIG" || die "EdDSA signature does not verify"
   PUB_DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
   RELEASE_URL="https://github.com/datntpro/ai-disk-keeper/releases"
+  # Release notes are embedded in the (signed) item: with SURequireSignedFeed a link to a page that cannot be signed
+  # (such as the GitHub release page) is refused. Source: the CHANGELOG section "macOS <version>" (HTML-escaped).
+  NOTES_HTML="$(python3 -I scripts/render-appcast-notes.py "$BASE" CHANGELOG.md)" || die "could not render release notes"
+  case "$NOTES_HTML" in *"]]>"*) die "release notes contain a CDATA terminator" ;; esac
   cat > "$OUT/appcast.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -167,7 +171,9 @@ if [ "$IS_RC" = 0 ]; then
       <sparkle:version>$BUILD</sparkle:version>
       <sparkle:shortVersionString>$BASE</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>$RELEASE_URL/tag/$TAG</sparkle:releaseNotesLink>
+      <description><![CDATA[
+$NOTES_HTML
+      ]]></description>
       <enclosure url="$RELEASE_URL/download/$TAG/$(basename "$ZIP")" sparkle:edSignature="$ED_SIG" length="$ED_LEN" type="application/octet-stream"/>
     </item>
   </channel>

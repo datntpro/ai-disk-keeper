@@ -52,8 +52,10 @@ final class UpdateConfigurationTests: XCTestCase {
         XCTAssertEqual(plist["SUAutomaticallyUpdate"] as? Bool, false)
         XCTAssertEqual(plist["SUAllowsAutomaticUpdates"] as? Bool, false)
         XCTAssertEqual(plist["SURequireSignedFeed"] as? Bool, true)
+        // Sparkle 2.9 treats a signed feed without pre-extraction verification as a fatal start-up error
+        // ("SUVerifyUpdateBeforeExtraction needs to also be enabled if SURequireSignedFeed is enabled"): keep them together.
+        XCTAssertEqual(plist["SUVerifyUpdateBeforeExtraction"] as? Bool, true)
         XCTAssertEqual(plist["SUEnableSystemProfiling"] as? Bool, false)
-        XCTAssertEqual(plist["SUSendProfileInfo"] as? Bool, false)
         // No escape hatches: no unsigned/insecure updates, no DSA fallback key, no ATS exception.
         for key in ["SUAllowsInsecureUpdates", "SUPublicDSAKey", "SUPublicDSAKeyFile", "NSAppTransportSecurity"] {
             XCTAssertNil(plist[key], key)

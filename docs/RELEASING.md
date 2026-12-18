@@ -147,8 +147,9 @@ Every key lives in `Packaging/Info.plist` and is locked by `UpdateConfigurationT
 | `SUFeedURL` | `https://updates.datnt.work/adk/appcast.xml` | The one place the update host is named. **Placeholder host: confirm it (Cloudflare route on the 1VISION account) before the release is published.** HTTPS only (ATS blocks HTTP, and the app refuses a non-HTTPS feed at launch). |
 | `SUPublicEDKey` | the EdDSA public key | Every update must verify against it; there is no unsigned fallback and no DSA key. |
 | `SURequireSignedFeed` | `true` | The appcast itself is signed; a tampered feed is ignored. |
+| `SUVerifyUpdateBeforeExtraction` | `true` | Required by Sparkle 2.9 whenever `SURequireSignedFeed` is on (it refuses to start otherwise; `testShippedInfoPlistPolicy` asserts both). The archive's EdDSA signature is checked before it is unpacked. Side effect: the EdDSA key can only be rotated through a Developer-ID-signed DMG that users install by hand, not through an in-app update. |
 | `SUAutomaticallyUpdate`, `SUAllowsAutomaticUpdates` | `false` | No silent install; the "install automatically" option is not offered. |
-| `SUEnableSystemProfiling`, `SUSendProfileInfo` | `false` | The appcast GET is the whole ping. No install ID, no profile, no query parameters. |
+| `SUEnableSystemProfiling` | `false` | The appcast GET is the whole ping. No install ID, no profile, no query parameters. |
 | `SUScheduledCheckInterval` | `86400` | Daily, once the user allowed it. `SUEnableAutomaticChecks` is deliberately absent so Sparkle asks. |
 
 **The update count.** The appcast request is the anonymous "active user" count: use Cloudflare analytics (or the Worker's
@@ -176,8 +177,9 @@ that carries the new public key.
 
 `./scripts/release-local.sh <version>` (it finds `sign_update` in the SPM artifact; override with `SPARKLE_BIN=<dir>`) does the normal signed release, and for final versions (not `-rc`) also:
 
+0. **Keychain prompt:** the first time, `sign_update` (and `generate_keys`) make macOS ask for access to the Sparkle key in the login keychain, in a GUI dialog. Run `release-local.sh` at the desk (not over SSH or from an agent), and click **Always Allow** for `sign_update`; otherwise the script waits on the dialog forever. If you click Deny, remove the stale access in Keychain Access (item `https://sparkle-project.org`, account `ed25519`, Access Control) and run again.
 1. signs the zip with `sign_update` (key from the keychain) and checks the signature and length;
-2. writes `dist/appcast.xml` with one item (`sparkle:version` = build number, enclosure URL = the GitHub release asset);
+2. writes `dist/appcast.xml` with one item (`sparkle:version` = build number, enclosure URL = the GitHub release asset, **release notes embedded** as an HTML `<description>` rendered from the `## macOS <version>` section of `CHANGELOG.md`; a link to the GitHub release page would be refused under `SURequireSignedFeed`, so there is none). Check that the CHANGELOG section exists before releasing, otherwise the notes say only "Version X";
 3. signs the feed itself and verifies it.
 
 `sign-app.sh` re-signs Sparkle's nested code **inside-out** with the Developer ID, hardened runtime and a secure timestamp:

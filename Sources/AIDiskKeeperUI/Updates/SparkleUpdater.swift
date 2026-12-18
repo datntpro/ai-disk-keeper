@@ -17,11 +17,13 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate {
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
     }
 
-    func start() {
-        guard let controller else { return }
+    /// False when Sparkle refused to start (a bad configuration): the caller then treats updates as unavailable.
+    func start() -> Bool {
+        guard let controller else { return false }
         controller.updater.automaticallyDownloadsUpdates = false
         controller.updater.sendsSystemProfile = false
-        controller.startUpdater()
+        do { try controller.updater.start() } catch { return false }
+        return true
     }
 
     var automaticallyChecksForUpdates: Bool {

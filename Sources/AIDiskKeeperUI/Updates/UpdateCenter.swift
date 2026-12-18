@@ -16,7 +16,7 @@ public enum UpdateCenter {
         guard bundle.bundleURL.pathExtension == "app",
               case .success = UpdateConfiguration.parse(bundle.infoDictionary) else { return }
         let updater = SparkleUpdater()
-        updater.start()
+        guard updater.start() else { return }   // a failed start must not look like a working updater
         shared = UpdateSettingsModel(controller: updater, openFallback: { openReleases() })
     }
 
