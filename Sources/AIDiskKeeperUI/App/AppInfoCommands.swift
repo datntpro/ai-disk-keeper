@@ -8,7 +8,7 @@ public struct AppInfoCommands: Commands {
     public var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button(loc("menu.app.about", "About AI Disk Keeper")) { AboutPanel.show() }
-            Button(loc("menu.app.checkUpdates", "Check for Updates…")) { NSWorkspace.shared.open(AppLinks.releases) }
+            Button(loc("menu.app.checkUpdates", "Check for Updates…")) { UpdateCenter.shared.checkNow() }
         }
         CommandGroup(replacing: .help) {
             Button(loc("menu.help.report", "Report a Problem…")) { ReportProblem.start() }

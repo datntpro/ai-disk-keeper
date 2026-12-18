@@ -8,7 +8,7 @@
 ```
 swift test
   → make-app.sh --config release --universal --output dist   (ad-hoc signed, resources verified)
-  → sign-app.sh        (force re-sign: Developer ID + hardened runtime + secure timestamp)
+  → sign-app.sh        (force re-sign: Sparkle's nested code first, then everything else, Developer ID + hardened runtime + secure timestamp)
   → zip → notarize.sh  (app) → stapler staple (app)
   → make-dmg.sh        (DMG of the stapled app, signed)
   → notarize.sh (DMG) → stapler staple (DMG)
@@ -134,3 +134,65 @@ ditto -c -k --sequesterRsrc --keepParent "dist/AI Disk Keeper.app" dist/app.zip
 Developer ID certificates last 5 years: create a new one, re-export the `.p12`, and update
 `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD` (and `MACOS_SIGNING_IDENTITY` if set).
 The App Store Connect API key can be revoked and replaced at any time; update the three `NOTARY_API_*` secrets.
+
+## 9. Updates (Sparkle 2)
+
+The app updates itself with [Sparkle](https://sparkle-project.org) (pinned `2.9.6`, a checksum-pinned SPM binary).
+Policy (owner decision 2026-12-18): Sparkle asks permission on the **second launch**, then checks **daily**; it **never
+installs without the user**; "Check for Updates…" is always available; the Settings toggle is *General → Updates*.
+Every key lives in `Packaging/Info.plist` and is locked by `UpdateConfigurationTests.testShippedInfoPlistPolicy`:
+
+| Key | Value | Why |
+|---|---|---|
+| `SUFeedURL` | `https://updates.datnt.work/adk/appcast.xml` | The one place the update host is named. **Placeholder host: confirm it (Cloudflare route on the 1VISION account) before the release is published.** HTTPS only (ATS blocks HTTP, and the app refuses a non-HTTPS feed at launch). |
+| `SUPublicEDKey` | the EdDSA public key | Every update must verify against it; there is no unsigned fallback and no DSA key. |
+| `SURequireSignedFeed` | `true` | The appcast itself is signed; a tampered feed is ignored. |
+| `SUVerifyUpdateBeforeExtraction` | `true` | Required by Sparkle 2.9 whenever `SURequireSignedFeed` is on (it refuses to start otherwise; `testShippedInfoPlistPolicy` asserts both). The archive's EdDSA signature is checked before it is unpacked. Side effect: the EdDSA key can only be rotated through a Developer-ID-signed DMG that users install by hand, not through an in-app update. |
+| `SUAutomaticallyUpdate`, `SUAllowsAutomaticUpdates` | `false` | No silent install; the "install automatically" option is not offered. |
+| `SUEnableSystemProfiling` | `false` | The appcast GET is the whole ping. No install ID, no profile, no query parameters. |
+| `SUScheduledCheckInterval` | `86400` | Daily, once the user allowed it. `SUEnableAutomaticChecks` is deliberately absent so Sparkle asks. |
+
+**The update count.** The appcast request is the anonymous "active user" count: use Cloudflare analytics (or the Worker's
+request log) on the `/adk/appcast.xml` route. Do not add an ID, a cookie or a query string, and do not let Cloudflare
+minify or rewrite the XML (the feed signature covers its exact bytes).
+
+### One-time: the EdDSA key
+
+Sparkle's tools (`generate_keys`, `sign_update`) ship inside the checksum-pinned SPM artifact, so after `swift package resolve`
+they are at `.build/artifacts/sparkle/Sparkle/bin` (the same Sparkle version as the framework in the app):
+
+```sh
+export SPARKLE_BIN="$PWD/.build/artifacts/sparkle/Sparkle/bin"
+"$SPARKLE_BIN/generate_keys"        # creates the key pair in the login keychain, or reuses the existing one; prints the PUBLIC key
+"$SPARKLE_BIN/generate_keys" -p     # print the public key again
+```
+
+The **private key stays in the login keychain** (account `ed25519`). Never export it (`generate_keys -x`), print it,
+paste it into CI or commit it. Losing it means existing installs can never be updated automatically again (they would have to
+download a new build by hand), so back up the login keychain the way you back up the signing certificate. The public key is
+the `SUPublicEDKey` value in `Packaging/Info.plist`. Rotating the key requires shipping a release signed with the old key
+that carries the new public key.
+
+### Every release
+
+`./scripts/release-local.sh <version>` (it finds `sign_update` in the SPM artifact; override with `SPARKLE_BIN=<dir>`) does the normal signed release, and for final versions (not `-rc`) also:
+
+0. **Keychain prompt:** the first time, `sign_update` (and `generate_keys`) make macOS ask for access to the Sparkle key in the login keychain, in a GUI dialog. Run `release-local.sh` at the desk (not over SSH or from an agent), and click **Always Allow** for `sign_update`; otherwise the script waits on the dialog forever. If you click Deny, remove the stale access in Keychain Access (item `https://sparkle-project.org`, account `ed25519`, Access Control) and run again.
+1. signs the zip with `sign_update` (key from the keychain) and checks the signature and length;
+2. writes `dist/appcast.xml` with one item (`sparkle:version` = build number, enclosure URL = the GitHub release asset, **release notes embedded** as an HTML `<description>` rendered from the `## macOS <version>` section of `CHANGELOG.md`; a link to the GitHub release page would be refused under `SURequireSignedFeed`, so there is none). Check that the CHANGELOG section exists before releasing, otherwise the notes say only "Version X";
+3. signs the feed itself and verifies it.
+
+`sign-app.sh` re-signs Sparkle's nested code **inside-out** with the Developer ID, hardened runtime and a secure timestamp:
+`Installer.xpc`, `Downloader.xpc` (entitlements preserved), `Autoupdate`, `Updater.app`, then `Sparkle.framework`, then
+`adk`, then the app. The app's own entitlements stay an empty dict (not sandboxed, so no mach-lookup exceptions are needed).
+
+Publishing order matters: **upload the release assets first** (`gh release create ... --draft`, edit, publish), check that the
+zip URL in `appcast.xml` downloads, and only then upload `dist/appcast.xml` to the Cloudflare route. Never edit
+`appcast.xml` after signing it; to change it, re-run the signing (`"$SPARKLE_BIN/sign_update" dist/appcast.xml`).
+To keep older versions in the feed, add their `<item>` blocks **before** signing (re-sign the whole file).
+
+### Test an update (a clean VM, before publishing)
+
+Build the old test version with a test `SUFeedURL` (an HTTPS URL you control; do not commit it), serve a test appcast for the new zip, install the old build and check: the permission prompt
+appears on the second launch, *Check for Updates…* finds the update, **Install** replaces the app and relaunches, and a copy of
+the zip with one changed byte, or with a bad signature, is rejected ("update is improperly signed").

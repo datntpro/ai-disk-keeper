@@ -78,6 +78,16 @@ done
   || [ -d "$STAGE/Contents/Resources/AIDiskKeeper_AIDiskKeeperUI.bundle/vi.lproj" ] \
   || die "UI bundle has no vi.lproj (Vietnamese localization missing)"
 
+# Sparkle.framework (SPM binary artifact, pinned by checksum in Package.resolved/Package.swift) lives in
+# Contents/Frameworks; the executable finds it through an @executable_path/../Frameworks rpath.
+SPARKLE_FW="$(find "$ROOT/.build/artifacts" -type d -name Sparkle.framework -path '*macos-arm64_x86_64*' -print -quit 2>/dev/null)"
+[ -d "$SPARKLE_FW" ] || die "Sparkle.framework not found under .build/artifacts (run: swift package resolve)"
+mkdir -p "$STAGE/Contents/Frameworks"
+ditto "$SPARKLE_FW" "$STAGE/Contents/Frameworks/Sparkle.framework"
+if ! otool -l "$STAGE/Contents/MacOS/AIDiskKeeper" | grep -q '@executable_path/../Frameworks'; then
+  install_name_tool -add_rpath @executable_path/../Frameworks "$STAGE/Contents/MacOS/AIDiskKeeper" || die "add_rpath failed"
+fi
+
 # Escape sed-replacement specials (& \ |) and XML specials (& < >) in values.
 esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' | sed -e 's/[&|\\]/\\&/g'; }
 sed -e "s|__BUNDLE_ID__|$(esc "$BUNDLE_ID")|g" \
@@ -101,6 +111,10 @@ mv "$STAGE" "$OUTPUT/"
 
 if [ "$SIGN" = 1 ]; then
   echo "==> Ad-hoc signing"
+  SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+  for c in "$SPK/XPCServices/Installer.xpc" "$SPK/XPCServices/Downloader.xpc" "$SPK/Autoupdate" "$SPK/Updater.app" "$APP/Contents/Frameworks/Sparkle.framework"; do
+    codesign --force --sign - --timestamp=none "$c" || die "codesign $c failed"
+  done
   # Nested code first (adk), then the bundle: a bundle seal refuses an unsigned nested executable.
   codesign --force --sign - --timestamp=none --identifier "$BUNDLE_ID.adk" "$APP/Contents/MacOS/adk" || die "codesign adk failed"
   codesign --force --sign - --timestamp=none --identifier "$BUNDLE_ID" "$APP" || die "codesign failed"

@@ -56,7 +56,7 @@ Install **AI Disk Keeper** from the [Microsoft Store](https://apps.microsoft.com
 
 ## Privacy & license
 
-The app is offline and has no telemetry. See [PRIVACY.md](PRIVACY.md) (English + Tiếng Việt). Licensed under the terms in [LICENSE](LICENSE).
+The app is offline and has no telemetry; its only request to the developer's server is the optional, anonymous update check. See [PRIVACY.md](PRIVACY.md) (English + Tiếng Việt). Licensed under the terms in [LICENSE](LICENSE).
 
 ## Build & test
 

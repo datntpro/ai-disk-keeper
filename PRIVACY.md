@@ -1,6 +1,6 @@
 # Privacy Policy / Chính sách quyền riêng tư
 
-Last updated / Cập nhật lần cuối: 2026-12-15
+Last updated / Cập nhật lần cuối: 2026-12-18
 
 - [English](#english)
 - [Tiếng Việt](#tiếng-việt)
@@ -10,14 +10,14 @@ Last updated / Cập nhật lần cuối: 2026-12-15
 
 ## English
 
-**AI Disk Keeper works offline and collects nothing about you.**
+**AI Disk Keeper works offline and collects nothing about you.** The only exception is the optional update check below, which sends no personal data.
 
 ### What the app does with your data
 - It scans folders on your Mac (read-only by default) to find disk usage left by AI coding tools.
   File names, paths and sizes are processed **on your Mac only**. They are never uploaded.
 - The audit log (`audit.jsonl`), settings, history, cache and status files are stored locally on your Mac, in `~/Library/Application Support/AIDiskKeeper`.
 - It has no account, no sign-in, no advertising and no third-party analytics.
-- **No telemetry** and **no crash-reporting SDK** are included. Nothing is sent to the developer.
+- **No telemetry** and **no crash-reporting SDK** are included. Nothing about you is sent to the developer; the only request the app makes to the developer's server is the optional update check described below.
 
 ### What cleanup does
 By default, cleanup **moves items to the Trash**, and always shows a preview first. Some actions are **not** a move to the Trash, and the app always asks before doing them:
@@ -40,7 +40,7 @@ standard macOS administrator password prompt (`osascript`); the app never sees o
 runs nothing else as administrator. Each run is recorded in the local audit log. You can copy the same command and run it yourself instead.
 Battery details (charge, capacity, cycle count, temperature) are read from the system's battery entry and stay on your Mac.
 
-### The one network use: "Check PR status with GitHub CLI"
+### Network use: "Check PR status with GitHub CLI"
 This setting is **off by default**. When you turn it on, the app runs `gh pr list`, and the GitHub CLI
 contacts GitHub (using your own `gh` login) to read pull request state, so it can tell whether a worktree's
 branch was merged. That traffic is between your `gh` and GitHub and is governed by
@@ -49,6 +49,18 @@ The developer does not receive it.
 
 **To turn it off:** open the **Worktrees** screen and switch off *Check PR status with GitHub CLI*,
 or switch it off in **Settings**. Without it, "merged" is judged from your local git history only.
+
+### Update check (macOS app)
+The macOS app can check whether a newer version exists. On the **second launch** it asks whether to check automatically; you can
+change the answer any time in **Settings › General › Updates**. **Check for Updates…** in the app menu always works, whatever you chose.
+- **What is sent:** one HTTPS request for the update list (`appcast.xml`) at `https://updates.datnt.work/adk/appcast.xml`, once a day
+  while automatic checks are on, or when you choose *Check for Updates…*. As with any web request, the server sees your IP address and the
+  app name and version in the request. **No install ID, no account, no system profile and nothing about your files** is added.
+- **How it is counted:** the update server only counts how many requests arrive (anonymous active-user count). It does not link a request to a person or a Mac.
+- **Updates are never installed by themselves.** The app shows what is new and installs only after you press Install. Every update must be
+  signed with the developer's key (EdDSA) and the app refuses it otherwise.
+- **To turn it off:** switch off *Check for updates automatically* in **Settings**. Nothing is then requested until you choose *Check for Updates…*.
+- Updates use [Sparkle](https://sparkle-project.org). The Homebrew cask and the Windows app update through their own channels.
 
 ### Permissions
 If you grant **Full Disk Access**, the app can read protected folders to measure them. You can revoke it any time in
@@ -62,14 +74,14 @@ We will update this file, and its date, if this policy changes.
 
 ## Tiếng Việt
 
-**AI Disk Keeper hoạt động ngoại tuyến và không thu thập thông tin gì về bạn.**
+**AI Disk Keeper hoạt động ngoại tuyến và không thu thập thông tin gì về bạn.** Ngoại lệ duy nhất là việc kiểm tra cập nhật tùy chọn bên dưới, không gửi dữ liệu cá nhân nào.
 
 ### Ứng dụng xử lý dữ liệu của bạn thế nào
 - Ứng dụng quét các thư mục trên máy Mac (mặc định chỉ đọc) để tìm dung lượng do công cụ AI lập trình để lại.
   Tên tệp, đường dẫn và kích thước chỉ được xử lý **trên máy của bạn**, không bao giờ được tải lên.
 - Nhật ký thao tác (`audit.jsonl`), cài đặt, lịch sử, cache và tệp trạng thái được lưu cục bộ trên máy, trong `~/Library/Application Support/AIDiskKeeper`.
 - Không có tài khoản, không đăng nhập, không quảng cáo, không dùng phân tích của bên thứ ba.
-- **Không có telemetry** và **không có SDK báo lỗi**. Không có gì được gửi cho nhà phát triển.
+- **Không có telemetry** và **không có SDK báo lỗi**. Không có thông tin nào về bạn được gửi cho nhà phát triển; yêu cầu duy nhất tới máy chủ của nhà phát triển là việc kiểm tra cập nhật tùy chọn được mô tả bên dưới.
 
 ### Dọn dẹp làm gì
 Mặc định, dọn dẹp **chuyển mục vào Thùng rác** và luôn hiện bản xem trước. Một số thao tác **không** phải là chuyển vào Thùng rác, và ứng dụng luôn hỏi trước khi làm:
@@ -92,7 +104,7 @@ mật khẩu quản trị viên chuẩn của macOS (`osascript`); ứng dụng 
 không chạy gì khác với quyền quản trị viên. Mỗi lần chạy được ghi vào nhật ký kiểm tra trên máy. Bạn cũng có thể sao chép lệnh và tự chạy.
 Thông tin pin (mức sạc, dung lượng, số chu kỳ, nhiệt độ) được đọc từ mục pin của hệ thống và ở lại trên máy của bạn.
 
-### Lần dùng mạng duy nhất: "Check PR status with GitHub CLI"
+### Dùng mạng: "Check PR status with GitHub CLI"
 Cài đặt này **tắt theo mặc định**. Khi bật, ứng dụng chạy `gh pr list`, và GitHub CLI sẽ kết nối tới GitHub
 (bằng tài khoản `gh` của chính bạn) để đọc trạng thái pull request, nhờ đó biết nhánh của worktree đã được gộp chưa.
 Lưu lượng này diễn ra giữa `gh` của bạn và GitHub, theo
@@ -101,6 +113,18 @@ Nhà phát triển không nhận được dữ liệu này.
 
 **Cách tắt:** mở màn hình **Worktrees** và tắt *Kiểm tra trạng thái PR bằng GitHub CLI*,
 hoặc tắt trong **Cài đặt**. Khi tắt, "đã gộp" chỉ được xác định từ lịch sử git cục bộ.
+
+### Kiểm tra cập nhật (ứng dụng macOS)
+Ứng dụng macOS có thể kiểm tra xem có phiên bản mới không. Ở **lần mở thứ hai**, ứng dụng hỏi có tự động kiểm tra không; bạn có thể đổi lựa chọn
+bất cứ lúc nào trong **Cài đặt › Chung › Cập nhật**. Mục **Kiểm tra cập nhật…** trong menu ứng dụng luôn dùng được, bất kể bạn chọn gì.
+- **Thông tin được gửi:** một yêu cầu HTTPS lấy danh sách cập nhật (`appcast.xml`) tại `https://updates.datnt.work/adk/appcast.xml`, mỗi ngày một lần
+  khi bật tự động kiểm tra, hoặc khi bạn chọn *Kiểm tra cập nhật…*. Như mọi yêu cầu web, máy chủ thấy địa chỉ IP của bạn cùng tên và phiên bản ứng dụng trong yêu cầu.
+  **Không có mã định danh cài đặt, không tài khoản, không hồ sơ hệ thống và không có gì về tệp của bạn** được thêm vào.
+- **Cách đếm:** máy chủ cập nhật chỉ đếm số yêu cầu nhận được (số người dùng hoạt động, ẩn danh). Máy chủ không gắn yêu cầu với một người hay một máy Mac.
+- **Bản cập nhật không bao giờ tự cài.** Ứng dụng cho biết có gì mới và chỉ cài sau khi bạn bấm Cài đặt. Mọi bản cập nhật phải được ký bằng khóa (EdDSA)
+  của nhà phát triển, nếu không ứng dụng từ chối.
+- **Cách tắt:** tắt *Tự động kiểm tra cập nhật* trong **Cài đặt**. Khi đó không có yêu cầu nào được gửi cho đến khi bạn chọn *Kiểm tra cập nhật…*.
+- Cập nhật dùng [Sparkle](https://sparkle-project.org). Homebrew cask và ứng dụng Windows cập nhật qua kênh riêng của chúng.
 
 ### Quyền truy cập
 Nếu cấp **Toàn quyền truy cập ổ đĩa**, ứng dụng đọc được các thư mục được bảo vệ để đo dung lượng. Bạn có thể thu hồi bất cứ lúc nào tại

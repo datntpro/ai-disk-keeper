@@ -26,11 +26,42 @@ INFO="$APP/Contents/Info.plist"
 EXE_NAME="$(plutil -extract CFBundleExecutable raw -o - "$INFO")" || die "cannot read CFBundleExecutable"
 BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$INFO")" || die "cannot read CFBundleIdentifier"
 MAIN_EXE="$APP/Contents/MacOS/$EXE_NAME"
+# A placeholder or malformed Sparkle public key would ship an app that can never verify (or never update): refuse to sign it.
+if [ "$SIGN_IDENTITY" != "-" ]; then   # ad-hoc (CI smoke test) is never shipped
+SU_KEY="$(plutil -extract SUPublicEDKey raw -o - "$INFO" 2>/dev/null || true)"
+case "$SU_KEY" in ""|*__*) die "SUPublicEDKey in $INFO is missing or a placeholder; put the real Sparkle public key in Packaging/Info.plist" ;; esac
+[ "$(printf '%s' "$SU_KEY" | base64 -D 2>/dev/null | wc -c | tr -d ' ')" = 32 ] || die "SUPublicEDKey is not a 32-byte Ed25519 public key"
+fi
 [ -n "$BUNDLE_ID" ] || die "could not read CFBundleIdentifier"
+
+# Sparkle.framework carries nested code (Installer/Downloader XPC services, Autoupdate, Updater.app). Each piece is
+# re-signed with our identity, hardened runtime and a secure timestamp, innermost first, then the framework itself.
+# Sparkle's own signature (a different team) would otherwise fail library validation and Gatekeeper/notarization.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+if [ -d "$SPARKLE" ]; then
+  echo "==> Signing Sparkle (inside-out)"
+  SV="$SPARKLE/Versions/B"
+  [ -d "$SV" ] || die "unexpected Sparkle layout (no Versions/B): $SPARKLE"
+  sign_one() { # sign_one <path> [extra codesign args...]
+    local target="$1"; shift
+    [ -e "$target" ] || die "Sparkle component missing: $target"
+    echo "    $target"
+    codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" ${KC_ARGS[@]+"${KC_ARGS[@]}"} "$@" "$target" \
+      || die "failed to sign $target"
+  }
+  # The XPC services are only used by sandboxed hosts; they are still signed so the bundle seal and notarization hold.
+  sign_one "$SV/XPCServices/Installer.xpc"
+  sign_one "$SV/XPCServices/Downloader.xpc" --preserve-metadata=entitlements
+  sign_one "$SV/Autoupdate"
+  sign_one "$SV/Updater.app"
+  sign_one "$SPARKLE"
+  codesign --verify --strict --deep --verbose=2 "$SPARKLE" || die "Sparkle signature verification failed"
+fi
 
 echo "==> Signing nested code (inside-out)"
 while IFS= read -r -d '' f; do
   [ "$f" = "$MAIN_EXE" ] && continue
+  case "$f" in "$SPARKLE"/*) continue ;; esac   # already signed above, as bundles
   if file -b "$f" | grep -q "Mach-O"; then
     echo "    $f"
     codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" ${KC_ARGS[@]+"${KC_ARGS[@]}"} "$f" \
