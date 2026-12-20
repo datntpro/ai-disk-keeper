@@ -7,7 +7,6 @@ struct DiagnosticReportsView: View {
     let center: DiagnosticsCenter
     @Environment(\.dismiss) private var dismiss
     @State private var selection: String?
-    @State private var preview: PublicSummary?
     @State private var confirmDeleteAll = false
 
     private var selected: StoredDiagnostic? {
@@ -17,11 +16,8 @@ struct DiagnosticReportsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(DiagnosticsCopy.sheetTitle).font(.headline)
-            if let preview {
-                GitHubPreview(summary: preview, cancel: { self.preview = nil }, open: {
-                    center.openIssue(preview)
-                    self.preview = nil
-                })
+            if let preview = center.issuePreview {
+                GitHubPreview(summary: preview, cancel: { center.cancelIssuePreview() }, open: { center.confirmIssue() })
             } else {
                 HStack(alignment: .top, spacing: 12) {
                     list.frame(width: 190)
@@ -39,7 +35,8 @@ struct DiagnosticReportsView: View {
         }
         .padding(16)
         .frame(width: 640, height: 470)
-        .onAppear { center.refresh(); center.clearError() }
+        .onAppear { center.refresh(); center.clearError(); center.cancelIssuePreview() }
+        .onDisappear { center.cancelIssuePreview() }
         .alert(DiagnosticsCopy.deleteAllTitle, isPresented: $confirmDeleteAll) {
             Button(DiagnosticsCopy.deleteAllConfirm, role: .destructive) { center.deleteAll(); selection = nil }
             Button(DiagnosticsCopy.cancel, role: .cancel) {}
@@ -85,7 +82,7 @@ struct DiagnosticReportsView: View {
                     Spacer()
                     Button(DiagnosticsCopy.copy) { center.copy(r) }
                     Button(DiagnosticsCopy.save) { save(r) }
-                    Button(DiagnosticsCopy.github) { preview = center.publicSummary(for: r) }
+                    Button(DiagnosticsCopy.github) { center.previewIssue(for: r) }
                     Button(role: .destructive) { center.delete(r); selection = nil } label: {
                         Text(DiagnosticsCopy.delete).foregroundStyle(Color.adkDangerInk)
                     }
@@ -102,12 +99,13 @@ struct DiagnosticReportsView: View {
     }
 
     private func save(_ r: StoredDiagnostic) {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = r.fileName
-        panel.message = DiagnosticsCopy.saveMessage
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }   // cancelled: nothing is written
-        center.save(r, to: url)
+        center.saveReport(r) {   // a cancelled panel returns nil: nothing is written
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = r.fileName
+            panel.message = DiagnosticsCopy.saveMessage
+            panel.canCreateDirectories = true
+            return panel.runModal() == .OK ? panel.url : nil
+        }
     }
 }
 

@@ -14,6 +14,8 @@ public struct PublicSummary: Sendable, Equatable {
     public static let pathRemoved = "[path removed]"
     /// The whole URL stays below this (browsers and GitHub refuse far longer ones).
     public static let maxURLLength = 8000
+    /// The title is cut to this many characters (it is also at most ~2.4 KB once percent-encoded).
+    public static let maxTitleLength = 200
     public static let repoIssuesURL = "https://github.com/datntpro/ai-disk-keeper/issues/new"
 
     public let title: String
@@ -42,7 +44,9 @@ public struct PublicSummary: Sendable, Equatable {
         else if !duration.isEmpty { head += ": \(duration)" }
         if let frame = s.topFrames.first, let name = Self.symbol(of: frame) { head += " in \(name)" }
         let version = report.appVersion.isEmpty ? "" : " (\(report.appVersion.split(separator: " ").first.map(String.init) ?? report.appVersion))"
-        title = Self.scrub(head + version, marker)
+        var t = Self.scrub(head + version, marker)
+        if t.count > Self.maxTitleLength { t = String(t.prefix(Self.maxTitleLength - 1)) + "…" }
+        title = t   // short enough that title + body stay under `maxURLLength` once encoded
     }
 
     /// `https://github.com/…/issues/new?title=…&body=…`, percent-encoded, with the body cut to keep it short enough.
@@ -83,20 +87,46 @@ public struct PublicSummary: Sendable, Equatable {
     }
 
     private static func looksLikePath(_ token: Substring) -> Bool {
-        token.contains("/") || token.contains("\\") || token.hasPrefix("~") || token.lowercased().hasPrefix("file:")
-            || token.lowercased().contains("file://")
+        func check(_ t: String) -> Bool {
+            t.contains("/") || t.contains("\\") || t.hasPrefix("~") || t.lowercased().hasPrefix("file:")
+                || t.lowercased().contains("file://")
+        }
+        if check(String(token)) { return true }
+        // Percent-encoded paths ("%2FUsers%2Fbob%2Fx"): decode (up to twice) and look again.
+        var t = String(token)
+        for _ in 0..<2 {
+            guard t.contains("%"), let d = t.removingPercentEncoding, d != t else { break }
+            if check(d) { return true }
+            t = d
+        }
+        return false
+    }
+
+    /// File and folder names in NSError messages come quoted ("The file “x.pdf” couldn’t be opened."): the quoted text is
+    /// replaced by the marker, whatever it holds.
+    private static let quoted: [NSRegularExpression] = [
+        "“[^”]*”", "„[^“”]*[“”]", "‘[^’]*’", "«[^»]*»", "「[^」]*」", "\"[^\"]*\"",
+        "(?<![\\p{L}\\p{N}])'[^']*'(?![\\p{L}\\p{N}])",
+    ].map { try! NSRegularExpression(pattern: $0) }
+
+    static func stripQuoted(_ text: String, _ marker: String) -> String {
+        var s = text
+        for re in quoted {
+            s = re.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: NSRegularExpression.escapedTemplate(for: marker))
+        }
+        return s
     }
 
     /// Replaces each path-like token. Words are kept, line breaks become spaces.
     static func scrub(_ text: String, _ marker: String) -> String {
-        let flat = String(text.map { $0.isNewline || $0 == "\t" ? " " : $0 })
+        let flat = String(stripQuoted(text, marker).map { $0.isNewline || $0 == "\t" ? " " : $0 })
         return flat.split(separator: " ", omittingEmptySubsequences: false).map { looksLikePath($0) ? marker : String($0) }.joined(separator: " ")
     }
 
     /// Keeps only the text before the first path, then the marker (a path may hold spaces, so what follows is dropped).
     static func scrubMessage(_ text: String, _ marker: String) -> String {
         var kept: [String] = []
-        for token in text.split(whereSeparator: { $0.isWhitespace }) {
+        for token in stripQuoted(text, marker).split(whereSeparator: { $0.isWhitespace }) {
             if looksLikePath(token) { kept.append(marker); return kept.joined(separator: " ") }
             kept.append(String(token))
         }

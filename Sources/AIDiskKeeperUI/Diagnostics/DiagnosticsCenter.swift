@@ -17,7 +17,8 @@ public final class DiagnosticsCenter {
     @ObservationIgnored private weak var settings: SettingsModel?
     @ObservationIgnored private let store: ReportStore
     @ObservationIgnored private let source: DiagnosticSource
-    @ObservationIgnored private let redactor: Redactor
+    /// Built when the first diagnostic arrives, never at launch (looking up the user and machine names costs time).
+    @ObservationIgnored private let makeRedactor: () -> Redactor
     @ObservationIgnored private let clock: () -> Date
     @ObservationIgnored private let opener: (URL) -> Void
     @ObservationIgnored private let pasteboard: (String) -> Void
@@ -27,7 +28,7 @@ public final class DiagnosticsCenter {
     @ObservationIgnored private var fixture: Data?
     #endif
 
-    init(settings: SettingsModel, store: ReportStore, source: DiagnosticSource, redactor: Redactor,
+    init(settings: SettingsModel, store: ReportStore, source: DiagnosticSource, redactor: @escaping () -> Redactor,
          clock: @escaping () -> Date = { Date() },
          opener: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
          pasteboard: @escaping (String) -> Void = { text in
@@ -37,7 +38,7 @@ public final class DiagnosticsCenter {
         self.settings = settings
         self.store = store
         self.source = source
-        self.redactor = redactor
+        self.makeRedactor = redactor
         self.clock = clock
         self.opener = opener
         self.pasteboard = pasteboard
@@ -99,7 +100,7 @@ public final class DiagnosticsCenter {
     /// Diagnostics from MetricKit. Ignored unless reports are on; anything that began before the latest enable time is dropped.
     func receive(_ payloads: [RawDiagnosticPayload]) {
         guard let settings, settings.settings.crashReportsEnabled, let enabledAt = settings.settings.crashReportsEnabledAt else { return }
-        DiagnosticIngest.ingest(payloads, enabledAt: enabledAt, redactor: redactor, store: store)
+        DiagnosticIngest.ingest(payloads, enabledAt: enabledAt, redactor: makeRedactor(), store: store)
         refresh()
     }
 
@@ -132,6 +133,46 @@ public final class DiagnosticsCenter {
     }
 
     func clearError() { lastError = nil }
+
+    /// Save to File…: `chooseURL` is the save panel; a cancelled panel (nil) writes nothing and is not an error.
+    @discardableResult
+    func saveReport(_ report: StoredDiagnostic, chooseURL: () -> URL?) -> Bool {
+        guard let url = chooseURL() else { return false }
+        return save(report, to: url)
+    }
+
+    // MARK: GitHub issue flow: preview, then confirm or cancel
+
+    /// The exact public text being previewed; nothing opens until `confirmIssue()`.
+    public internal(set) var issuePreview: PublicSummary?
+
+    func previewIssue(for report: StoredDiagnostic) { issuePreview = publicSummary(for: report) }
+    func cancelIssuePreview() { issuePreview = nil }
+    func confirmIssue() {
+        guard let p = issuePreview else { return }
+        issuePreview = nil
+        openIssue(p)
+    }
+
+    // MARK: Turning off
+
+    public enum TurnOffAnswer { case deleteSaved, keep, cancel }
+    /// True while the Delete / Keep / Cancel question is on screen.
+    public var askingTurnOff = false
+
+    /// The toggle was switched off: ask when there are saved reports, otherwise just turn off.
+    func requestTurnOff() {
+        if needsTurnOffConfirmation { askingTurnOff = true } else { setEnabled(false) }
+    }
+
+    func answerTurnOff(_ answer: TurnOffAnswer) {
+        askingTurnOff = false
+        switch answer {
+        case .deleteSaved: setEnabled(false, deleteSaved: true)
+        case .keep: setEnabled(false)
+        case .cancel: break   // stays on
+        }
+    }
 
     /// The text that would be sent to GitHub; shown to the user before anything opens.
     func publicSummary(for report: StoredDiagnostic) -> PublicSummary {

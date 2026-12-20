@@ -113,24 +113,32 @@ final class DiagnosticsSourceScanTests: XCTestCase {
 }
 
 /// B12: the section, the review sheet and the GitHub preview lay out inside their width in en/vi and light/dark.
+/// Only the width is fixed; the height is whatever the content asks for, so wrapped text that no longer fits shows
+/// up as a wider or taller fitting size rather than being hidden by a fixed frame.
 @MainActor
 final class DiagnosticsRenderTests: XCTestCase {
-    private func fits(_ view: some View, width: CGFloat, height: CGFloat, name: String, dark: Bool, language: AppLanguage) throws {
-        let host = NSHostingView(rootView: view.frame(width: width, height: height))
+    private func layout(_ view: some View, width: CGFloat, dark: Bool, name: String, language: AppLanguage) throws -> CGSize {
+        let host = NSHostingView(rootView: view.frame(width: width))
         host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        host.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        host.frame = NSRect(x: 0, y: 0, width: width, height: 2000)
         host.layoutSubtreeIfNeeded()
-        XCTAssertLessThanOrEqual(host.fittingSize.width, width + 0.5, "\(name) \(language) dark=\(dark)")
-        XCTAssertLessThanOrEqual(host.fittingSize.height, height + 0.5, "\(name) \(language) dark=\(dark) height")
-        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-        host.cacheDisplay(in: host.bounds, to: rep)
+        let size = host.fittingSize
+        XCTAssertLessThanOrEqual(size.width, width + 0.5, "\(name) \(language) dark=\(dark) is wider than its window")
+        XCTAssertGreaterThan(size.height, 40, "\(name) \(language) dark=\(dark) collapsed")
+        XCTAssertLessThan(size.height, 1500, "\(name) \(language) dark=\(dark) is absurdly tall")
         if let dir = ProcessInfo.processInfo.environment["ADK_SNAPSHOT_DIR"] {
+            host.frame = NSRect(origin: .zero, size: size)
+            host.layoutSubtreeIfNeeded()
+            let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: rep)
             try rep.representation(using: .png, properties: [:])?
                 .write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(language)-\(dark ? "dark" : "light").png"))
         }
+        return size
     }
 
     func test_B12_settings_section_sheet_and_preview_fit_in_both_languages_and_appearances() throws {
+        var settingsHeight: [AppLanguage: CGFloat] = [:]
         for language in [AppLanguage.en, .vi] {
             L10n.apply(language)
             defer { L10n.apply(.en) }
@@ -138,18 +146,28 @@ final class DiagnosticsRenderTests: XCTestCase {
             rig.enable()
             rig.center.receive([rig.crash(at: 10), rig.hang(at: 20), rig.crash(at: 30)])
             for dark in [false, true] {
-                try fits(Form { DiagnosticsSettingsSection(center: rig.center) }.formStyle(.grouped), width: 560, height: 600,
-                         name: "diag-settings", dark: dark, language: language)
-                try fits(DiagnosticReportsView(center: rig.center), width: 640, height: 470, name: "diag-sheet", dark: dark, language: language)
+                let section = try layout(Form { DiagnosticsSettingsSection(center: rig.center) }.formStyle(.grouped), width: 560,
+                                         dark: dark, name: "diag-settings", language: language)
+                settingsHeight[language] = section.height
+                _ = try layout(DiagnosticReportsView(center: rig.center), width: 640, dark: dark, name: "diag-sheet", language: language)
                 let summary = rig.center.publicSummary(for: try XCTUnwrap(rig.center.reports.first))
-                try fits(GitHubPreview(summary: summary, cancel: {}, open: {}).padding(16), width: 640, height: 470,
-                         name: "diag-github", dark: dark, language: language)
+                _ = try layout(GitHubPreview(summary: summary, cancel: {}, open: {}).padding(16), width: 640, dark: dark,
+                               name: "diag-github", language: language)
             }
         }
+        // The longer Vietnamese note wraps to at least as many lines as the English one: nothing is cut to fit.
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(settingsHeight[.vi]), try XCTUnwrap(settingsHeight[.en]) - 1)
+    }
+
+    func test_B12_the_settings_note_needs_more_height_in_a_narrower_window() throws {
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        let wide = try layout(Form { DiagnosticsSettingsSection(center: rig.center) }.formStyle(.grouped), width: 700, dark: false, name: "w", language: .en)
+        let narrow = try layout(Form { DiagnosticsSettingsSection(center: rig.center) }.formStyle(.grouped), width: 420, dark: false, name: "n", language: .en)
+        XCTAssertGreaterThan(narrow.height, wide.height, "the note must wrap, not be clipped")
     }
 
     func test_B8_the_review_sheet_renders_with_no_reports() throws {
         let rig = DiagRig(); defer { rig.cleanUp() }
-        try fits(DiagnosticReportsView(center: rig.center), width: 640, height: 470, name: "diag-sheet-empty", dark: false, language: .en)
+        _ = try layout(DiagnosticReportsView(center: rig.center), width: 640, dark: false, name: "diag-sheet-empty", language: .en)
     }
 }

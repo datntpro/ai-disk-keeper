@@ -116,7 +116,7 @@ public final class SettingsModel {
         refreshFullDiskAccess()
         self.diagnostics = DiagnosticsCenter(
             settings: self, store: ReportStore(directory: ReportStore.defaultDirectory(environment: environment)),
-            source: diagnosticSource ?? MetricKitDiagnosticSource(), redactor: Redactor(.current(home: environment.home)))
+            source: diagnosticSource ?? MetricKitDiagnosticSource(), redactor: { Redactor(.current(home: environment.home)) })
     }
 
     public var scanScope: ScanScope { settings.scanScope(environment: environment) }

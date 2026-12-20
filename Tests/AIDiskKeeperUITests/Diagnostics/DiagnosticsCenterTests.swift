@@ -38,7 +38,7 @@ struct DiagRig {
         let opened = opened, pasted = pasted, clock = clock
         center = DiagnosticsCenter(
             settings: model, store: ReportStore(directory: ReportStore.defaultDirectory(environment: env), clock: { clock.value }),
-            source: source, redactor: Redactor(Redactor.Identity(userName: "alice", fullName: "Alice", hostNames: ["Alices-Mac.local"], home: home)),
+            source: source, redactor: { Redactor(Redactor.Identity(userName: "alice", fullName: "Alice", hostNames: ["Alices-Mac.local"], home: home)) },
             clock: { clock.value }, opener: { opened.value.append($0) }, pasteboard: { pasted.value.append($0) })
     }
 
@@ -211,9 +211,35 @@ final class DiagnosticsCenterTests: XCTestCase {
         XCTAssertEqual(rig.center.count, 0)
     }
 
+    func test_A11_the_three_answers_of_the_off_question_do_what_they_say() {
+        for (answer, stillOn, saved) in [(DiagnosticsCenter.TurnOffAnswer.cancel, true, 1), (.keep, false, 1), (.deleteSaved, false, 0)] {
+            let rig = DiagRig(); defer { rig.cleanUp() }
+            rig.enable()
+            rig.center.receive([rig.crash(at: 10)])
+            rig.center.requestTurnOff()
+            XCTAssertTrue(rig.center.askingTurnOff)
+            XCTAssertTrue(rig.center.isEnabled, "the toggle stays on until the user answers")
+            XCTAssertEqual(rig.source.stopCount, 0)
+            rig.center.answerTurnOff(answer)
+            XCTAssertFalse(rig.center.askingTurnOff)
+            XCTAssertEqual(rig.center.isEnabled, stillOn)
+            XCTAssertEqual(rig.center.isListening, stillOn)
+            XCTAssertEqual(rig.center.count, saved)
+            XCTAssertEqual(rig.store.count(), saved)
+        }
+    }
+
+    func test_A11_turning_off_with_nothing_saved_does_not_ask() {
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        rig.enable()
+        rig.center.requestTurnOff()
+        XCTAssertFalse(rig.center.askingTurnOff)
+        XCTAssertFalse(rig.center.isEnabled)
+    }
+
     func test_A11_the_off_dialog_has_delete_keep_and_cancel() throws {
         let source = try String(contentsOf: Diag.repoRoot.appendingPathComponent("Sources/AIDiskKeeperUI/Diagnostics/DiagnosticsSettingsSection.swift"), encoding: .utf8)
-        for needle in ["offDelete", "offKeep", "DiagnosticsCopy.cancel", "role: .cancel", "deleteSaved: true"] {
+        for needle in ["offDelete", "offKeep", "DiagnosticsCopy.cancel", "role: .cancel", "answerTurnOff(.deleteSaved)"] {
             XCTAssertTrue(source.contains(needle), needle)
         }
         XCTAssertEqual(DiagnosticsCopy.offDelete, "Delete Saved Reports")
@@ -283,12 +309,19 @@ final class DiagnosticsCenterTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: bad.deletingLastPathComponent().path))
     }
 
-    func test_C3_a_cancelled_save_panel_never_reaches_the_center() throws {
-        // The view returns before calling `center.save` when the panel is cancelled (`guard panel.runModal() == .OK`).
-        let source = try String(contentsOf: Diag.repoRoot.appendingPathComponent("Sources/AIDiskKeeperUI/Diagnostics/DiagnosticReportsView.swift"), encoding: .utf8)
-        let guardRange = try XCTUnwrap(source.range(of: "guard panel.runModal() == .OK"))
-        let saveRange = try XCTUnwrap(source.range(of: "center.save(r, to: url)"))
-        XCTAssertLessThan(guardRange.lowerBound, saveRange.lowerBound)
+    func test_C3_a_cancelled_save_panel_writes_nothing_and_is_not_an_error() throws {
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        rig.enable()
+        rig.center.receive([rig.crash(at: 10)])
+        let r = try XCTUnwrap(rig.center.reports.first)
+        var asked = 0
+        XCTAssertFalse(rig.center.saveReport(r) { asked += 1; return nil })
+        XCTAssertEqual(asked, 1)
+        XCTAssertNil(rig.center.lastError)
+        XCTAssertEqual(Diag.names(in: rig.root).filter { $0.hasSuffix(".json") && $0 != "settings.json" }, [])
+        let url = rig.root.appendingPathComponent("chosen.json")
+        XCTAssertTrue(rig.center.saveReport(r) { url })
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), r.rawJSON)
     }
 
     // MARK: A10 GitHub
@@ -310,6 +343,27 @@ final class DiagnosticsCenterTests: XCTestCase {
         let items = URLComponents(url: try XCTUnwrap(rig.opened.value.first), resolvingAgainstBaseURL: false)?.queryItems
         XCTAssertEqual(items?.first { $0.name == "title" }?.value, preview.title)
         XCTAssertEqual(items?.first { $0.name == "body" }?.value, preview.sentBody(truncatedMarker: DiagnosticsCopy.publicLabels.truncated))
+    }
+
+    func test_A10_cancel_opens_nothing_and_confirm_opens_once_with_the_preview_text() throws {
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        rig.enable()
+        rig.center.receive([rig.crash(at: 10)])
+        let r = try XCTUnwrap(rig.center.reports.first)
+        rig.center.previewIssue(for: r)
+        let shown = try XCTUnwrap(rig.center.issuePreview)
+        rig.center.cancelIssuePreview()
+        XCTAssertNil(rig.center.issuePreview)
+        rig.center.confirmIssue()                     // nothing is pending any more
+        XCTAssertTrue(rig.opened.value.isEmpty)
+        rig.center.previewIssue(for: r)
+        rig.center.confirmIssue()
+        rig.center.confirmIssue()                     // a second confirm does nothing
+        XCTAssertEqual(rig.opened.value.count, 1)
+        let items = URLComponents(url: try XCTUnwrap(rig.opened.value.first), resolvingAgainstBaseURL: false)?.queryItems
+        XCTAssertEqual(items?.first { $0.name == "body" }?.value, shown.sentBody(truncatedMarker: DiagnosticsCopy.publicLabels.truncated))
+        XCTAssertEqual(items?.first { $0.name == "title" }?.value, shown.title)
+        XCTAssertNil(rig.center.issuePreview)
     }
 
     func test_A10_the_public_warning_is_bold_and_the_preview_has_cancel_and_open() throws {
@@ -365,6 +419,24 @@ final class DiagnosticsCenterTests: XCTestCase {
             for b in banned { XCTAssertFalse(text.contains(b), "\(f.lastPathComponent) uses \(b)") }
             XCTAssertFalse(text.contains("import Network"), f.lastPathComponent)
         }
+    }
+
+    func test_A12_launch_never_looks_up_host_names_and_is_fast() throws {
+        for f in Diag.swiftFiles(under: "Sources/AIDiskKeeperUI/Diagnostics") + Diag.swiftFiles(under: "Sources/DiskKeeperCore/Diagnostics") {
+            let text = try String(contentsOf: f, encoding: .utf8)
+            XCTAssertFalse(text.contains("Host.current()"), "\(f.lastPathComponent): Host.current() resolves names over the network")
+            XCTAssertFalse(text.contains(".names"), f.lastPathComponent)
+        }
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        let start = Date()
+        let model = SettingsModel(store: SettingsStore(fileURL: rig.root.appendingPathComponent("s2.json")), environment: rig.env,
+                                  probe: { .unknown }, diagnosticSource: FakeDiagnosticSource())
+        model.diagnostics.start(environment: [:])
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5, "SettingsModel.init + start must not block")
+        let t = Date()
+        let identity = Redactor.Identity.current(home: rig.env.home)
+        XCTAssertLessThan(Date().timeIntervalSince(t), 0.5, "building the real identity must not block either")
+        XCTAssertEqual(identity.userName, NSUserName())
     }
 
     // MARK: B7

@@ -1,4 +1,5 @@
 import Foundation
+import SystemConfiguration
 
 /// Removes who the user is from text before anything is written: user name, full name, computer and host names,
 /// the home folder and external volume names. Applied to every string of a payload before it is stored.
@@ -19,8 +20,10 @@ public struct Redactor: Sendable {
 
         /// The current user and machine.
         public static func current(home: String = NSHomeDirectory()) -> Identity {
-            var hosts = [ProcessInfo.processInfo.hostName, Host.current().name ?? "", Host.current().localizedName ?? ""]
-            hosts.append(contentsOf: Host.current().names)
+            // Only local lookups: the Foundation host object's name list resolves over the network and can block for ~5 s.
+            let hosts = [ProcessInfo.processInfo.hostName,
+                         SCDynamicStoreCopyComputerName(nil, nil) as String? ?? "",
+                         SCDynamicStoreCopyLocalHostName(nil) as String? ?? ""]
             return Identity(userName: NSUserName(), fullName: NSFullUserName(), hostNames: hosts, home: home)
         }
     }

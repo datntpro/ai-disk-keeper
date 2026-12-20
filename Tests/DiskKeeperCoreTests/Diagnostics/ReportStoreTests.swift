@@ -214,6 +214,31 @@ final class ReportStoreTests: XCTestCase {
         }
     }
 
+    func test_B3_an_interrupted_write_leftover_does_not_stop_deleteAll_from_removing_the_folder() throws {
+        let store = makeStore()
+        try store.save(Diag.report(date: now))
+        FileManager.default.createFile(atPath: dir.appendingPathComponent(".tmp-0a1b2c3d").path, contents: Data("half".utf8))
+        FileManager.default.createFile(atPath: dir.appendingPathComponent(".tmp-notours").path, contents: Data("keep".utf8))
+        store.deleteAll()
+        XCTAssertEqual(Diag.names(in: dir), [".tmp-notours"])   // only our own temp pattern goes; unknown files stay
+        try FileManager.default.removeItem(at: dir.appendingPathComponent(".tmp-notours"))
+        FileManager.default.createFile(atPath: dir.appendingPathComponent(".tmp-0a1b2c3d").path, contents: Data("half".utf8))
+        store.deleteAll()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
+    }
+
+    func test_B3_old_temp_leftovers_are_pruned_but_a_fresh_one_is_left_alone() throws {
+        let store = makeStore()
+        try store.save(Diag.report(date: now))
+        let old = dir.appendingPathComponent(".tmp-aaaaaaaa"), fresh = dir.appendingPathComponent(".tmp-bbbbbbbb")
+        for f in [old, fresh] { FileManager.default.createFile(atPath: f.path, contents: Data("x".utf8)) }
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-7200)], ofItemAtPath: old.path)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-10)], ofItemAtPath: fresh.path)
+        store.prune()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path))
+    }
+
     func test_deleteAll_removes_the_folder_when_it_holds_only_reports() throws {
         let store = makeStore()
         try store.save(Diag.report(date: now))

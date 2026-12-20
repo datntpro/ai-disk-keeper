@@ -64,6 +64,44 @@ final class PublicSummaryTests: XCTestCase {
         }
     }
 
+    func test_B10_quoted_file_and_folder_names_and_percent_encoded_paths_are_removed() {
+        let messages = [
+            "The file “Hop dong khach hang X.pdf” couldn’t be opened.",
+            "“khach-hang-x” couldn’t be moved to the Trash.",
+            "%2FUsers%2Fbob%2Fkhach-hang-x",
+            "see %252FUsers%252Fbob%252Fkhach-hang-x",
+            "The folder \"khach hang x\" doesn't exist; also 'Du an bi mat' failed.",
+            "Cannot open «Hop dong X» or „Hop dong Y“.",
+        ]
+        for m in messages {
+            let s = PublicSummary(report: report(message: m))
+            for text in [s.title, s.body, s.sentBody()] {
+                for leak in ["Hop dong", "khach", "bob", "Du an", "bi mat", "Users", "%2F", "%2f"] {
+                    XCTAssertFalse(text.contains(leak), "\(leak) leaked from \"\(m)\": \(text)")
+                }
+            }
+        }
+        // The rest of the sentence survives.
+        let s = PublicSummary(report: report(message: "The file “Hop dong khach hang X.pdf” couldn’t be opened."))
+        XCTAssertTrue(s.body.contains("Message: The file [path removed] couldn’t be opened."), s.body)
+    }
+
+    func test_B10_apostrophes_in_ordinary_words_do_not_eat_the_message() {
+        let s = PublicSummary(report: report(message: "can't read it and don't retry"))
+        XCTAssertTrue(s.body.contains("Message: can't read it and don't retry"), s.body)
+    }
+
+    func test_B11_a_very_long_title_is_cut_and_the_whole_url_stays_under_8_KB() {
+        var r = report(message: "x")
+        r.summary.topFrames = ["Bin  " + String(repeating: "Sym", count: 1000) + " + 4"]
+        let s = PublicSummary(report: r)
+        XCTAssertLessThanOrEqual(s.title.count, PublicSummary.maxTitleLength)
+        XCTAssertLessThanOrEqual(s.issueURL().absoluteString.utf8.count, PublicSummary.maxURLLength)
+        var multibyte = r
+        multibyte.summary.topFrames = ["Bin  " + String(repeating: "việt", count: 1500) + " + 4"]
+        XCTAssertLessThanOrEqual(PublicSummary(report: multibyte).issueURL().absoluteString.utf8.count, PublicSummary.maxURLLength)
+    }
+
     func test_B10_the_message_keeps_only_the_text_before_the_first_path() {
         let s = PublicSummary(report: report(message: "open failed: /Users/bob/My Project/file after path"))
         XCTAssertTrue(s.body.contains("Message: open failed: [path removed]\n"))

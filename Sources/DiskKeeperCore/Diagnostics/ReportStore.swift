@@ -46,6 +46,13 @@ public struct ReportStore: Sendable {
 
     private static let namePattern = try! NSRegularExpression(pattern: "^(\\d{8}T\\d{6}Z)-(crash|hang)-([0-9a-f]{8})\\.json$")
 
+    private static let tempPattern = try! NSRegularExpression(pattern: "^\\.tmp-[0-9a-f]{8}$")
+
+    /// Leftover of an interrupted write.
+    static func isTempName(_ name: String) -> Bool {
+        tempPattern.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil
+    }
+
     static func isReportName(_ name: String) -> Bool {
         namePattern.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil
     }
@@ -198,9 +205,23 @@ public struct ReportStore: Sendable {
 
     // MARK: Caps
 
+    /// Removes interrupted-write leftovers (`.tmp-<rand>`, regular files only) older than `olderThan` seconds.
+    private func removeStaleTemps(olderThan: TimeInterval) {
+        guard (try? checkedDirectory(create: false)) == true,
+              let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return }
+        let now = clock()
+        for name in names where Self.isTempName(name) {
+            let path = directory.appendingPathComponent(name).path
+            guard let st = lstatInfo(path), (st.st_mode & S_IFMT) == S_IFREG else { continue }
+            if olderThan > 0, now.timeIntervalSince1970 - TimeInterval(st.st_mtimespec.tv_sec) < olderThan { continue }
+            unlink(path)
+        }
+    }
+
     /// Removes reports older than 90 days, then the oldest until there are at most 20 and at most 2 MB.
     /// `keeping` (the report just written) is never removed.
     public func prune(keeping: String? = nil) {
+        removeStaleTemps(olderThan: 3600)
         let now = clock()
         var entries: [(name: String, date: Date, size: Int)] = reportNames().compactMap { name in
             guard let st = lstatInfo(directory.appendingPathComponent(name).path) else { return nil }
@@ -237,6 +258,7 @@ public struct ReportStore: Sendable {
     public func deleteAll() {
         guard (try? checkedDirectory(create: false)) == true else { return }
         for name in reportNames() { removeFile(name) }
+        removeStaleTemps(olderThan: 0)
         rmdir(directory.path)   // fails harmlessly when unknown files are left
     }
 }
