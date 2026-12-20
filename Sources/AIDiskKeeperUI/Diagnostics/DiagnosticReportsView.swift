@@ -29,6 +29,7 @@ struct DiagnosticReportsView: View {
                 }
                 HStack {
                     Button(DiagnosticsCopy.deleteAll, role: .destructive) { confirmDeleteAll = true }
+                        .foregroundStyle(.red)
                         .disabled(center.reports.isEmpty)
                     Spacer()
                     Button(DiagnosticsCopy.done) { dismiss() }.keyboardShortcut(.defaultAction)
@@ -85,6 +86,7 @@ struct DiagnosticReportsView: View {
                     Button(DiagnosticsCopy.save) { save(r) }
                     Button(DiagnosticsCopy.github) { preview = center.publicSummary(for: r) }
                     Button(DiagnosticsCopy.delete, role: .destructive) { center.delete(r); selection = nil }
+                        .foregroundStyle(.red)
                 }
             }
         }
