@@ -1,6 +1,6 @@
 # Privacy Policy / Chính sách quyền riêng tư
 
-Last updated / Cập nhật lần cuối: 2026-12-18
+Last updated / Cập nhật lần cuối: 2026-12-20
 
 - [English](#english)
 - [Tiếng Việt](#tiếng-việt)
@@ -10,7 +10,7 @@ Last updated / Cập nhật lần cuối: 2026-12-18
 
 ## English
 
-**AI Disk Keeper works offline and collects nothing about you.** The only exception is the optional update check below, which sends no personal data.
+**AI Disk Keeper works offline and collects nothing about you.** The only exception is the optional update check below, which sends no personal data. Optional crash reports stay on your Mac.
 
 ### What the app does with your data
 - It scans folders on your Mac (read-only by default) to find disk usage left by AI coding tools.
@@ -62,6 +62,23 @@ change the answer any time in **Settings › General › Updates**. **Check for 
 - **To turn it off:** switch off *Check for updates automatically* in **Settings**. Nothing is then requested until you choose *Check for Updates…*.
 - Updates use [Sparkle](https://sparkle-project.org). The Homebrew cask and the Windows app update through their own channels.
 
+### Crash and hang reports (macOS, optional)
+The macOS app can keep reports about its own crashes and hangs, so you can see what went wrong and, if you wish, tell the developer. It uses Apple's
+MetricKit (part of macOS, not a crash-reporting SDK of ours).
+- **Off by default.** Switch it on in **Settings › General › Crash reports**. While it is off, nothing is stored and the app does not ask macOS for reports.
+- **Stored only on your Mac,** in `~/Library/Application Support/AIDiskKeeper/Diagnostics` (folder readable only by you). Nothing is uploaded, no ID is created and
+  there is no background request: the feature contains no network code.
+- **What a report holds:** the kind (crash or hang), the date, the app and macOS versions, the Mac model, the reason and the call stack that macOS provides.
+  Your user name, full name, computer name, home folder (`/Users/<name>`) and external drive names are removed **before** anything is saved.
+  Only crashes and hangs are kept (no CPU or disk-write reports).
+- **Limits:** at most 20 reports, 2 MB in total and 90 days; the oldest go first.
+- **A short gap after you turn it on:** macOS groups reports into windows of about a day. Reports that began before you turned the feature on are never kept,
+  so a crash in the first day after you switch it on may be skipped.
+- **You send it, or nobody does.** In **Review reports…** you can read each report, **Copy** it, **Save to File…** or **Open GitHub Issue…**. The GitHub issue
+  contains only a short summary (versions, reason, top frames) with every file path and drive name removed; you see the exact text and a warning first.
+  **GitHub issues are public: anyone can read them.** The full report is never added to an issue unless you paste it yourself.
+- **To stop:** switch the toggle off (you can delete the saved reports at that moment) or use **Delete All…** in the review window. Deleting removes the files from your Mac.
+
 ### Permissions
 If you grant **Full Disk Access**, the app can read protected folders to measure them. You can revoke it any time in
 System Settings › Privacy & Security › Full Disk Access.
@@ -74,7 +91,7 @@ We will update this file, and its date, if this policy changes.
 
 ## Tiếng Việt
 
-**AI Disk Keeper hoạt động ngoại tuyến và không thu thập thông tin gì về bạn.** Ngoại lệ duy nhất là việc kiểm tra cập nhật tùy chọn bên dưới, không gửi dữ liệu cá nhân nào.
+**AI Disk Keeper hoạt động ngoại tuyến và không thu thập thông tin gì về bạn.** Ngoại lệ duy nhất là việc kiểm tra cập nhật tùy chọn bên dưới, không gửi dữ liệu cá nhân nào. Báo cáo sự cố tùy chọn chỉ nằm trên máy Mac của bạn.
 
 ### Ứng dụng xử lý dữ liệu của bạn thế nào
 - Ứng dụng quét các thư mục trên máy Mac (mặc định chỉ đọc) để tìm dung lượng do công cụ AI lập trình để lại.
@@ -125,6 +142,23 @@ bất cứ lúc nào trong **Cài đặt › Chung › Cập nhật**. Mục **K
   của nhà phát triển, nếu không ứng dụng từ chối.
 - **Cách tắt:** tắt *Tự động kiểm tra cập nhật* trong **Cài đặt**. Khi đó không có yêu cầu nào được gửi cho đến khi bạn chọn *Kiểm tra cập nhật…*.
 - Cập nhật dùng [Sparkle](https://sparkle-project.org). Homebrew cask và ứng dụng Windows cập nhật qua kênh riêng của chúng.
+
+### Báo cáo sự cố (macOS, tùy chọn)
+Ứng dụng macOS có thể lưu báo cáo về các lần chính nó thoát đột ngột hoặc bị treo, để bạn xem điều gì đã xảy ra và, nếu muốn, báo cho nhà phát triển. Tính năng dùng
+MetricKit của Apple (một phần của macOS, không phải SDK báo cáo sự cố của chúng tôi).
+- **Mặc định tắt.** Bật trong **Cài đặt › Chung › Báo cáo sự cố**. Khi tắt, không có gì được lưu và ứng dụng không hỏi macOS về báo cáo.
+- **Chỉ lưu trên máy Mac của bạn,** tại `~/Library/Application Support/AIDiskKeeper/Diagnostics` (thư mục chỉ bạn đọc được). Không tải lên đâu cả, không tạo mã định danh
+  và không có yêu cầu nền: tính năng này không chứa mã kết nối mạng.
+- **Báo cáo gồm gì:** loại (thoát đột ngột hay treo), ngày, phiên bản ứng dụng và macOS, mẫu máy, lý do và call stack do macOS cung cấp.
+  Tên người dùng, họ tên, tên máy, thư mục người dùng (`/Users/<tên>`) và tên ổ đĩa ngoài được bỏ đi **trước khi** lưu.
+  Chỉ giữ báo cáo thoát đột ngột và treo (không giữ báo cáo CPU hay ghi đĩa).
+- **Giới hạn:** tối đa 20 báo cáo, tổng 2 MB và 90 ngày; báo cáo cũ nhất bị xóa trước.
+- **Một khoảng trống ngắn sau khi bạn bật:** macOS gom báo cáo theo cửa sổ khoảng một ngày. Báo cáo bắt đầu trước lúc bạn bật tính năng không bao giờ được giữ,
+  nên sự cố trong ngày đầu sau khi bật có thể bị bỏ qua.
+- **Bạn tự gửi, hoặc không ai gửi.** Trong **Xem báo cáo…**, bạn đọc từng báo cáo, rồi **Sao chép**, **Lưu ra tệp…** hoặc **Mở issue GitHub…**. Issue GitHub
+  chỉ chứa bản tóm tắt ngắn (phiên bản, lý do, các frame đầu) đã bỏ mọi đường dẫn tệp và tên ổ đĩa; bạn thấy đúng nội dung và một cảnh báo trước.
+  **Issue trên GitHub là công khai: ai cũng đọc được.** Báo cáo đầy đủ không bao giờ được thêm vào issue trừ khi bạn tự dán.
+- **Để dừng:** tắt công tắc (lúc đó có thể xóa luôn các báo cáo đã lưu) hoặc dùng **Xóa tất cả…** trong cửa sổ xem báo cáo. Xóa nghĩa là tệp bị xoá khỏi máy Mac của bạn.
 
 ### Quyền truy cập
 Nếu cấp **Toàn quyền truy cập ổ đĩa**, ứng dụng đọc được các thư mục được bảo vệ để đo dung lượng. Bạn có thể thu hồi bất cứ lúc nào tại

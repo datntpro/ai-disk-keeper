@@ -55,6 +55,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// H2: publish `status.json` for coding agents while the app runs (D10: on by default).
     public var publishHostStatus = true
 
+    // Crash and hang reports (M2). Off by default; while off nothing is stored. `crashReportsEnabledAt` is the latest
+    // off-to-on time: diagnostics that begin before it are never kept.
+    public var crashReportsEnabled = false
+    public var crashReportsEnabledAt: Date?
+
     // User rules (T23). Every effect is monotone toward Keep; see ``UserPolicy``.
     /// Items the user never wants to see (ScanItem ids).
     public var ignoredItemIDs: Set<String> = []
@@ -119,7 +124,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         case showMenuBarItem, menuBarShowsFreeSpace, lowSpaceAlertEnabled, lowSpaceThresholdPercent
         case monitorOrder, monitorDisabled, menuBarMetrics, menuBarStyle, menuBarRefreshSeconds, networkUnits
         case popoverShowsTopProcesses, popoverShowsAppNetwork, popoverHistoryMinutes, useScanCache
-        case publishHostStatus
+        case publishHostStatus, crashReportsEnabled, crashReportsEnabledAt
         case ignoredItemIDs, disabledRuleIDs, tierOverrides, userRulesEnabled
         case scanFrequency, scheduledSafeAlertGB, scheduledGrowthAlertGB, scheduledSkipOnBattery, autoResumeMinutes
         case worktreeIdleHours, useGitHubCLIForPRs
@@ -151,6 +156,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         popoverHistoryMinutes = Self.snapHistoryMinutes(try c.decodeIfPresent(Int.self, forKey: .popoverHistoryMinutes) ?? 1)
         useScanCache = try c.decodeIfPresent(Bool.self, forKey: .useScanCache) ?? true
         publishHostStatus = try c.decodeIfPresent(Bool.self, forKey: .publishHostStatus) ?? true
+        crashReportsEnabled = try c.decodeIfPresent(Bool.self, forKey: .crashReportsEnabled) ?? false
+        crashReportsEnabledAt = try c.decodeIfPresent(Date.self, forKey: .crashReportsEnabledAt)
         ignoredItemIDs = Set(try c.decodeIfPresent([String].self, forKey: .ignoredItemIDs) ?? [])
         disabledRuleIDs = Set(try c.decodeIfPresent([String].self, forKey: .disabledRuleIDs) ?? [])
         // A hand-edited file may hold an unknown tier name: such an entry is dropped, never guessed.

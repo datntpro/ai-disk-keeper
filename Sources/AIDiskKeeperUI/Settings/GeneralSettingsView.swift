@@ -32,6 +32,7 @@ struct GeneralSettingsView: View {
             }
             archiveSection
             UpdatesSettingsSection(model: UpdateCenter.shared)
+            DiagnosticsSettingsSection(center: model.diagnostics)
             Section(ProCopy.settingsTitle) {
                 Text(ProCopy.settingsNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
