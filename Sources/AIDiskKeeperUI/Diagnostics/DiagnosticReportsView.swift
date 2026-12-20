@@ -28,9 +28,10 @@ struct DiagnosticReportsView: View {
                     detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
                 HStack {
-                    Button(DiagnosticsCopy.deleteAll, role: .destructive) { confirmDeleteAll = true }
-                        .foregroundStyle(.red)
-                        .disabled(center.reports.isEmpty)
+                    Button(role: .destructive) { confirmDeleteAll = true } label: {
+                        Text(DiagnosticsCopy.deleteAll).foregroundStyle(center.reports.isEmpty ? Color.secondary : Color.red)
+                    }
+                    .disabled(center.reports.isEmpty)
                     Spacer()
                     Button(DiagnosticsCopy.done) { dismiss() }.keyboardShortcut(.defaultAction)
                 }
@@ -85,8 +86,9 @@ struct DiagnosticReportsView: View {
                     Button(DiagnosticsCopy.copy) { center.copy(r) }
                     Button(DiagnosticsCopy.save) { save(r) }
                     Button(DiagnosticsCopy.github) { preview = center.publicSummary(for: r) }
-                    Button(DiagnosticsCopy.delete, role: .destructive) { center.delete(r); selection = nil }
-                        .foregroundStyle(.red)
+                    Button(role: .destructive) { center.delete(r); selection = nil } label: {
+                        Text(DiagnosticsCopy.delete).foregroundStyle(Color.red)
+                    }
                 }
             }
         }
