@@ -41,6 +41,8 @@ final class DiagnosticsSourceScanTests: XCTestCase {
         XCTAssertEqual(payloads.count, 1)
         XCTAssertEqual(payloads[0].diagnostics.map(\.category), [.crash, .hang, .cpuException])
         XCTAssertNil(DiagnosticFixture.load(environment: [:]))
+        XCTAssertEqual(DiagnosticFixture.parse(Data(#"{"payloads":[{"timeStampBegin":"now","crashDiagnostics":[{}]}]}"#.utf8), now: Date(timeIntervalSince1970: 5))[0].begin,
+                       Date(timeIntervalSince1970: 5))
     }
     #endif
 

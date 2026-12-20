@@ -231,6 +231,20 @@ final class DiagnosticsCenterTests: XCTestCase {
         XCTAssertNil(rig.center.lastError)
     }
 
+    #if DEBUG
+    func test_D4_the_debug_fixture_arrives_after_enabling_and_still_obeys_the_cutoff() throws {
+        let rig = DiagRig(); defer { rig.cleanUp() }
+        let file = rig.root.appendingPathComponent("fx.json")
+        let crash = String(decoding: DiagRig.crashJSON(message: "x"), as: UTF8.self)
+        try Data(#"{"payloads":[{"timeStampBegin":"now","crashDiagnostics":[\#(crash)],"hangDiagnostics":[{}]}, {"timeStampBegin":"2001-01-01T00:00:00Z","crashDiagnostics":[\#(crash)]}]}"#.utf8).write(to: file)
+        rig.center.start(environment: [ "ADK_DIAG_FIXTURE": file.path ])
+        XCTAssertEqual(rig.center.count, 0)             // off: nothing, even with the variable set (A3)
+        XCTAssertEqual(rig.source.startCount, 0)
+        rig.enable()
+        XCTAssertEqual(rig.center.count, 2)             // the "now" payload (crash + hang); the 2001 one predates enabling
+    }
+    #endif
+
     // MARK: A9 / C3 Copy and Save
 
     func test_A9_copy_puts_exactly_the_stored_report_on_the_clipboard() throws {

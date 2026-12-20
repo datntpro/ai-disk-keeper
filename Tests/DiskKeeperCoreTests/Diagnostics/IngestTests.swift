@@ -118,6 +118,25 @@ final class DiagnosticIngestTests: XCTestCase {
         XCTAssertEqual(back.crashReportsEnabledAt, t0)
     }
 
+    /// The real store reads settings.json with a plain JSONDecoder: the enable time must survive a save and a load,
+    /// or every launch after turning reports on would discard all the user's settings.
+    func test_A2_the_enable_time_survives_a_real_save_and_load_through_SettingsStore() throws {
+        let url = root.appendingPathComponent("settings.json")
+        let store = SettingsStore(fileURL: url)
+        var s = AppSettings()
+        s.language = "vi"
+        s.crashReportsEnabled = true
+        s.crashReportsEnabledAt = t0
+        try store.save(s)
+        let (loaded, warning) = store.load()
+        XCTAssertNil(warning)
+        XCTAssertTrue(loaded.crashReportsEnabled)
+        XCTAssertEqual(loaded.crashReportsEnabledAt, t0)
+        XCTAssertEqual(loaded.language, "vi")
+        XCTAssertNotNil(store.readIfRecovered())
+        XCTAssertNoThrow(try store.save(loaded))   // guardExistingFile reads it back too
+    }
+
     func test_A2_the_default_is_off() {
         XCTAssertFalse(AppSettings().crashReportsEnabled)
         XCTAssertFalse(AppSettings.defaults.crashReportsEnabled)

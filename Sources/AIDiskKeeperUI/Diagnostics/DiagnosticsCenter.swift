@@ -24,7 +24,7 @@ public final class DiagnosticsCenter {
     @ObservationIgnored private var registered = false
     @ObservationIgnored private var started = false
     #if DEBUG
-    @ObservationIgnored private var fixture: [RawDiagnosticPayload]?
+    @ObservationIgnored private var fixture: Data?
     #endif
 
     init(settings: SettingsModel, store: ReportStore, source: DiagnosticSource, redactor: Redactor,
@@ -86,7 +86,7 @@ public final class DiagnosticsCenter {
         registered = true
         source.start { [weak self] payloads in self?.receive(payloads) }
         #if DEBUG
-        if let fixture { receive(fixture) }
+        if let fixture { receive(DiagnosticFixture.parse(fixture, now: clock())) }
         #endif
     }
 

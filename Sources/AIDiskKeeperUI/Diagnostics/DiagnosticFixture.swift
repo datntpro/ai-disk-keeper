@@ -30,9 +30,10 @@ enum DiagnosticFixture {
         }
     }
 
-    static func load(environment: [String: String] = ProcessInfo.processInfo.environment) -> [RawDiagnosticPayload]? {
-        guard let path = environment[variable], let data = FileManager.default.contents(atPath: path) else { return nil }
-        return parse(data)
+    /// The fixture file's bytes when the variable is set. Parsed at delivery time so `now` means "when it arrives".
+    static func load(environment: [String: String] = ProcessInfo.processInfo.environment) -> Data? {
+        guard let path = environment[variable] else { return nil }
+        return FileManager.default.contents(atPath: path)
     }
 }
 #endif
