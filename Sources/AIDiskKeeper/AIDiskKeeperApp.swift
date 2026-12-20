@@ -38,6 +38,7 @@ struct AIDiskKeeperApp: App {
     init() {
         UpdateCenter.start()
         let models = AppModels.live()
+        models.env.settings.diagnostics.start()   // registers with MetricKit only if the user turned it on
         _models = State(initialValue: models)
         AppDelegate.keepRunningWithoutWindows = { models.env.settings.settings.showMenuBarItem }
         AppDelegate.pausedProcessCount = { models.pausedProcessCount }

@@ -77,10 +77,17 @@ public final class SettingsModel {
     /// is re-read, a save must never write them over it.
     @ObservationIgnored private var inMemoryIsPlaceholder = false
     @ObservationIgnored let environment: PathEnvironment
+    /// Crash and hang reports (M2). One per app; registered with MetricKit only while the user has them on.
+    @ObservationIgnored public private(set) var diagnostics: DiagnosticsCenter!
     @ObservationIgnored private let probe: @Sendable () -> FullDiskAccessStatus
 
-    public init(store: SettingsStore, environment: PathEnvironment, availableTools: [ToolChoice] = [],
+    public convenience init(store: SettingsStore, environment: PathEnvironment, availableTools: [ToolChoice] = [],
                 probe: @escaping @Sendable () -> FullDiskAccessStatus) {
+        self.init(store: store, environment: environment, availableTools: availableTools, probe: probe, diagnosticSource: nil)
+    }
+
+    init(store: SettingsStore, environment: PathEnvironment, availableTools: [ToolChoice] = [],
+         probe: @escaping @Sendable () -> FullDiskAccessStatus, diagnosticSource: DiagnosticSource?) {
         var (loaded, warning) = store.load()   // carries a `code`; the UI words it via `uiMessage`
         let bad = loaded.dropInvalidProjectRoots(environment: environment)
         if !bad.isEmpty {
@@ -107,6 +114,9 @@ public final class SettingsModel {
         self.archiveSettings = ArchiveSettingsProvider(
             minAgeDays: loaded.archiveMinAgeDays, keepNewest: loaded.archiveKeepNewestPerProject)
         refreshFullDiskAccess()
+        self.diagnostics = DiagnosticsCenter(
+            settings: self, store: ReportStore(directory: ReportStore.defaultDirectory(environment: environment)),
+            source: diagnosticSource ?? MetricKitDiagnosticSource(), redactor: { Redactor(.current(home: environment.home)) })
     }
 
     public var scanScope: ScanScope { settings.scanScope(environment: environment) }
@@ -138,6 +148,16 @@ public final class SettingsModel {
 
     static func persistAppleLanguages(_ l: AppLanguage, defaults: UserDefaults = .standard) {
         if l == .system { defaults.removeObject(forKey: "AppleLanguages") } else { defaults.set([l.rawValue], forKey: "AppleLanguages") }
+    }
+
+    /// Crash reports on or off. Turning on records the time (the latest enable time is the cutoff for what may be
+    /// kept); turning on while already on changes nothing.
+    public func setCrashReportsEnabled(_ on: Bool, now: Date = Date()) {
+        mutate {
+            guard $0.crashReportsEnabled != on else { return }
+            $0.crashReportsEnabled = on
+            if on { $0.crashReportsEnabledAt = now }
+        }
     }
 
     public func setUseScanCache(_ on: Bool) { mutate { $0.useScanCache = on } }

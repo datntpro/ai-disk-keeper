@@ -7,6 +7,9 @@
 - Logs that other apps keep in `~/Library/Logs`: Safe once they have not changed for 7 days. Apple's logs, crash reports and the AI tools that already have their own rules are left out.
 - Copies of opened Mail attachments (Review, items from the last 30 days are kept; may need Full Disk Access) and the Maven repository `~/.m2/repository` (Review). See `docs/general-junk.md`.
 
+### Crash and hang reports (M2)
+- New, off by default: **Settings › General › Crash reports** keeps reports about the app's own crashes and hangs (from macOS MetricKit) on your Mac, with your user name, computer name and home folder removed (max 20 reports, 2 MB, 90 days). Nothing is sent: you review each report and choose Copy, Save to File… or Open GitHub Issue… (a summary only, no file paths, with a public-issue warning). A crash in the first day after you turn it on may be skipped.
+
 ### iOS backups and Xcode runtimes (A3)
 - iPhone and iPad backups show the device name, model, last backup date and whether the backup is encrypted, read from the backup's own `Info.plist` and `Manifest.plist`. Backups stay Review and are never Safe.
 - Installed simulator runtimes are listed with their size (`simctl runtime list`) and can be removed one at a time (`simctl runtime delete <id>`). A runtime used by a running simulator is Keep; the rest are Review. Removal needs Xcode's developer tools and is a Pro tool command.
