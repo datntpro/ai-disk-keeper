@@ -29,7 +29,7 @@ struct DiagnosticReportsView: View {
                 }
                 HStack {
                     Button(role: .destructive) { confirmDeleteAll = true } label: {
-                        Text(DiagnosticsCopy.deleteAll).foregroundStyle(center.reports.isEmpty ? Color.secondary : Color.red)
+                        Text(DiagnosticsCopy.deleteAll).foregroundStyle(center.reports.isEmpty ? Color.adkText3 : Color.adkDangerInk)
                     }
                     .disabled(center.reports.isEmpty)
                     Spacer()
@@ -57,7 +57,7 @@ struct DiagnosticReportsView: View {
             }
         }
         .overlay { if center.reports.isEmpty { Text(DiagnosticsCopy.empty).foregroundStyle(.secondary) } }
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
+        .overlay(RoundedRectangle(cornerRadius: ADKTheme.Radius.sm).stroke(Color.adkLine))
     }
 
     @ViewBuilder private var detail: some View {
@@ -76,18 +76,18 @@ struct DiagnosticReportsView: View {
                     Text(verbatim: r.rawJSON).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading).padding(8)
                 }
-                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                .background(Color.adkSunken, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
                 if r.report.truncated == true {
                     Text(DiagnosticsCopy.truncatedNote).font(.caption).foregroundStyle(.secondary)
                 }
-                if let error = center.lastError { Text(error).font(.caption).foregroundStyle(.red) }
+                if let error = center.lastError { Text(error).font(.caption).foregroundStyle(Color.adkDangerInk) }
                 HStack {
                     Spacer()
                     Button(DiagnosticsCopy.copy) { center.copy(r) }
                     Button(DiagnosticsCopy.save) { save(r) }
                     Button(DiagnosticsCopy.github) { preview = center.publicSummary(for: r) }
                     Button(role: .destructive) { center.delete(r); selection = nil } label: {
-                        Text(DiagnosticsCopy.delete).foregroundStyle(Color.red)
+                        Text(DiagnosticsCopy.delete).foregroundStyle(Color.adkDangerInk)
                     }
                 }
             }
@@ -121,7 +121,7 @@ struct GitHubPreview: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(DiagnosticsCopy.ghTitle).font(.title3.bold())
             Label(DiagnosticsCopy.ghWarning, systemImage: "exclamationmark.triangle")
-                .font(.callout.bold()).foregroundStyle(.red)
+                .font(.callout.bold()).foregroundStyle(Color.adkDangerInk)
             Text(DiagnosticsCopy.ghTitleLabel).font(.caption).foregroundStyle(.secondary)
             box(summary.title)
             Text(DiagnosticsCopy.ghBodyLabel).font(.caption).foregroundStyle(.secondary)
@@ -138,6 +138,6 @@ struct GitHubPreview: View {
     private func box(_ text: String) -> some View {
         Text(verbatim: text).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading).padding(8)
-            .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+            .background(Color.adkSunken, in: RoundedRectangle(cornerRadius: ADKTheme.Radius.sm))
     }
 }
